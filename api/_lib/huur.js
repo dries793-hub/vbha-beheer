@@ -228,6 +228,7 @@ export default async function huurPubliek(req, res) {
     if (!s) {
       if (req.method === "GET") return res.status(200).json(pub);
       if (b.actie !== "login") throw httpErr(401, "Meld je eerst aan.");
+      if (c.open === false) throw httpErr(403, "De huurwinkel is momenteel gesloten.");
       await rateLimit(sb, req, "huurlogin", 8, 3600, httpErr);
       if (b.website) return res.status(200).json({ ok: true });
       const l = (await actieveLeden(sb, A.jaar)).find(x => x.id === String(b.lidId || ""));

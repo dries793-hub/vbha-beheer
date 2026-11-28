@@ -245,7 +245,7 @@ const img=id=>"/api/huur?img="+encodeURIComponent(id);
 const STN={tebetalen:"Te betalen",betaald:"Bevestigd",uitgeleend:"Afgehaald",afgerond:"Afgerond",geannuleerd:"Geannuleerd"};
 const BC_ICON='<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M10 18.5h4"/></svg>';
 const LEEG_IC='<svg viewBox="0 0 24 24"><path d="M3 20h18M5 20l7-14 7 14M12 6v14"/></svg>';
-let SES=null,D=null,TAB="huren",M={van:"",tot:"",items:{}},KIES="van",CAL="",PR=null,PRT=0,BET=null,volgT=0,volgN=0,WIJZE="bancontact";
+let GESLOTEN=false,SES=null,D=null,TAB="huren",M={van:"",tot:"",items:{}},KIES="van",CAL="",PR=null,PRT=0,BET=null,volgT=0,volgN=0,WIJZE="bancontact";
 try{SES=localStorage.getItem("vbha_huur")}catch(e){}
 {const q=new URLSearchParams(location.search);if(q.get("s")){SES=q.get("s");try{localStorage.setItem("vbha_huur",SES)}catch(e){}}
   if(q.get("s")||q.get("betaling"))history.replaceState(null,"",location.pathname);if(q.get("betaling"))TAB="res"}
@@ -256,6 +256,7 @@ const ok=(t,s)=>`<div class="card bevestig" style="margin-bottom:14px"><div clas
 
 /* ---- zonder sessie: aanmelden ---- */
 function toonLogin(melding){
+  if(GESLOTEN){$("#box").innerHTML=`<div class="card bevestig"><h2>De huurwinkel is momenteel gesloten</h2><p class="lead2">Binnenkort kan je hier als lid materiaal van de vriendenkring huren. Kom gerust later nog eens kijken.</p></div>`;return}
   $("#box").innerHTML=`<form class="vb-form" id="fl" novalidate><section class="vb-sec"><h2 class="vb-card-t">Aanmelden</h2>${melding?VB.notice(esc(melding)):""}
   <p class="hint" style="margin:0 0 12px">Vul je naam in: we mailen je een persoonlijke link. Daarmee zie je wat je kan huren en aan welke prijs, en reserveer en betaal je meteen.</p>
   <div class="grid"><div class="full"><label for="naam">Je naam</label><input type="text" id="naam" maxlength="100" placeholder="Typ je naam en kies ze uit de lijst"></div></div></section>
@@ -282,13 +283,13 @@ function toonWinkel(){const L=D.lid,open=D.reservaties.filter(r=>r.staat==="tebe
   $("#dag").textContent="Dag "+(L.voornaam||L.naam)+"!";$("#dag").hidden=false;
   const voordeel=[L.korting?`${VB.badge(L.status)} <b>${L.korting}% korting</b> op de huurprijs`:L.status?`Status ${VB.badge(L.status)}`:"",L.tegoed?`<b>${eur(L.tegoed)}</b> goudtegoed`:""].filter(Boolean).join(" · ");
   $("#box").innerHTML=`  ${L.actief?"":VB.notice(`Je lidgeld voor dit jaar is nog niet in orde. Je kan rondkijken, maar pas reserveren als je lidgeld betaald is.`)}
-  ${D.open?"":VB.notice("De huurwinkel is momenteel gesloten. Je kan je reservaties wel nog bekijken en betalen.")}
   <nav class="hu-tabs"><button type="button" data-tab="huren" class="${TAB==="huren"?"on":""}">Huren</button><button type="button" data-tab="res" class="${TAB==="res"?"on":""}">Mijn reservaties${open?`<span class="n">${open}</span>`:""}</button></nav>
   <div id="tb"></div>`;
   TAB==="res"?toonRes():toonHuren()}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(!t)return;e.preventDefault();TAB=t.dataset.tab;$$(".hu-tabs button").forEach(b=>b.classList.toggle("on",b.dataset.tab===TAB));TAB==="res"?toonRes():toonHuren()});
 const vroegst=()=>plus(isoD(new Date()),D.minVooraf||0);
 function toonHuren(){
+  if(!D.open){$("#tb").innerHTML='<div class="leeg-b">De huurwinkel is momenteel gesloten. Nieuwe reservaties zijn even niet mogelijk; je lopende reservaties vind je bij <a href="#" data-tab="res" style="color:var(--accent);font-weight:600">Mijn reservaties</a>.</div>';return}
   if(!D.items.length){$("#tb").innerHTML='<div class="leeg-b">Er is momenteel nog geen materiaal om te huren.</div>';return}
   $("#tb").innerHTML=`<form class="vb-form" id="fh" novalidate>
   <section class="vb-sec"><h2 class="vb-card-t">1. Wanneer?</h2><p class="hint" style="margin:0 0 10px">Tik op de eerste dag en daarna op de laatste dag van je huur.</p><div id="cal"></div><p class="cal-sel" id="dInfo"></p></section>
@@ -391,7 +392,7 @@ async function betaald(){BET=null;try{sessionStorage.removeItem("vbha_huur_bet")
 async function laad(melding){
   try{if(SES){D=await api(null,true);$("#h1").textContent=D.titel||"Materiaalverhuur";if(D.intro)$("#lead").textContent=D.intro;document.title=(D.titel||"Materiaalverhuur")+" · VBHA";toonWinkel();
       let b=null;try{b=JSON.parse(sessionStorage.getItem("vbha_huur_bet")||"null")}catch(x){}if(b){BET=b;volgN=0;volg()}return}
-    const r=await fetch("/api/huur");const j=await r.json();$("#h1").textContent=j.titel||"Materiaalverhuur";if(j.intro)$("#lead").textContent=j.intro;document.title=(j.titel||"Materiaalverhuur")+" · VBHA";toonLogin(melding)}
+    const r=await fetch("/api/huur");const j=await r.json();GESLOTEN=j.open===false;$("#h1").textContent=j.titel||"Materiaalverhuur";if(j.intro)$("#lead").textContent=j.intro;document.title=(j.titel||"Materiaalverhuur")+" · VBHA";toonLogin(melding)}
   catch(x){if(SES)return;$("#box").innerHTML=`<div class="card"><p class="err">${esc(x.message)}</p></div>`}}
 laad();
 </script>
