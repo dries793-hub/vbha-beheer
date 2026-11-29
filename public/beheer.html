@@ -1675,6 +1675,10 @@ details[data-vrd]>summary{display:flex;align-items:baseline;gap:6px;flex-wrap:wr
 .seg.segmented-filter{height:auto!important;min-height:var(--ctl-h,38px);box-sizing:border-box;align-items:stretch}
 .seg.segmented-filter button{min-height:calc(var(--ctl-h,38px) - 8px);box-sizing:border-box;line-height:1.2}
 .seg.ka-seg{display:flex;flex-wrap:wrap;width:100%}.seg.ka-seg button{flex:1 1 110px}
+/* segmented knoppen: nooit hoger dan hun balk (de oude regel .seg button{padding:8px 14px} duwde ze eruit) */
+.seg>button,.seg>a{padding-top:0!important;padding-bottom:0!important}
+.seg.ka-seg{height:auto!important;min-height:var(--vb-ctl,38px)!important;align-items:stretch}
+.seg.ka-seg>button{min-height:calc(var(--vb-ctl,38px) - 8px);line-height:1.2}
 </style>
 <style>
 /* ============ Kinderfeest (Administratie › Kinderfeest) — eigen klassen met prefix kf- ============ */
