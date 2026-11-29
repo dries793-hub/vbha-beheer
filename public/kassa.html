@@ -399,7 +399,7 @@ function suOpen(j){const S2=j.sumup||ST.sumup,terug=s=>location.origin+location.
   if(/android/i.test(navigator.userAgent)){q.set("app-id",S2.appId);q.set("total",bedr);q.set("callback",terug("terug"))}
   else{q.set("amount",bedr);q.set("callbacksuccess",terug("ok"));q.set("callbackfail",terug("nok"))}
   suWacht(j.bedrag);location.href="sumupmerchant://pay/1.0?"+q.toString()}
-function suWacht(bedrag){$("#box").innerHTML=tabs()+`<div class="card bq"><div class="bedrag">${eur(bedrag)}</div><p style="margin:6px 0 0;color:var(--ink);font-size:17px"><b>${(ST.sumup&&ST.sumup.toestel)==="tap"?"Hou de kaart of gsm tegen dit toestel":"Betaal met de kaartlezer"}</b></p>
+function suWacht(bedrag){$("#box").innerHTML=tabs()+`<div class="card bq"><div class="bedrag">${eur(bedrag)}</div><p style="margin:6px 0 0;color:var(--ink);font-size:17px"><b>Betaal met de kaartlezer</b></p>
    <p class="hint" style="margin:6px 0 14px">De SumUp-app is geopend. Is de betaling klaar maar kom je niet vanzelf terug? Duid dan hieronder aan wat er gebeurde.</p>
    <div class="ks-acts" style="grid-template-columns:1fr 1fr"><button class="btn" id="suOk">✓ Betaald</button><button class="btn sec" id="suNee">Niet gelukt</button></div></div>`
   // bij SumUp navragen of de betaling al binnen is (werkt als de API-sleutel ingesteld is; anders blijft het "PENDING")

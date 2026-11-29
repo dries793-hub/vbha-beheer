@@ -43,7 +43,7 @@ export async function kassaCfg(sb) {
     .map(t => ({ id: String(t.id), naam: String(t.naam || "").slice(0, 40), prijs: Math.round(Math.max(0, Number(t.prijs) || 0) * 100) / 100, kleur: t.kleur || "grijs", icoon: t.icoon || "", inkom: !!t.inkom, ...(t.categorie ? { categorie: String(t.categorie).slice(0, 60) } : {}) })).filter(t => t.naam && t.prijs >= 0);
   const jaar = actief === "fuif" ? (Number(String(f.datum || "").slice(0, 4)) || A.jaar) : eigen ? (eigen.jaar || A.jaar) : A.jaar;
   // SumUp-kaartlezer (Air) via de SumUp-app op de gsm/tablet ("Payment Switch"): affiliate key + app-id uit Kassa › instellingen
-  const su = k.sumup || {}, sumup = su.aan && /^[A-Za-z0-9_-]{8,80}$/.test(String(su.key || "")) ? { key: String(su.key), appId: String(su.appId || "be.vbha.kassa").slice(0, 120), toestel: su.toestel === "tap" ? "tap" : "air" } : null;
+  const su = k.sumup || {}, sumup = su.aan && /^[A-Za-z0-9_-]{8,80}$/.test(String(su.key || "")) ? { key: String(su.key), appId: String(su.appId || "be.vbha.kassa").slice(0, 120) } : null;
   return { k, actief, naam: actief === "fuif" ? (f.naam || ACTS.fuif) : eigen ? eigen.naam : ACTS[actief], tegels, scan: k.scan !== false, code, jaar, sumup }; // scannen kan bij elke activiteit
 }
 // kassacode: 1 dag (24 uur) geldig vanaf het aanmaken
