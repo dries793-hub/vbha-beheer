@@ -102,7 +102,8 @@ header.top{padding-left:max(20px,calc((100% - 1200px)/2 + 20px))!important;paddi
 .ka .tx{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:16px 18px}
 .ka b{display:block;font-size:19px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
 .ka .m{display:flex;flex-wrap:wrap;gap:4px 12px;color:#d4d4d8;font-size:14px;margin-top:4px}
-.ka .jr{position:absolute;top:12px;left:12px;z-index:2;font-size:12px;font-weight:700;letter-spacing:.08em;background:rgba(0,0,0,.55);border:1px solid var(--line);padding:5px 9px;border-radius:6px}
+.ka .tg{position:absolute;top:12px;left:12px;z-index:2;display:flex;gap:6px}
+.ka .jr{font-size:12px;font-weight:700;letter-spacing:.08em;background:rgba(0,0,0,.55);border:1px solid var(--line);padding:5px 9px;border-radius:6px}
 .ka:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .sec{max-width:1200px;margin:0 auto;padding:18px 20px 6px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .sec h2{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
@@ -130,7 +131,7 @@ function teken(j){const L=j.albums||[],c=(L.find(a=>a.cover)||{}).cover;document
     ${j.voornaam?`<p class="dag">Dag ${esc(j.voornaam)}!</p>`:""}
     <p class="lead">Blader door de albums van onze activiteiten. Open een album om de foto’s te bekijken, een diavoorstelling te starten of je favoriete foto’s te downloaden.</p>
     <div class="meta" style="margin-top:12px"><span>${L.length} album${L.length===1?"":"s"}</span><span>${L.reduce((s,a)=>s+a.aantal,0)} foto’s</span></div></div></section>
-  ${L.length?`<div class="alb">${L.map(a=>`<a class="ka" href="${esc(a.link)}">${a.cover?`<img src="${esc(a.cover.u)}" alt="" loading="lazy" decoding="async">`:""}${a.datum?`<span class="jr">${esc(a.datum.slice(0,4))}</span>`:""}<span class="tx"><b>${esc(a.titel)}</b><span class="m">${a.datum?`<span>${esc(fmtD(a.datum))}</span>`:""}<span>${a.aantal} foto${a.aantal===1?"":"’s"}</span>${a.fotograaf?`<span>📷 ${esc(a.fotograaf)}</span>`:""}</span></span></a>`).join("")}</div>`:`<div class="leeg" style="min-height:30vh"><b>Nog geen albums</b><span>Zodra er een album gepubliceerd is, vind je het hier.</span></div>`}
+  ${L.length?`<div class="alb">${L.map(a=>`<a class="ka" href="${esc(a.link)}">${a.cover?`<img src="${esc(a.cover.u)}" alt="" loading="lazy" decoding="async">`:""}<span class="tg">${a.datum?`<span class="jr">${esc(a.datum.slice(0,4))}</span>`:""}${a.bestuur?`<span class="jr">Enkel bestuur</span>`:""}</span><span class="tx"><b>${esc(a.titel)}</b><span class="m">${a.datum?`<span>${esc(fmtD(a.datum))}</span>`:""}<span>${a.aantal} foto${a.aantal===1?"":"’s"}</span>${a.fotograaf?`<span>📷 ${esc(a.fotograaf)}</span>`:""}</span></span></a>`).join("")}</div>`:`<div class="leeg" style="min-height:30vh"><b>Nog geen albums</b><span>Zodra er een album gepubliceerd is, vind je het hier.</span></div>`}
   <footer class="foot"><span>Vriendenkring Brandweer Hoofdpost Aalst</span><span><a href="https://vbha.be">vbha.be</a> · <a href="https://vbha.be/privacy">Privacy</a></span></footer>`;
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"60px"});
   document.querySelectorAll(".ka").forEach(el=>io.observe(el));
