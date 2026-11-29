@@ -387,9 +387,10 @@ function volgende(){clearTimeout(naT);MAND={};VK=null;verkoopScherm()}
    De kassa maakt de verkoop aan en opent de SumUp-app met het bedrag ("Payment Switch"). Na de betaling stuurt de SumUp-app
    terug naar deze pagina (?sumup=…&smp-status=success|failed). Komt er geen terugkeer (app manueel gesloten), dan vraagt de kassa
    of de betaling gelukt is. */
-const SU_K="vbha_kassa_sumup";
-function suBewaar(x){try{if(x)sessionStorage.setItem(SU_K,JSON.stringify(x));else sessionStorage.removeItem(SU_K)}catch(e){}}
-function suLees(){try{return JSON.parse(sessionStorage.getItem(SU_K)||"null")}catch(e){return null}}
+const SU_K="vbha_kassa_sumup";let SU_INFO="";
+function suBewaar(x){try{if(x)localStorage.setItem(SU_K,JSON.stringify(x));else localStorage.removeItem(SU_K)}catch(e){}}
+// localStorage: SumUp keert soms terug in een nieuw tabblad (dan is sessionStorage leeg)
+function suLees(){try{return JSON.parse(localStorage.getItem(SU_K)||sessionStorage.getItem(SU_K)||"null")}catch(e){return null}}
 async function kaartBetaal(){const t=mandTot();if(!(t>0))return;const b=$("#kaart");if(b){b.disabled=true;b.textContent="Openen…"}
   try{const j=await post({actie:"verkoop",items:MAND,betaalwijze:"sumup",bedrag:t});VK=j;suBewaar({id:j.id,bedrag:j.bedrag,mand:MAND,op:Date.now()});suOpen(j)}
   catch(e){if(fout(e))return;if(e.status===409){await laad();MAND={};verkoopScherm()}alert(e.message);if(b){b.disabled=false;b.textContent="Kaart"}}}
@@ -405,10 +406,10 @@ function suWacht(bedrag){$("#box").innerHTML=tabs()+`<div class="card bq"><div c
   clearInterval(window.suT);let n=0;window.suT=setInterval(async()=>{const x=suLees();if(!x||!document.getElementById("suOk")||++n>150){clearInterval(window.suT);return}
     if(document.hidden)return;try{const j=await post({actie:"status",id:x.id});if(j.status==="SUCCEEDED"&&document.getElementById("suOk")){clearInterval(window.suT);suBewaar(null);VK={bedrag:x.bedrag};MAND=x.mand||{};geluktKaart(x.bedrag)}}catch(e){}},4000)}
 async function suAfronden(ok,tx){const x=suLees();if(!x){volgende();return}
-  try{const j=await post({actie:"sumup",id:x.id,status:ok?"success":"failed",tx:tx||""});
+  try{const j=await post({actie:"sumup",id:x.id,status:ok?"success":"failed",tx:tx||"",info:SU_INFO||""});if(!(Number(x.bedrag)>0)&&j.bedrag)x.bedrag=j.bedrag;
     if(j.status==="SUCCEEDED"){suBewaar(null);VK={bedrag:j.bedrag};MAND=x.mand||{};geluktKaart(j.bedrag);return}
     MAND=x.mand||{};$("#box").innerHTML=tabs()+`<div class="card bq nok"><div class="bedrag">${eur(x.bedrag)}</div><p style="margin:6px 0 14px;font-size:17px;color:var(--ink)"><b>De kaartbetaling is niet gelukt</b></p>
-      <div class="ks-acts" style="grid-template-columns:repeat(${ST.online?4:3},1fr)"><button class="btn" id="suOpnieuw">Opnieuw (kaart)</button>${ST.online?`<button class="btn sec" id="suQr">QR</button>`:""}<button class="btn sec" id="suCash">Cash</button><button class="btn sec" id="vkVolgende">Annuleren</button></div></div>`}
+      <div class="ks-acts" style="grid-template-columns:repeat(2,1fr)"><button class="btn" id="suOpnieuw">Opnieuw (kaart)</button>${ST.online?`<button class="btn sec" id="suQr">QR</button>`:""}<button class="btn sec" id="suCash">Cash</button><button class="btn sec" id="vkVolgende">Annuleren</button></div></div>`}
   catch(e){if(fout(e))return;alert(e.message)}}
 function geluktKaart(bedrag){clearTimeout(vkT);tril([70,40,70]);const w=wat();
   $("#box").innerHTML=tabs()+`<div class="card bq ok"><div class="vink">✓</div><div class="bedrag">${eur(bedrag)}</div><p style="margin:0;font-size:19px;color:var(--ink)"><b>Betaald met kaart</b></p>${w?`<p style="margin:4px 0 0;color:var(--muted)">${w}</p>`:""}
@@ -451,7 +452,7 @@ async function check(txt){if(S)S.bezig=true;const r=$("#res");
   if(!TOK){login();return}
   $("#box").innerHTML='<div class="card"><p style="margin:0;color:var(--muted)">Kassa laden…</p></div>';
   try{await laad();toon();
-    const su=P.get("sumup");if(su){history.replaceState(null,"",location.pathname);const st=(P.get("smp-status")||(su==="ok"?"success":su==="nok"?"failed":"")).toLowerCase();
+    const su=P.get("sumup");if(su){SU_INFO=[...P.entries()].filter(([k])=>/^smp-/.test(k)).map(([k,v])=>k+"="+v).join("&").slice(0,300);history.replaceState(null,"",location.pathname);const st=(P.get("smp-status")||(su==="ok"?"success":su==="nok"?"failed":"")).toLowerCase();
       const x=suLees()||{id:P.get("id")||P.get("foreign-tx-id"),bedrag:0};if(x&&x.id){suBewaar(x);if(st)await suAfronden(st==="success",P.get("smp-tx-code")||"");else suWacht(x.bedrag)}}
     else{const x=suLees();if(x&&Date.now()-x.op<30*60000){MAND=x.mand||{};suWacht(x.bedrag)}else if(x)suBewaar(null)}}
   catch(e){if(!fout(e))$("#box").innerHTML=`<div class="card"><p style="margin:0">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Opnieuw</button></div>`}})();

@@ -145,7 +145,7 @@ export default async function kassaPubliek(req, res) {
         await sb.from("kassa").update({ data: { ...row.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupTx: tx || (api && api.code) || null, ...(api && api.ok ? { sumupCode: api.code, sumupOk: true } : {}) } }).eq("id", row.id).in("data->>status", ["wacht", "verlopen"]);
         return res.status(200).json({ ok: true, status: "SUCCEEDED", bedrag: row.data.bedrag });
       }
-      await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", sumupFout: String((api && api.gevonden && api.status) || b.status || "mislukt").slice(0, 40), gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht");
+      await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", sumupFout: String((api && api.gevonden && api.status) || b.status || "mislukt").slice(0, 40), sumupInfo: String(b.info || "").replace(/[^\w=&.:%+ -]/g, "").slice(0, 300), gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht");
       return res.status(200).json({ ok: true, status: "FAILED", bedrag: row.data.bedrag, items: row.data.items });
     }
     if (b.actie === "stop") { if (row.data.status === "wacht") await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht"); return res.status(200).json({ ok: true }); }
