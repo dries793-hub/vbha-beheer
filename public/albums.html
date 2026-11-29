@@ -135,7 +135,7 @@ let S=null;try{S=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}
 if(P.get("v")&&P.get("t"))S={v:P.get("v"),t:P.get("t")};
 function fout(t){$("#app").innerHTML=`<div class="leeg"><b>${esc(t)}</b><span>Gebruik de persoonlijke link die je van de vriendenkring kreeg.</span><a class="pill" href="https://vbha.be">Naar vbha.be</a></div>`}
 function teken(j){const L=j.albums||[];document.title="Fotoalbums – VBHA";
-  $("#app").innerHTML=`<section class="hero hero-g"><div class="ph"><img src="/w/albums-groep.jpg" alt="Groepsfoto van de brandweer Aalst voor het stadhuis" width="1273" height="788"></div><div class="in">
+  $("#app").innerHTML=`<section class="hero hero-g"><div class="ph"><img src="/w/albums-groep.jpg" alt="Groepsfoto van de brandweer Aalst voor het stadhuis" width="1273" height="638"></div><div class="in">
     <span class="kick">Fotoalbums</span>
     <h1>Al onze foto’s op één plek</h1>
     ${j.voornaam?`<p class="dag">Dag ${esc(j.voornaam)}!</p>`:""}
