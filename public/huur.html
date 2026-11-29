@@ -204,6 +204,7 @@ html,body{overflow-x:hidden}
 .cal-sel{margin:12px 0 0;font-size:14.5px}.cal-sel:empty{display:none}
 #tb>.vb-form>.vb-sec:first-child{border-top:0!important;padding-top:6px!important}
 .vb-checkout>.btn:only-child,.vb-checkout>.vb-due[hidden]+.btn{flex:1 1 100%!important;width:100%!important;max-width:none!important}
+.pz b{font-weight:600}.pz-oud{color:var(--muted);font-weight:400}.pz-k{white-space:nowrap;font-size:12.5px;color:var(--muted);margin-left:4px}
 .rs.nu{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .bwz{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.bwz .bw-o{display:flex!important;gap:10px;align-items:flex-start;border:1.5px solid var(--line-strong);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--surface);margin:0;font-weight:400}
 .bwz .bw-o input{position:static!important;opacity:1!important;margin:3px 0 0!important;width:18px!important;height:18px!important;accent-color:var(--accent);flex:none}.bw-o b{display:block;font-size:15px}.bw-o small{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-top:2px}.bw-o:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
@@ -275,7 +276,10 @@ function toonLogin(melding){
 function lidPrijs(){}
 
 /* ---- met sessie ---- */
-function prijsT(i){const B=i.beurtDagen||1;if(i.prijsModus==="beurt")return eur(i.prijsBeurt)+" per huurbeurt"+(B>1?" (max. "+B+" dagen)":" (1 dag)");
+function prijsT(i){const B=i.beurtDagen||1,k=(D&&D.lid&&Number(D.lid.korting))||0,
+    p=n=>k&&Number(n)>0?`<s class="pz-oud">${eur(n)}</s> <b>${eur(Math.round(n*(100-k))/100)}</b>`:`<b>${eur(n)}</b>`;
+  const t=i.prijsModus==="beurt"?p(i.prijsBeurt)+" per huurbeurt":i.prijsModus==="beurtdag"?p(i.prijsBeurt)+" voor "+(B===1?"1 dag":B+" dagen")+", daarna "+p(i.prijsDag)+" per extra dag":p(i.prijsDag)+" per dag";
+  return t+(k?` <span class="pz-k">${VB.badge(D.lid.status)} −${k}%</span>`:"")}
   if(i.prijsModus==="beurtdag")return eur(i.prijsBeurt)+" voor "+(B===1?"1 dag":B+" dagen")+", daarna "+eur(i.prijsDag)+" per extra dag";return eur(i.prijsDag)+" per dag"}
 const geboekt=(i,d)=>((D.bezet||{})[i.id]||[]).reduce((t,b)=>b.van<=d&&b.tot>=d?t+b.n:t,0);
 function vrij(i){if(!M.van||!M.tot)return null;let max=0;for(let d=M.van;d<=M.tot;d=plus(d,1)){const n=geboekt(i,d);if(n>max)max=n}return Math.max(0,i.aantal-max)}
@@ -321,7 +325,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cd]");if(!
   tekenCal();tekenItems();herreken()});
 function itemKaart(i){const f=i.hoofd||i.afbeeldingen[0];
   return `<div class="it${M.items[i.id]?" on":""}" data-it="${esc(i.id)}">${f?`<button type="button" class="ph" style="background-image:url('${img(f)}')" data-zoom="${esc(f)}" aria-label="Foto vergroten"></button>`:`<div class="ph leeg">${LEEG_IC}</div>`}
-  <div><h3>${esc(i.naam)}</h3><p class="pz">${esc(prijsT(i))}</p>${i.waarborg?`<p class="wb">Waarborg ${eur(i.waarborg)}${i.aantal>1?" per stuk":""} · krijg je terug</p>`:""}${i.beschrijving?`<p class="ds">${esc(i.beschrijving)}</p>`:""}${keuzeVoet(i)}</div></div>`}
+  <div><h3>${esc(i.naam)}</h3><p class="pz">${prijsT(i)}</p>${i.waarborg?`<p class="wb">Waarborg ${eur(i.waarborg)}${i.aantal>1?" per stuk":""} · krijg je terug</p>`:""}${i.beschrijving?`<p class="ds">${esc(i.beschrijving)}</p>`:""}${keuzeVoet(i)}</div></div>`}
 function keuzeVoet(i){const v=vrij(i),n=M.items[i.id]||0,md=i.prijsModus==="beurt"?(i.beurtDagen||1):(i.maxDagen||0),te=md&&M.van&&M.tot&&dagen(M.van,M.tot)>md;
   const st=v==null?`<span class="hvr">Kies eerst je data</span>`:te?`<span class="hvr nee">Max. ${md===1?"1 dag":md+" dagen"} na elkaar</span>`:v>0?`<span class="hvr ok">${i.aantal>1?v+" van "+i.aantal+" beschikbaar":"Beschikbaar"}</span>`:`<span class="hvr nee">Niet beschikbaar in die periode</span>`;
   const max=v==null||te?0:v;
