@@ -283,8 +283,8 @@ function lidPrijs(){}
 /* ---- met sessie ---- */
 function prijsT(i){const B=i.beurtDagen||1,k=(D&&D.lid&&Number(D.lid.korting))||0,
     p=n=>k&&Number(n)>0?`<s class="pz-oud">${eur(n)}</s> <b>${eur(Math.round(n*(100-k))/100)}</b>`:`<b>${eur(n)}</b>`;
-  const t=i.prijsModus==="beurt"?p(i.prijsBeurt)+" per huurbeurt":i.prijsModus==="beurtdag"?p(i.prijsBeurt)+" voor "+(B===1?"1 dag":B+" dagen")+", daarna "+p(i.prijsDag)+" per extra dag":p(i.prijsDag)+" per dag";
-  return t+(k?` <span class="pz-k">${VB.badge(D.lid.status)} −${k}%</span>`:"")}
+  const t=i.prijsModus==="beurt"?p(i.prijsBeurt):i.prijsModus==="beurtdag"?p(i.prijsBeurt)+" voor "+(B===1?"1 dag":B+" dagen")+", daarna "+p(i.prijsDag)+" per extra dag":p(i.prijsDag)+" per dag";
+  return t}
 const geboekt=(i,d)=>((D.bezet||{})[i.id]||[]).reduce((t,b)=>b.van<=d&&b.tot>=d?t+b.n:t,0);
 function vrij(i){if(!M.van||!M.tot)return null;let max=0;for(let d=M.van;d<=M.tot;d=plus(d,1)){const n=geboekt(i,d);if(n>max)max=n}return Math.max(0,i.aantal-max)}
 function toonWinkel(){const L=D.lid,open=D.reservaties.filter(r=>r.staat==="tebetalen").length;
@@ -328,7 +328,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cd]");if(!
   for(const [id,n] of Object.entries(M.items)){const i=D.items.find(x=>x.id===id),v=i?vrij(i):0;if(!i||n>v){if(v>0)M.items[id]=v;else delete M.items[id]}}
   tekenCal();tekenItems();herreken()});
 function itemKaart(i){const f=i.hoofd||i.afbeeldingen[0];
-  return `<div class="it${M.items[i.id]?" on":""}" data-it="${esc(i.id)}">${f?`<button type="button" class="ph" style="background-image:url('${img(f)}')" data-zoom="${esc(i.id)}" aria-label="Foto's bekijken">${i.afbeeldingen.length>1?`<span class="ph-n">${i.afbeeldingen.length} foto's</span>`:""}</button>`:`<div class="ph leeg">${LEEG_IC}</div>`}
+  return `<div class="it${M.items[i.id]?" on":""}" data-it="${esc(i.id)}">${f?`<button type="button" class="ph" style="background-image:url('${img(f)}')" data-zoom="${esc(i.id)}" aria-label="Foto's bekijken"></button>`:`<div class="ph leeg">${LEEG_IC}</div>`}
   <div><h3>${esc(i.naam)}</h3><p class="pz">${prijsT(i)}</p>${i.waarborg?`<p class="wb">Waarborg ${eur(i.waarborg)}${i.aantal>1?" per stuk":""} · krijg je terug</p>`:""}${i.beschrijving?`<p class="ds">${esc(i.beschrijving)}</p>`:""}${keuzeVoet(i)}</div></div>`}
 function keuzeVoet(i){const v=vrij(i),n=M.items[i.id]||0,md=i.prijsModus==="beurt"?(i.beurtDagen||1):(i.maxDagen||0),te=md&&M.van&&M.tot&&dagen(M.van,M.tot)>md;
   const st=v==null?`<span class="hvr">Kies eerst je data</span>`:te?`<span class="hvr nee">Max. ${md===1?"1 dag":md+" dagen"} na elkaar</span>`:v>0?`<span class="hvr ok">${i.aantal>1?v+" van "+i.aantal+" beschikbaar":"Beschikbaar"}</span>`:`<span class="hvr nee">Niet beschikbaar in die periode</span>`;
