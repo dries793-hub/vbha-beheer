@@ -431,7 +431,12 @@ export async function huurApi(req, res) {
    Getekend door de huurder in de app bij het afhalen (beelden "huurp-…", met data.pdf = {w,h,data,alpha}) en
    voor de vriendenkring met de handtekening uit de tabel "handtekeningen" (ondertekenaar: instelling huur.ondertekenaar). */
 const nmH = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
-async function handVan(sb, naam) { if (!naam) return null; try { const { data } = await sb.from("handtekeningen").select("naam,beeld"); const r = (data || []).find(x => nmH(x.naam) === nmH(naam)); return r && r.beeld && r.beeld.w ? r.beeld : null; } catch (e) { return null; } }
+// in de testomgeving staat de tabel "handtekeningen" leeg: dan lezen we (enkel lezen) de echte handtekening
+async function handVan(sb, naam) { if (!naam) return null;
+  const zoek = async q => { try { const { data } = await q.from("handtekeningen").select("naam,beeld"); const r = (data || []).find(x => nmH(x.naam) === nmH(naam)); return r && r.beeld && r.beeld.w ? r.beeld : null; } catch (e) { return null; } };
+  const h = await zoek(sb); if (h) return h;
+  try { const { IS_TEST } = await import("./sb.js"); if (IS_TEST && typeof sb.schema === "function") return await zoek(sb.schema("public")); } catch (e) {}
+  return null; }
 const dmyH = iso => { if (!iso) return ""; const [y, m, d] = String(iso).slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
 export async function huurContract(sb, r) {
   const { Pdf, afbreken } = await import("./pdf.js"), { LOGO } = await import("./logo_pdf.js"), { fcConfig } = await import("./factuur.js");
@@ -467,14 +472,21 @@ export async function huurContract(sb, r) {
   tr(r.betaald ? "Totaal (betaald)" : "Totaal", eur(r.teBetalen), { bold: true, dik: true });
   y += 6;
   const ck = (r.afhaling && r.afhaling.check) || []; if (ck.length) { pdf.tekst(L, y, "MEEGEGEVEN BIJ HET AFHALEN", { size: 7.5, bold: true, kleur: GRIJS }); y += 14; for (const x of ck) { pdf.tekst(L, y, (x.ok ? "[x] " : "[ ] ") + x.t, { size: 9.5 }); y += 13; } if (r.afhaling.opm) alinea("Opmerking: " + r.afhaling.opm, { size: 9.5, kleur: GRIJS }); y += 6; }
+  // alles op één A4: de voorwaarden krijgen het grootste lettertype waarmee ook de handtekeningen nog op de pagina passen
+  const REGELS = String(c.voorwaarden || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean), AFH = `Afhalen en terugbrengen: ${c.afhaaladres || ""}.`;
+  const SIG = 112, ONDER = 812, lh = 1.38;
+  const hoogte = sz => 14 + REGELS.reduce((t, rg) => t + afbreken(rg, sz, false, W).length * sz * lh + 3, 0) + 3 + afbreken(AFH, sz, false, W).length * sz * lh + 6;
+  let sz = 9; while (sz > 6.5 && y + hoogte(sz) + 16 + SIG > ONDER) sz -= 0.25;
+  const regel = (t, o) => { for (const rr of afbreken(t, sz, false, W)) { pdf.tekst(L, y, rr, { size: sz, kleur: o && o.kleur }); y += sz * lh; } };
   pdf.tekst(L, y, "VOORWAARDEN", { size: 7.5, bold: true, kleur: GRIJS }); y += 14;
-  for (const regel of String(c.voorwaarden || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean)) { alinea(regel, { size: 9 }); y -= 3; }
-  y += 3;
-  alinea(`Afhalen en terugbrengen: ${c.afhaaladres || ""}.`, { size: 9.5, kleur: GRIJS });
-  if (y + 140 > 810) { pdf.nieuwePagina(); y = 60; } else y = Math.max(y + 22, 640);
+  for (const rg of REGELS) { regel(rg); y += 3; }
+  y += 3; regel(AFH, { kleur: GRIJS }); y += 6;
+  if (y + 16 + SIG > ONDER) { pdf.nieuwePagina(); y = 60; } else y = Math.max(y + 16, ONDER - SIG);
+  // handtekeningen: telkens in een vak van dezelfde hoogte, onderaan uitgelijnd, zodat beide lijnen op dezelfde hoogte staan
+  const VH = 52, VB = 170;
   const kol = (x, titel, hand, naam, sub) => { let yy = y; pdf.tekst(x, yy, titel, { size: 7.5, bold: true, kleur: GRIJS }); yy += 10;
-    if (hand && hand.w) { const hw = 150, hh = Math.min(70, hw * hand.h / hand.w); pdf.beeld(x - 4, yy, hh * hand.w / hand.h, hh, hand); yy += hh + 4; } else yy += 50;
-    pdf.lijn(x, yy, x + 200, yy, "#999999"); yy += 12; pdf.tekst(x, yy, naam || "", { size: 10.5, bold: true }); yy += 13; if (sub) pdf.tekst(x, yy, sub, { size: 9, kleur: GRIJS }); };
+    if (hand && hand.w && hand.h) { const k = Math.min(VB / hand.w, VH / hand.h), bw = hand.w * k, bh = hand.h * k; pdf.beeld(x, yy + VH - bh, bw, bh, hand); }
+    yy += VH + 4; pdf.lijn(x, yy, x + 200, yy, "#999999"); yy += 12; pdf.tekst(x, yy, naam || "", { size: 10.5, bold: true }); yy += 13; if (sub) pdf.tekst(x, yy, sub, { size: 9, kleur: GRIJS }); };
   kol(L, "HUURDER", hHuurder, (r.afhaling && r.afhaling.getekendDoor) || r.naam, r.afhaling ? "Getekend op " + dmyH(r.afhaling.op) : "");
   kol(L + 270, "VERHUURDER", hVk, onderNaam, "Voor de vriendenkring");
   return { naam: `Huurcontract ${r.nr} ${r.naam || ""}.pdf`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " "), pdf: Buffer.from(pdf.bytes({ titel: "Huurcontract " + r.nr, auteur: cfg.vereniging })) };

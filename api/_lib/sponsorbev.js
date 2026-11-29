@@ -98,8 +98,11 @@ export async function bevMail(sb, b, s, cfg) {
 const nmH = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
 async function handtekening(sb, naam) {
   if (!naam) return null;
-  try { const { data } = await sb.from("handtekeningen").select("naam,beeld"); const r = (data || []).find(x => nmH(x.naam) === nmH(naam)); return r && r.beeld && r.beeld.w ? r.beeld : null; }
-  catch (e) { console.error("handtekening", e); return null; }
+  const zoek = async q => { try { const { data } = await q.from("handtekeningen").select("naam,beeld"); const r = (data || []).find(x => nmH(x.naam) === nmH(naam)); return r && r.beeld && r.beeld.w ? r.beeld : null; } catch (e) { console.error("handtekening", e); return null; } };
+  const h = await zoek(sb); if (h) return h;
+  // testomgeving: de tabel staat daar leeg, dus (enkel lezen) de echte handtekening gebruiken
+  try { const { IS_TEST } = await import("./sb.js"); if (IS_TEST && typeof sb.schema === "function") return await zoek(sb.schema("public")); } catch (e) {}
+  return null;
 }
 const isMail = a => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(a);
 const datumOk = d => !d || /^\d{4}-\d{2}-\d{2}$/.test(d);
