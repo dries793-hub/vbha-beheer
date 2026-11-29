@@ -167,8 +167,8 @@ registreer({ key: "huur-herinnering", naam: "Huurwinkel: herinnering afhalen", w
   velden: [...MV, ["afhalen", "Info afhalen (instellingen)"]], voorbeeld: { ...MVV, afhalen: "Afhalen in de kazerne." } });
 registreer({ key: "huur-afgerond", naam: "Huurwinkel: huur afgerond", wanneer: "Als het bestuur het materiaal als teruggebracht aanduidt (en de mail aanvinkt).",
   onderwerp: "Bedankt om te huren bij de vriendenkring ({nr})",
-  body: p("Dag {voornaam}!") + p("We kregen het materiaal goed terug. Bedankt om bij de vriendenkring te huren!") + "{als:waarborg}" + p("{waarborg}") + "{/als:waarborg}" + p("Tot een volgende keer!"),
-  velden: [...MV, ["waarborg", "Zin over de waarborg"]], voorbeeld: { ...MVV, waarborg: p("Je waarborg van <b>€50,00</b> storten we terug op je rekening.") } });
+  body: p("Dag {voornaam}!") + p("We kregen het materiaal goed terug. Bedankt om bij de vriendenkring te huren!") + "{als:waarborg}" + p("{waarborg}") + "{/als:waarborg}",
+  velden: [...MV, ["waarborg", "Zin over de waarborg"]], voorbeeld: { ...MVV, waarborg: p("Je waarborg van <b>€50,00</b> storten we eerstdaags terug op je rekening.") } });
 
 function overzicht(d) {
   const R = (d.lijnen || []).map(l => rij(`${l.aantal} × ${l.naam}`, eur(l.huur)));
@@ -408,7 +408,7 @@ export async function huurApi(req, res) {
       const wb = r2(d.waarborg), terug = b.terug != null && b.terug !== "" ? r2(Math.min(wb, Math.max(0, Number(String(b.terug).replace(",", ".")) || 0))) : wb;
       const W = wb ? { bedrag: terug, ingehouden: r2(wb - terug), opm: clean(b.opm, 600), op: nu(), wijze: b.wijze === "cash" ? "cash" : "overschrijving", door } : null;
       await logZet(sb, id, { ...d, staat: "afgerond", terugOp: nu(), terugname: bewijs(b, door), ...(W ? { waarborgTerug: W } : {}), nieuw: false }, "Teruggebracht" + (W ? ` · waarborg ${eur(W.bedrag)} terug${W.ingehouden ? `, ${eur(W.ingehouden)} ingehouden` : ""}` : ""), door);
-      const zin = W ? (W.bedrag ? `Je waarborg van <b>${eur(W.bedrag)}</b> ${W.wijze === "cash" ? "kreeg je cash terug" : "storten we terug op je rekening"}.` : "") + (W.ingehouden ? ` We hielden <b>${eur(W.ingehouden)}</b> in${W.opm ? ": " + esc(W.opm) : ""}.` : "") : "";
+      const zin = W ? (W.bedrag ? `Je waarborg van <b>${eur(W.bedrag)}</b> ${W.wijze === "cash" ? "kreeg je cash terug" : "storten we eerstdaags terug op je rekening"}.` : "") + (W.ingehouden ? ` We hielden <b>${eur(W.ingehouden)}</b> in${W.opm ? ": " + esc(W.opm) : ""}.` : "") : "";
       if (mail) gemaild = await huurMail(sb, id, "afgerond", { waarborg: zin.trim() ? p(zin.trim()) : "" });
     } else if (b.actie === "annuleren") {
       await logZet(sb, id, { ...d, staat: d.staat === "geblokkeerd" ? "opgeheven" : "geannuleerd", reden: clean(b.reden, 600), tegoed: d.betaald ? d.tegoed : null, geannuleerdOp: nu(), nieuw: false },
