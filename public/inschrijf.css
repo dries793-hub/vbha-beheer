@@ -962,3 +962,6 @@ body.vb-app .zelf[open] summary::after{transform:translateY(2px) rotate(-135deg)
 body.vb .hdr{background:#18191C}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) body.vb .hdr{background:#1C1D21;border-bottom:1px solid rgba(255,255,255,.08)}}
 :root[data-theme="dark"] body.vb .hdr{background:#1C1D21;border-bottom:1px solid rgba(255,255,255,.08)}
+
+/* enkel een knop in de balk onderaan (geen totaal ernaast): volledige breedte */
+body.vb-app .vb-checkout>.btn:only-child{grid-column:1/-1}
