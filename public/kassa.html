@@ -231,7 +231,7 @@ main.ks{max-width:none;padding:10px 10px 0}
 .pos2 .pt b{font-size:min(clamp(15px,4.2vw,20px),calc(var(--rh,200px)*.15));line-height:1.15}.pos2 .pt span{font-size:min(clamp(14px,3.8vw,18px),calc(var(--rh,200px)*.14))}
 .pt .min{position:absolute;top:6px;left:6px;width:38px;height:38px;border-radius:999px;border:0;background:rgba(0,0,0,.1);color:var(--ink);font:800 26px/1 var(--f);display:grid;place-items:center;cursor:pointer}
 .pt i{min-width:38px;height:38px;font-size:19px;top:6px;right:6px}
-.balk{flex:none;width:100%;display:grid;grid-template-columns:auto 1fr 1fr;gap:8px;align-items:stretch;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
+.balk{flex:none;width:100%;display:grid;grid-template-columns:auto repeat(var(--nk,2),1fr);gap:8px;align-items:stretch;padding:8px 0 calc(8px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--bg)}
 .balk .tot{display:flex;flex-direction:column;justify-content:center;padding:0 6px 0 2px;min-width:96px}
 .balk .tot b{font-size:24px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
 .balk .tot button{border:0;background:none;color:var(--muted);font:500 13px var(--f);padding:2px 0;text-align:left;cursor:pointer}
@@ -281,7 +281,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 ["click","touchend"].forEach(t=>document.addEventListener(t,()=>{if(!WL)wakker()},{passive:true}));
 async function laad(){ST=await post({actie:"stand"});wakker();$("#hNaam").textContent="Kassa · "+ST.naam;hoofd()}
 function menuTeken(){$("#menuL").innerHTML=`<button type="button" id="wgWissel">Wisselgeld-hulp <b>${WG?"aan":"uit"}</b></button><button type="button" id="herlaad">Kassa vernieuwen</button>${/(^|\.)vbha\.be$/i.test(location.hostname)?"":'<button type="button" id="naarApp">Naar het dashboard</button>'}<button type="button" id="afmeld">Afmelden</button>`}
-function hoofd(){if(!ST)return;$("#menu").hidden=false;const t=ST.totalen||{};$("#hTot").textContent=`${t.verkopen||0} verkopen · ${eur((t.bancontact||0)+(t.cash||0))}`}
+function hoofd(){if(!ST)return;$("#menu").hidden=false;const t=ST.totalen||{};$("#hTot").textContent=`${t.verkopen||0} verkopen · ${eur((t.bancontact||0)+(t.cash||0)+(t.kaart||0))}`}
 const tabs=()=>ST&&ST.scan?`<div class="ks-tabs"><button type="button" data-tab="verkoop" class="${TAB==="verkoop"?"on":""}">Verkopen</button><button type="button" data-tab="scan" class="${TAB==="scan"?"on":""}">Scannen</button></div>`:"";
 function toon(){if(!ST)return;if(!ST.scan)TAB="verkoop";if(TAB==="scan")scanner();else{stop();verkoopScherm()}}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-tab]");if(!t)return;TAB=t.dataset.tab;toon()});
@@ -315,7 +315,7 @@ function aantalScherm(id){const x=(ST.tegels||[]).find(t=>t.id===id);if(!x)retur
 function kolommen(n){const w=innerWidth;if(n<=2)return n;if(n<=4)return 2;if(n<=6)return w<640?2:3;if(n<=9)return 3;if(n<=12)return w<640?3:4;return w>=900?5:w>=640?4:3}
 function verkoopScherm(){clearTimeout(naT);const T=ST.tegels||[],tot=T.reduce((n,x)=>n+(MAND[x.id]||0)*x.prijs,0),aantal=Object.values(MAND).reduce((a,b)=>a+b,0);
   $("#box").innerHTML=`<div class="vk">${tabs()}${T.length?`<div class="pos2" style="grid-template-columns:repeat(${kolommen(T.length)},minmax(0,1fr))">${T.map(x=>{const [k,b]=kleur(x.kleur),n=MAND[x.id]||0;return `<button type="button" class="pt" data-pt="${esc(x.id)}" style="--k:${k};--b:${b}"><i>${n||""}</i>${n?`<span class="min" data-min="${esc(x.id)}" role="button" aria-label="Eén minder">−</span>`:""}${typeof kassaIcoon==="function"?kassaIcoon(x.icoon,k):""}<b>${esc(x.naam)}</b><span>${eur(x.prijs)}</span></button>`}).join("")}</div>`:'<div class="card"><p style="margin:0">Nog geen tegels ingesteld.</p></div>'}
-   <div class="balk"><div class="tot"><b>${eur(tot)}</b>${aantal?`<button type="button" id="leeg">✕ wissen</button>`:""}</div>${aantal&&!(tot>0)?`<button class="btn" id="cash">Registreren (gratis)</button>`:`<button class="btn" id="afr"${tot>0&&ST.online?"":" disabled"}>Bancontact</button><button class="btn sec" id="cash"${tot>0?"":" disabled"}>Cash</button>`}</div></div>`}
+   <div class="balk" style="--nk:${ST.sumup&&!(aantal&&!(tot>0))?3:aantal&&!(tot>0)?1:2}"><div class="tot"><b>${eur(tot)}</b>${aantal?`<button type="button" id="leeg">✕ wissen</button>`:""}</div>${aantal&&!(tot>0)?`<button class="btn" id="cash">Registreren (gratis)</button>`:`${ST.sumup?`<button class="btn" id="kaart"${tot>0?"":" disabled"}>Kaart</button>`:""}<button class="btn${ST.sumup?" sec":""}" id="afr"${tot>0&&ST.online?"":" disabled"}>${ST.sumup?"QR":"Bancontact"}</button><button class="btn sec" id="cash"${tot>0?"":" disabled"}>Cash</button>`}</div></div>`}
 function pasHoogte(){const v=$(".vk"),h=$(".ks-hdr");if(h)document.documentElement.style.setProperty("--hh",h.offsetHeight+"px");if(v)v.style.height="";
   // vierkante tegels: rijhoogte = kolombreedte (aspect-ratio werkt niet betrouwbaar in een scrollend grid op iPhone)
   const g=$(".pos2");if(g){const n=(getComputedStyle(g).gridTemplateColumns||"").split(" ").filter(Boolean).length||1,gap=parseFloat(getComputedStyle(g).columnGap)||0;const w=Math.floor((g.clientWidth-gap*(n-1))/n);
@@ -339,7 +339,7 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-min]")){const k
   if(id==="naarApp"){$("#menuL").hidden=true;location.href="/#dashboard";return}
   if(id==="afmeld"){$("#menuL").hidden=true;login();return}
   if(id==="wgUit"){zetWG(false);cashBevestig();return}
-  if(id==="leeg"){MAND={};verkoopScherm()}else if(id==="afr")bancontact();else if(id==="cash"){if(!mandTot())gratisVerkoop();else cashScherm()}
+  if(id==="leeg"){MAND={};verkoopScherm()}else if(id==="kaart")kaartBetaal();else if(id==="suOk")suAfronden(true);else if(id==="suNee")suAfronden(false);else if(id==="suOpnieuw")suOpnieuw();else if(id==="suCash")suNaarCash();else if(id==="afr")bancontact();else if(id==="cash"){if(!mandTot())gratisVerkoop();else cashScherm()}
   else if(id==="vkStop"){if(VK)post({actie:"stop",id:VK.id}).catch(()=>{});VK=null;clearTimeout(vkT);verkoopScherm()}
   else if(id==="vkNieuw")nieuweQr();else if(id==="vkVolgende"||id==="okVolgende")volgende();else if(id==="cashTerug")verkoopScherm();
   else if(id==="cashOk")cashBevestig();else if(e.target.closest("[data-wg]")){const v=e.target.closest("[data-wg]").dataset.wg;cashOntv=v==="gepast"?mandTot():Number(v);cashTeken()}});
@@ -383,6 +383,37 @@ function gelukt(cash){clearTimeout(vkT);tril([70,40,70]);const bedrag=VK?VK.bedr
   if(ST&&ST.totalen){ST.totalen.verkopen++;if(cash)ST.totalen.cash+=bedrag;else ST.totalen.bancontact+=bedrag;hoofd()}
   let n=5;const tik=()=>{n--;const a=$("#auto");if(!a)return;if(n<=0){volgende();return}a.textContent=String(n);naT=setTimeout(tik,1000)};naT=setTimeout(tik,1000)}
 function volgende(){clearTimeout(naT);MAND={};VK=null;verkoopScherm()}
+/* ---------- kaart via de SumUp-app (kaartlezer Air) ----------
+   De kassa maakt de verkoop aan en opent de SumUp-app met het bedrag ("Payment Switch"). Na de betaling stuurt de SumUp-app
+   terug naar deze pagina (?sumup=…&smp-status=success|failed). Komt er geen terugkeer (app manueel gesloten), dan vraagt de kassa
+   of de betaling gelukt is. */
+const SU_K="vbha_kassa_sumup";
+function suBewaar(x){try{if(x)sessionStorage.setItem(SU_K,JSON.stringify(x));else sessionStorage.removeItem(SU_K)}catch(e){}}
+function suLees(){try{return JSON.parse(sessionStorage.getItem(SU_K)||"null")}catch(e){return null}}
+async function kaartBetaal(){const t=mandTot();if(!(t>0))return;const b=$("#kaart");if(b){b.disabled=true;b.textContent="Openen…"}
+  try{const j=await post({actie:"verkoop",items:MAND,betaalwijze:"sumup",bedrag:t});VK=j;suBewaar({id:j.id,bedrag:j.bedrag,mand:MAND,op:Date.now()});suOpen(j)}
+  catch(e){if(fout(e))return;if(e.status===409){await laad();MAND={};verkoopScherm()}alert(e.message);if(b){b.disabled=false;b.textContent="Kaart"}}}
+function suOpen(j){const S2=j.sumup||ST.sumup,terug=s=>location.origin+location.pathname+"?sumup="+s+"&id="+encodeURIComponent(j.id),bedr=Number(j.bedrag).toFixed(2);
+  const q=new URLSearchParams({"affiliate-key":S2.key,currency:"EUR",title:j.titel||"Kassa","foreign-tx-id":j.id,"skip-screen-success":"true"});
+  if(/android/i.test(navigator.userAgent)){q.set("app-id",S2.appId);q.set("total",bedr);q.set("callback",terug("terug"))}
+  else{q.set("amount",bedr);q.set("callbacksuccess",terug("ok"));q.set("callbackfail",terug("nok"))}
+  suWacht(j.bedrag);location.href="sumupmerchant://pay/1.0?"+q.toString()}
+function suWacht(bedrag){$("#box").innerHTML=tabs()+`<div class="card bq"><div class="bedrag">${eur(bedrag)}</div><p style="margin:6px 0 0;color:var(--ink);font-size:17px"><b>Betaal met de kaartlezer</b></p>
+   <p class="hint" style="margin:6px 0 14px">De SumUp-app is geopend. Is de betaling klaar maar kom je niet vanzelf terug? Duid dan hieronder aan wat er gebeurde.</p>
+   <div class="ks-acts" style="grid-template-columns:1fr 1fr"><button class="btn" id="suOk">✓ Betaald</button><button class="btn sec" id="suNee">Niet gelukt</button></div></div>`}
+async function suAfronden(ok,tx){const x=suLees();if(!x){volgende();return}
+  try{const j=await post({actie:"sumup",id:x.id,status:ok?"success":"failed",tx:tx||""});
+    if(j.status==="SUCCEEDED"){suBewaar(null);VK={bedrag:j.bedrag};MAND=x.mand||{};geluktKaart(j.bedrag);return}
+    MAND=x.mand||{};$("#box").innerHTML=tabs()+`<div class="card bq nok"><div class="bedrag">${eur(x.bedrag)}</div><p style="margin:6px 0 14px;font-size:17px;color:var(--ink)"><b>De kaartbetaling is niet gelukt</b></p>
+      <div class="ks-acts" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" id="suOpnieuw">Opnieuw (kaart)</button><button class="btn sec" id="suCash">Cash</button><button class="btn sec" id="vkVolgende">Annuleren</button></div></div>`}
+  catch(e){if(fout(e))return;alert(e.message)}}
+function geluktKaart(bedrag){clearTimeout(vkT);tril([70,40,70]);const w=wat();
+  $("#box").innerHTML=tabs()+`<div class="card bq ok"><div class="vink">✓</div><div class="bedrag">${eur(bedrag)}</div><p style="margin:0;font-size:19px;color:var(--ink)"><b>Betaald met kaart</b></p>${w?`<p style="margin:4px 0 0;color:var(--muted)">${w}</p>`:""}
+   <button class="btn" id="okVolgende" style="margin-top:18px">Volgende klant <span id="auto" style="opacity:.7;font-weight:500">5</span></button></div>`;
+  if(ST&&ST.totalen){ST.totalen.verkopen++;ST.totalen.kaart=(ST.totalen.kaart||0)+bedrag;hoofd()}
+  let n=5;const tik=()=>{n--;const a=$("#auto");if(!a)return;if(n<=0){volgende();return}a.textContent=String(n);naT=setTimeout(tik,1000)};naT=setTimeout(tik,1000)}
+function suOpnieuw(){suBewaar(null);kaartBetaal()}
+function suNaarCash(){suBewaar(null);if(!mandTot()){volgende();return}cashScherm()}
 /* ---------- scannen ---------- */
 let S=null;
 function stop(){if(!S)return;S.stop=true;cancelAnimationFrame(S.raf);if(S.stream)S.stream.getTracks().forEach(x=>x.stop());S=null}
@@ -416,7 +447,11 @@ async function check(txt){if(S)S.bezig=true;const r=$("#res");
   if(c&&(!TOK)){login();$("#kc").value=c;$("#fl").requestSubmit();return}
   if(!TOK){login();return}
   $("#box").innerHTML='<div class="card"><p style="margin:0;color:var(--muted)">Kassa laden…</p></div>';
-  try{await laad();toon()}catch(e){if(!fout(e))$("#box").innerHTML=`<div class="card"><p style="margin:0">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Opnieuw</button></div>`}})();
+  try{await laad();toon();
+    const su=P.get("sumup");if(su){history.replaceState(null,"",location.pathname);const st=(P.get("smp-status")||(su==="ok"?"success":su==="nok"?"failed":"")).toLowerCase();
+      const x=suLees()||{id:P.get("id")||P.get("foreign-tx-id"),bedrag:0};if(x&&x.id){suBewaar(x);if(st)await suAfronden(st==="success",P.get("smp-tx-code")||"");else suWacht(x.bedrag)}}
+    else{const x=suLees();if(x&&Date.now()-x.op<30*60000){MAND=x.mand||{};suWacht(x.bedrag)}else if(x)suBewaar(null)}}
+  catch(e){if(!fout(e))$("#box").innerHTML=`<div class="card"><p style="margin:0">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Opnieuw</button></div>`}})();
 </script>
 </body>
 </html>

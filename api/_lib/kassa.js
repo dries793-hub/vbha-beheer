@@ -41,7 +41,9 @@ export async function kassaCfg(sb) {
   const tegels = (Array.isArray(acts[actief] && acts[actief].tegels) ? acts[actief].tegels : standaardTegels(actief, f))
     .map(t => ({ id: String(t.id), naam: String(t.naam || "").slice(0, 40), prijs: Math.round(Math.max(0, Number(t.prijs) || 0) * 100) / 100, kleur: t.kleur || "grijs", icoon: t.icoon || "", inkom: !!t.inkom, ...(t.categorie ? { categorie: String(t.categorie).slice(0, 60) } : {}) })).filter(t => t.naam && t.prijs >= 0);
   const jaar = actief === "fuif" ? (Number(String(f.datum || "").slice(0, 4)) || A.jaar) : eigen ? (eigen.jaar || A.jaar) : A.jaar;
-  return { k, actief, naam: actief === "fuif" ? (f.naam || ACTS.fuif) : eigen ? eigen.naam : ACTS[actief], tegels, scan: k.scan !== false, code, jaar }; // scannen kan bij elke activiteit
+  // SumUp-kaartlezer (Air) via de SumUp-app op de gsm/tablet ("Payment Switch"): affiliate key + app-id uit Kassa › instellingen
+  const su = k.sumup || {}, sumup = su.aan && /^[A-Za-z0-9_-]{8,80}$/.test(String(su.key || "")) ? { key: String(su.key), appId: String(su.appId || "be.vbha.kassa").slice(0, 120) } : null;
+  return { k, actief, naam: actief === "fuif" ? (f.naam || ACTS.fuif) : eigen ? eigen.naam : ACTS[actief], tegels, scan: k.scan !== false, code, jaar, sumup }; // scannen kan bij elke activiteit
 }
 // kassacode: 1 dag (24 uur) geldig vanaf het aanmaken
 const sleutel = () => String(process.env.BETAAL_GEHEIM || process.env.SUPABASE_SERVICE_ROLE_KEY || "");
@@ -57,9 +59,9 @@ const rond = n => Math.round(n * 100) / 100;
 async function haal(sb, id) { const { data } = await sb.from("kassa").select("id,data").eq("id", String(id || "")).maybeSingle(); return data; }
 async function totalen(sb, act, jaar) {
   const out = []; for (let from = 0; ; from += 1000) { const { data, error } = await sb.from("kassa").select("data").eq("data->>activiteit", act).eq("data->>jaar", String(jaar)).eq("data->>status", "betaald").range(from, from + 999); if (error) throw error; out.push(...data); if (data.length < 1000) break; }
-  const per = {}; let bc = 0, cash = 0;
-  for (const { data: d } of out) { for (const i of d.items || []) per[i.naam] = (per[i.naam] || 0) + (Number(i.aantal) || 0); if (d.betaalwijze === "cash") cash += Number(d.bedrag) || 0; else bc += Number(d.bedrag) || 0; }
-  return { verkopen: out.length, per, bancontact: rond(bc), cash: rond(cash) };
+  const per = {}; let bc = 0, cash = 0, kaart = 0;
+  for (const { data: d } of out) { for (const i of d.items || []) per[i.naam] = (per[i.naam] || 0) + (Number(i.aantal) || 0); if (d.betaalwijze === "cash") cash += Number(d.bedrag) || 0; else if (d.betaalwijze === "sumup") kaart += Number(d.bedrag) || 0; else bc += Number(d.bedrag) || 0; }
+  return { verkopen: out.length, per, bancontact: rond(bc), cash: rond(cash), kaart: rond(kaart) };
 }
 
 /* ---------- kassatelling: beginkassa (wisselgeld) en eindtelling, per kassa en jaar ----------
@@ -103,21 +105,24 @@ export default async function kassaPubliek(req, res) {
     if (b.actie === "stand") {
       let fuif = null;
       if (K.actief === "fuif") { const { fuifStand } = await import("./fuif.js"); fuif = await fuifStand(sb, K.jaar); }
-      return res.status(200).json({ ok: true, activiteit: K.actief, naam: K.naam, tegels: K.tegels, scan: K.scan, online: onlineConfigured(), jaar: K.jaar, totalen: await totalen(sb, K.actief, K.jaar), fuif });
+      return res.status(200).json({ ok: true, activiteit: K.actief, naam: K.naam, tegels: K.tegels, scan: K.scan, online: onlineConfigured(), sumup: K.sumup, jaar: K.jaar, totalen: await totalen(sb, K.actief, K.jaar), fuif });
     }
     if (b.actie === "scan") { if (!K.scan) throw httpErr(403, "Scannen staat uit."); const { scanTicket } = await import("./fuif.js"); return res.status(200).json(await scanTicket(sb, b.code, "kassa (gast)", false)); }
     if (b.actie === "verkoop") {
-      const want = b.items || {};let cash = b.betaalwijze === "cash";
+      const want = b.items || {};let cash = b.betaalwijze === "cash", kaart = b.betaalwijze === "sumup";
+      if (kaart && !K.sumup) throw httpErr(501, "De SumUp-kaartlezer staat niet aan in de kassa-instellingen.");
       const items = K.tegels.map(t => ({ id: t.id, naam: t.naam, prijs: t.prijs, aantal: Math.max(0, Math.min(200, Math.floor(Number(want[t.id])) || 0)), ...(t.inkom ? { inkom: true } : {}), ...(t.categorie ? { categorie: String(t.categorie).slice(0, 60) } : {}) })).filter(i => i.aantal);
       if (!items.length) throw httpErr(400, "Kies minstens één item.");
       const bedrag = rond(items.reduce((n, i) => n + i.aantal * i.prijs, 0));
       if (b.bedrag != null && Math.abs(Number(b.bedrag) - bedrag) > 0.001) throw httpErr(409, "De prijzen werden intussen aangepast. Herlaad de kassa.");
       if (bedrag === 0) cash = true; // enkel gratis items (bv. inkom met kaart): meteen afgerond, geen betaling
+      if (cash) kaart = false;
       const id = "k" + Date.now().toString(36) + crypto.randomBytes(3).toString("hex"), token = crypto.randomBytes(18).toString("base64url"), nu = new Date().toISOString();
-      const row = { id, data: { activiteit: K.actief, jaar: K.jaar, items, bedrag, betaalwijze: cash ? "cash" : "bancontact", status: cash ? "betaald" : "wacht", aangemeld: nu, betaalToken: token, ...(cash ? { betaaldOp: nu, ontvangen: Number(b.ontvangen) || null } : {}) } };
-      if (!cash && !onlineConfigured()) throw httpErr(501, "Bancontact is niet ingesteld.");
+      const row = { id, data: { activiteit: K.actief, jaar: K.jaar, items, bedrag, betaalwijze: cash ? "cash" : kaart ? "sumup" : "bancontact", status: cash ? "betaald" : "wacht", aangemeld: nu, betaalToken: token, ...(cash ? { betaaldOp: nu, ontvangen: Number(b.ontvangen) || null } : {}) } };
+      if (!cash && !kaart && !onlineConfigured()) throw httpErr(501, "Bancontact is niet ingesteld.");
       const { error } = await sb.from("kassa").insert(row); if (error) throw error;
       if (cash) return res.status(200).json({ ok: true, id, bedrag, status: "SUCCEEDED" });
+      if (kaart) return res.status(200).json({ ok: true, id, bedrag, sumup: K.sumup, titel: (K.naam || "Kassa").slice(0, 40) });
       const { startBetaling } = await import("./betaal.js");
       let bt; try { bt = await startBetaling(sb, req, "kassa", row, { bedrag, jaar: K.jaar, terug: "/betaald" }); }
       catch (e) { console.error("kassa betaling", e); await sb.from("kassa").delete().eq("id", id); throw httpErr(502, "De betaling kon niet gestart worden. Probeer opnieuw."); }
@@ -128,6 +133,14 @@ export default async function kassaPubliek(req, res) {
       if (row.data.status === "betaald") return res.status(200).json({ ok: true, status: "SUCCEEDED" });
       const { controleerBetaling } = await import("./betaal.js"); const st = await controleerBetaling(sb, "kassa", row);
       return res.status(200).json({ ok: true, status: st && st.status });
+    }
+    if (b.actie === "sumup") { // terug uit de SumUp-app: smp-status success|failed|invalidstate
+      if (row.data.betaalwijze !== "sumup") throw httpErr(400, "Geen SumUp-verkoop.");
+      if (row.data.status === "betaald") return res.status(200).json({ ok: true, status: "SUCCEEDED", bedrag: row.data.bedrag });
+      const ok = String(b.status || "").toLowerCase() === "success", tx = String(b.tx || "").replace(/[^\w-]/g, "").slice(0, 60);
+      if (ok) { await sb.from("kassa").update({ data: { ...row.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupTx: tx || null } }).eq("id", row.id).in("data->>status", ["wacht", "verlopen"]); return res.status(200).json({ ok: true, status: "SUCCEEDED", bedrag: row.data.bedrag }); }
+      await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", sumupFout: String(b.status || "mislukt").slice(0, 40), gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht");
+      return res.status(200).json({ ok: true, status: "FAILED", bedrag: row.data.bedrag, items: row.data.items });
     }
     if (b.actie === "stop") { if (row.data.status === "wacht") await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht"); return res.status(200).json({ ok: true }); }
     if (b.actie === "nieuweqr") {
