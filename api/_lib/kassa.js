@@ -1,3 +1,4 @@
+import { sumupAan, sumupTx } from "./sumup.js";
 import crypto from "node:crypto";
 import { admin, httpErr, sendError, requireUser } from "./sb.js";
 import { body, configDoc, algemeen, rateLimit } from "./publiek.js";
@@ -131,15 +132,20 @@ export default async function kassaPubliek(req, res) {
     const row = await haal(sb, b.id); if (!row) throw httpErr(404, "Verkoop niet gevonden.");
     if (b.actie === "status") {
       if (row.data.status === "betaald") return res.status(200).json({ ok: true, status: "SUCCEEDED" });
+      if (row.data.betaalwijze === "sumup") { const st = await suNakijken(sb, row); return res.status(200).json({ ok: true, status: st }); }
       const { controleerBetaling } = await import("./betaal.js"); const st = await controleerBetaling(sb, "kassa", row);
       return res.status(200).json({ ok: true, status: st && st.status });
     }
-    if (b.actie === "sumup") { // terug uit de SumUp-app: smp-status success|failed|invalidstate
+    if (b.actie === "sumup") { // terug uit de SumUp-app: smp-status success|failed|invalidstate; met de API-sleutel kijken we het na bij SumUp
       if (row.data.betaalwijze !== "sumup") throw httpErr(400, "Geen SumUp-verkoop.");
       if (row.data.status === "betaald") return res.status(200).json({ ok: true, status: "SUCCEEDED", bedrag: row.data.bedrag });
       const ok = String(b.status || "").toLowerCase() === "success", tx = String(b.tx || "").replace(/[^\w-]/g, "").slice(0, 60);
-      if (ok) { await sb.from("kassa").update({ data: { ...row.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupTx: tx || null } }).eq("id", row.id).in("data->>status", ["wacht", "verlopen"]); return res.status(200).json({ ok: true, status: "SUCCEEDED", bedrag: row.data.bedrag }); }
-      await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", sumupFout: String(b.status || "mislukt").slice(0, 40), gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht");
+      let api = null; try { api = await sumupTx(row.id); } catch (e) { console.error("sumup tx", e.message); }
+      if ((api && api.ok) || (ok && !(api && api.gevonden))) { // SumUp bevestigt (of de API is niet ingesteld/nog niet bijgewerkt: dan de app volgen; de geplande taak kijkt later na)
+        await sb.from("kassa").update({ data: { ...row.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupTx: tx || (api && api.code) || null, ...(api && api.ok ? { sumupCode: api.code, sumupOk: true } : {}) } }).eq("id", row.id).in("data->>status", ["wacht", "verlopen"]);
+        return res.status(200).json({ ok: true, status: "SUCCEEDED", bedrag: row.data.bedrag });
+      }
+      await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", sumupFout: String((api && api.gevonden && api.status) || b.status || "mislukt").slice(0, 40), gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht");
       return res.status(200).json({ ok: true, status: "FAILED", bedrag: row.data.bedrag, items: row.data.items });
     }
     if (b.actie === "stop") { if (row.data.status === "wacht") await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht"); return res.status(200).json({ ok: true }); }
@@ -160,14 +166,35 @@ export async function kassaBetaald(sb, id) {
 // geplande taak: lopende betalingen nakijken, oude op "verlopen"
 export async function kassaCron(sb) {
   const { data } = await sb.from("kassa").select("id,data").eq("data->>status", "wacht").limit(40);
-  const { controleerBetaling } = await import("./betaal.js"); let n = 0;
+  const { controleerBetaling } = await import("./betaal.js"); let n = 0, su = 0;
   for (const r of data || []) {
-    try { const st = r.data.betaling && r.data.betaling.id ? await controleerBetaling(sb, "kassa", r) : null;
+    try { if (r.data.betaalwijze === "sumup") { if ((await suNakijken(sb, r)) === "SUCCEEDED") { n++; continue; } }
+      const st = r.data.betaling && r.data.betaling.id ? await controleerBetaling(sb, "kassa", r) : null;
       if (st && st.status === "SUCCEEDED") { await kassaBetaald(sb, r.id); n++; continue; }
       if (Date.now() - Date.parse(r.data.aangemeld || 0) > 30 * 60000) await sb.from("kassa").update({ data: { ...r.data, status: "verlopen" } }).eq("id", r.id).eq("data->>status", "wacht");
     } catch (e) { console.error("kassa cron", e); }
   }
-  return { betaald: n };
+  // SumUp: afgebroken verkopen van de laatste 24 uur (betaald maar de app kreeg geen bevestiging) en betaalde verkopen zonder bevestiging van SumUp
+  if (sumupAan()) {
+    const sinds = new Date(Date.now() - 24 * 3600e3).toISOString();
+    const { data: S } = await sb.from("kassa").select("id,data").eq("data->>betaalwijze", "sumup").in("data->>status", ["verlopen", "betaald"]).gte("data->>aangemeld", sinds).limit(60);
+    for (const r of S || []) {
+      if (r.data.status === "betaald" && (r.data.sumupOk || r.data.sumupCheck)) continue;
+      try { const t = await sumupTx(r.id); if (!t) break;
+        if (t.ok && r.data.status !== "betaald") { await sb.from("kassa").update({ data: { ...r.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupCode: t.code, sumupOk: true, laatBevestigd: true } }).eq("id", r.id).eq("data->>status", "verlopen"); su++; }
+        else if (t.ok) await sb.from("kassa").update({ data: { ...r.data, sumupCode: t.code, sumupOk: true } }).eq("id", r.id);
+        else if (r.data.status === "betaald" && t.gevonden && /FAILED|CANCELLED/.test(t.status)) await sb.from("kassa").update({ data: { ...r.data, sumupCheck: t.status } }).eq("id", r.id);
+      } catch (e) { console.error("kassa sumup", e.message); break; }
+    }
+  }
+  return { betaald: n, sumupLaat: su };
+}
+// één SumUp-verkoop in wacht nakijken bij SumUp: "SUCCEEDED" | "FAILED" | "PENDING"
+async function suNakijken(sb, row) {
+  let t = null; try { t = await sumupTx(row.id); } catch (e) { console.error("sumup tx", e.message); }
+  if (t && t.ok) { await sb.from("kassa").update({ data: { ...row.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupCode: t.code, sumupTx: row.data.sumupTx || t.code, sumupOk: true } }).eq("id", row.id).in("data->>status", ["wacht", "verlopen"]); return "SUCCEEDED"; }
+  if (t && t.gevonden && /FAILED|CANCELLED/.test(t.status)) return "FAILED";
+  return "PENDING";
 }
 // app (admin): POST /api/mail?f=kassa {actie:"wis", id}
 /* Elk profiel (ook lezen): op de dag van een activiteit met een kassa de openbare kassa openen.

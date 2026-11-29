@@ -132,6 +132,8 @@ export async function syncAll(sb, { manueel = false, psu = null } = {}) {
   }
   // Bancontact-bulkstortingen meteen opsplitsen volgens de online betalingen van die dag (rest: Kalenders)
   try { const sp = await splitsBulk(sb); if (sp.gesplitst) totaal.gesplitst = sp.gesplitst; } catch (e) { console.error("splitsBulk", e); }
+  // SumUp-uitbetalingen opsplitsen: opbrengst per categorie + kosten kaartbetalingen
+  try { const su = await import("../_lib/sumup.js"); if (su.sumupAan()) { const x = await su.sumupPayouts(sb); if (x.gesplitst) totaal.sumup = x.gesplitst; } } catch (e) { console.error("sumup", e); }
   // kastickets (betaald met de bankkaart van de vriendenkring) aan de nieuwe transacties koppelen
   try { const { kasticketKoppel } = await import("../_lib/terugbetaling.js"); const kt = await kasticketKoppel(sb); if (kt.gekoppeld) totaal.kastickets = kt.gekoppeld; } catch (e) { console.error("kasticket", e); }
   if (totaal.nieuw || totaal.fouten.length || !manueel) { // automatische ophaling altijd loggen, ook zonder nieuwe transacties
