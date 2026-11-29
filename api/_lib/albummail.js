@@ -15,9 +15,9 @@ const geldig = a => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(String(a || ""));
 registreer({ key: "album-nieuw", naam: "Fotoalbums: nieuw fotoalbum",
   wanneer: "Als het bestuur bij een gepubliceerd fotoalbum op “Mail naar de leden” klikt.",
   onderwerp: "Nieuw fotoalbum: {titel}",
-  body: p("Dag {voornaam}!") + p("Er werd een nieuw fotoalbum toegevoegd: <b>{titel}</b>{als:datum} van {datum}{/als:datum}.{als:fotograaf} De foto’s zijn van {fotograaf}.{/als:fotograaf}")
+  body: p("Dag {voornaam}!") + p("Er werd een nieuw fotoalbum toegevoegd: <b>{titel}</b>{als:datum} van {datum}{/als:datum}.")
     + "{als:omschrijving}" + p("{omschrijving}") + "{/als:omschrijving}"
-    + p("Op jouw persoonlijke fotopagina vind je dit album en alle andere albums van de vriendenkring. Je kan er de foto’s bekijken, een diavoorstelling starten en je favorieten downloaden.")
+    + p("Op onze fotopagina vind je dit album en alle andere albums van de vriendenkring. Je kan er de foto’s bekijken, een diavoorstelling starten en je favorieten downloaden.")
     + "<p>{knop}</p>" + p("Veel kijkplezier!"),
   velden: [["voornaam", "Voornaam"], ["titel", "Titel van het album"], ["datum", "Datum (lang)"], ["fotograaf", "Fotograaf"], ["aantal", "Aantal foto’s"], ["omschrijving", "Omschrijving"], ["link", "Persoonlijke link naar de fotoalbums"], ["knop", "Knop naar de fotoalbums"]],
   voorbeeld: { voornaam: "Jan", titel: "Lof 2025", datum: "zaterdag 6 december 2025", fotograaf: "Swirko", aantal: "12", omschrijving: "", link: "https://vbha.be/albums" } });
