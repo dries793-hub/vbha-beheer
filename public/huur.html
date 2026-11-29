@@ -189,7 +189,7 @@ html,body{overflow-x:hidden}
 .rs .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
 .rs .acts .btn{width:auto;margin:0;padding:10px 16px;font-size:15px}
 .hft{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;flex-wrap:wrap}
-.hvr{font-size:13px;font-weight:600;text-align:left;margin:0}.hvr.ok{color:var(--good)}.hvr.nee{color:var(--accent)}
+.hvr{font-size:13px;font-weight:600;text-align:left;margin:0}.hvr-ok{color:var(--good)}.hvr-nee{color:var(--accent)}
 .hft .btn.kies{width:auto;margin:0;padding:9px 16px;font-size:14.5px}
 #cal{max-width:420px}.cal-h{display:flex;align-items:center;justify-content:space-between;margin:0 0 8px}.cal-h b{font-size:15.5px;text-transform:capitalize}
 .cal-h button{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--line-strong);background:var(--surface);font:700 18px var(--f);color:var(--ink);cursor:pointer}.cal-h button:disabled{opacity:.3;cursor:default}
@@ -205,6 +205,7 @@ html,body{overflow-x:hidden}
 #tb>.vb-form>.vb-sec:first-child{border-top:0!important;padding-top:6px!important}
 .vb-checkout>.btn:only-child,.vb-checkout>.vb-due[hidden]+.btn{flex:1 1 100%!important;width:100%!important;max-width:none!important}
 .pz b{font-weight:600}.pz-oud{color:var(--muted);font-weight:400}.pz-k{white-space:nowrap;font-size:12.5px;color:var(--muted);margin-left:4px}
+.ds .meer{border:0;background:none;padding:0;font:600 13.5px var(--f);color:var(--accent);cursor:pointer;text-decoration:underline;text-underline-offset:2px}
 .rs.nu{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
 .bwz{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.bwz .bw-o{display:flex!important;gap:10px;align-items:flex-start;border:1.5px solid var(--line-strong);border-radius:12px;padding:12px 14px;cursor:pointer;background:var(--surface);margin:0;font-weight:400}
 .bwz .bw-o input{position:static!important;opacity:1!important;margin:3px 0 0!important;width:18px!important;height:18px!important;accent-color:var(--accent);flex:none}.bw-o b{display:block;font-size:15px}.bw-o small{display:block;color:var(--muted);font-size:13px;line-height:1.35;margin-top:2px}.bw-o:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
@@ -329,9 +330,14 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-cd]");if(!
   tekenCal();tekenItems();herreken()});
 function itemKaart(i){const f=i.hoofd||i.afbeeldingen[0];
   return `<div class="it${M.items[i.id]?" on":""}" data-it="${esc(i.id)}">${f?`<button type="button" class="ph" style="background-image:url('${img(f)}')" data-zoom="${esc(i.id)}" aria-label="Foto's bekijken"></button>`:`<div class="ph leeg">${LEEG_IC}</div>`}
-  <div><h3>${esc(i.naam)}</h3><p class="pz">${prijsT(i)}</p>${i.waarborg?`<p class="wb">Waarborg ${eur(i.waarborg)}${i.aantal>1?" per stuk":""} · krijg je terug</p>`:""}${i.beschrijving?`<p class="ds">${esc(i.beschrijving)}</p>`:""}${keuzeVoet(i)}</div></div>`}
+  <div><h3>${esc(i.naam)}</h3><p class="pz">${prijsT(i)}</p>${i.waarborg?`<p class="wb">Waarborg ${eur(i.waarborg)}${i.aantal>1?" per stuk":""} · krijg je terug</p>`:""}${beschrHtml(i)}${keuzeVoet(i)}</div></div>`}
+/* beschrijving: de eerste twee zinnen, de rest achter "Meer info" */
+function beschrHtml(i){const t=String(i.beschrijving||"").trim();if(!t)return"";const m=t.match(/^([\s\S]*?[.!?…](?=\s|$)[\s\S]*?[.!?…])(?=\s|$)([\s\S]*)$/);
+  const kort=m&&m[2].trim()?m[1]:t,rest=m&&m[2].trim()?m[2].trim():"",open=OPEN.has(i.id);
+  return `<p class="ds">${esc(kort)}${rest?`${open?" "+esc(rest):""} <button type="button" class="meer" data-meer="${esc(i.id)}">${open?"Minder":"Meer info"}</button>`:""}</p>`}
+const OPEN=new Set();document.addEventListener("click",e=>{const b=e.target.closest("[data-meer]");if(!b)return;e.preventDefault();const id=b.dataset.meer;OPEN.has(id)?OPEN.delete(id):OPEN.add(id);const p=b.closest(".ds"),i=D.items.find(x=>x.id===id);if(p&&i)p.outerHTML=beschrHtml(i)});
 function keuzeVoet(i){const v=vrij(i),n=M.items[i.id]||0,md=i.prijsModus==="beurt"?(i.beurtDagen||1):(i.maxDagen||0),te=md&&M.van&&M.tot&&dagen(M.van,M.tot)>md;
-  const st=v==null?`<span class="hvr">Kies eerst je data</span>`:te?`<span class="hvr nee">Max. ${md===1?"1 dag":md+" dagen"} na elkaar</span>`:v>0?`<span class="hvr ok">${i.aantal>1?v+" van "+i.aantal+" beschikbaar":"Beschikbaar"}</span>`:`<span class="hvr nee">Niet beschikbaar in die periode</span>`;
+  const st=v==null?`<span class="hvr">Kies eerst je data</span>`:te?`<span class="hvr hvr-nee">Max. ${md===1?"1 dag":md+" dagen"} na elkaar</span>`:v>0?`<span class="hvr hvr-ok">${i.aantal>1?v+" van "+i.aantal+" beschikbaar":"Beschikbaar"}</span>`:`<span class="hvr hvr-nee">Niet beschikbaar in die periode</span>`;
   const max=v==null||te?0:v;
   return `<div class="hft">${st}${max>0||n>0?(i.aantal>1?`<div class="stp"><button type="button" data-st="-1" data-id="${esc(i.id)}" ${n<=0?"disabled":""} aria-label="Minder">−</button><output>${n}</output><button type="button" data-st="1" data-id="${esc(i.id)}" ${n>=max?"disabled":""} aria-label="Meer">+</button></div>`
     :`<button type="button" class="btn ${n?"":"sec"} kies" data-st="${n?-1:1}" data-id="${esc(i.id)}">${n?"✓ Gekozen":"Kies"}</button>`):""}</div>`}
