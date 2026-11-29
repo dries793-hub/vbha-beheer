@@ -280,7 +280,6 @@ function prijsT(i){const B=i.beurtDagen||1,k=(D&&D.lid&&Number(D.lid.korting))||
     p=n=>k&&Number(n)>0?`<s class="pz-oud">${eur(n)}</s> <b>${eur(Math.round(n*(100-k))/100)}</b>`:`<b>${eur(n)}</b>`;
   const t=i.prijsModus==="beurt"?p(i.prijsBeurt)+" per huurbeurt":i.prijsModus==="beurtdag"?p(i.prijsBeurt)+" voor "+(B===1?"1 dag":B+" dagen")+", daarna "+p(i.prijsDag)+" per extra dag":p(i.prijsDag)+" per dag";
   return t+(k?` <span class="pz-k">${VB.badge(D.lid.status)} −${k}%</span>`:"")}
-  if(i.prijsModus==="beurtdag")return eur(i.prijsBeurt)+" voor "+(B===1?"1 dag":B+" dagen")+", daarna "+eur(i.prijsDag)+" per extra dag";return eur(i.prijsDag)+" per dag"}
 const geboekt=(i,d)=>((D.bezet||{})[i.id]||[]).reduce((t,b)=>b.van<=d&&b.tot>=d?t+b.n:t,0);
 function vrij(i){if(!M.van||!M.tot)return null;let max=0;for(let d=M.van;d<=M.tot;d=plus(d,1)){const n=geboekt(i,d);if(n>max)max=n}return Math.max(0,i.aantal-max)}
 function toonWinkel(){const L=D.lid,open=D.reservaties.filter(r=>r.staat==="tebetalen").length;
