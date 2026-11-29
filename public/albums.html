@@ -118,6 +118,14 @@ button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .hero-g .in{margin-top:-120px;padding-bottom:20px}
 @media (max-width:800px){.hero-g .in{margin-top:-56px}}
 @media (max-width:600px){.hero-g .in{margin-top:-28px}}
+.lg{margin-top:18px;max-width:520px;display:grid;gap:8px}.lg label{font-size:14px;font-weight:600;color:#fff}
+.lg-w{position:relative}.lg input{width:100%;box-sizing:border-box;height:50px;padding:0 16px;font:inherit;font-size:16px;color:#fff;background:#1a1a1d;border:1px solid var(--line);border-radius:12px;outline:none}.lg input:focus{border-color:#fff}
+.lg-l{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:30;background:#1f1f23;border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 14px 36px rgba(0,0,0,.5)}
+.lg-i{display:block;width:100%;text-align:left;padding:13px 16px;font:inherit;font-size:15px;color:#fff;background:none;border:0;cursor:pointer}.lg-i:hover,.lg-i.on{background:#2b2b31}.lg-x{padding:13px 16px;color:var(--muted);font-size:14px}
+.lg .pill.pri{justify-content:center;height:50px;font-size:16px;font-weight:600;background:var(--accent);border-color:var(--accent);color:#fff;margin-top:4px}.lg .pill.pri:disabled{opacity:.6}
+.lg-e{color:#ff8a8a;font-size:14px;margin:0;min-height:0}.lg-e:empty{display:none}.lg-m{margin-top:12px;color:#ffb4b4;font-size:14.5px}
+.lg-ok{margin-top:18px;max-width:560px;display:grid;gap:8px;border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:#141417}.lg-ok b{font-size:18px}.lg-ok span{color:#d4d4d8;line-height:1.55}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
 </style>
 </head>
 <body>
@@ -131,9 +139,35 @@ const MND=["januari","februari","maart","april","mei","juni","juli","augustus","
 const fmtD=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?`${+m[3]} ${MND[+m[2]-1]} ${m[1]}`:""};
 const K="vbhaAlbums";
 const P=new URLSearchParams(location.search);
-let S=null;try{S=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}
-if(P.get("v")&&P.get("t"))S={v:P.get("v"),t:P.get("t")};
-function fout(t){$("#app").innerHTML=`<div class="leeg"><b>${esc(t)}</b><span>Gebruik de persoonlijke link die je van de vriendenkring kreeg.</span><a class="pill" href="https://vbha.be">Naar vbha.be</a></div>`}
+// enkel via de persoonlijke link (v + t in de adresbalk); niets bewaard in de browser
+try{localStorage.removeItem(K)}catch(e){}
+const S=P.get("v")&&P.get("t")?{v:P.get("v"),t:P.get("t")}:null;
+function fout(t){login(t)}
+/* aanmelden: naam kiezen uit de ledenlijst, we mailen de persoonlijke link */
+function login(melding){document.title="Fotoalbums – VBHA";
+  $("#app").innerHTML=`<section class="hero hero-g"><div class="ph"><img src="/w/albums-groep.jpg" alt="Groepsfoto van de brandweer Aalst voor het stadhuis" width="1273" height="638"></div><div class="in">
+    <span class="kick">Fotoalbums</span><h1>Al onze foto’s op één plek</h1>
+    <p class="lead">De fotoalbums zijn enkel voor leden van de vriendenkring. Vul je naam in: we mailen je een persoonlijke link.</p>
+    ${melding?`<p class="lg-m">${esc(melding)}</p>`:""}
+    <form class="lg" id="fl" novalidate autocomplete="off"><label for="naam">Je naam</label><div class="lg-w"><input id="naam" maxlength="100" placeholder="Typ je naam en kies ze uit de lijst" role="combobox" aria-autocomplete="list" aria-expanded="false"><div class="lg-l" id="lgl" role="listbox" hidden></div></div>
+      <div class="hp" aria-hidden="true"><input id="website" tabindex="-1" autocomplete="off"></div>
+      <p class="lg-e" id="lge" role="alert"></p><button class="pill pri" id="go" type="submit">Stuur mij mijn persoonlijke link</button></form></div></section>
+  <footer class="foot"><span>Vriendenkring Brandweer Hoofdpost Aalst</span><span><a href="https://vbha.be">vbha.be</a> · <a href="https://vbha.be/privacy">Privacy</a></span></footer>`;
+  const inp=$("#naam"),box=$("#lgl");let L=[],T=0,sel=-1;
+  const teken=()=>{box.hidden=!L.length&&inp.value.trim().length<3;inp.setAttribute("aria-expanded",String(!box.hidden));box.innerHTML=L.length?L.map((l,i)=>`<button type="button" class="lg-i${i===sel?" on":""}" data-i="${i}" role="option">${esc(l.toon||l.naam)}</button>`).join(""):'<div class="lg-x">Geen lid gevonden met deze naam.</div>'};
+  const kies=l=>{inp.value=l.toon||l.naam;inp.dataset.id=l.id;box.hidden=true;inp.setAttribute("aria-expanded","false")};
+  inp.addEventListener("input",()=>{delete inp.dataset.id;clearTimeout(T);const q=inp.value;sel=-1;if(q.trim().length<3){L=[];box.hidden=true;return}
+    T=setTimeout(async()=>{try{const r=await fetch("/api/leden?q="+encodeURIComponent(q));L=r.ok?await r.json():[]}catch(e){L=[]}if(inp.value===q)teken()},160)});
+  inp.addEventListener("keydown",e=>{if(box.hidden||!L.length)return;if(e.key==="ArrowDown"){e.preventDefault();sel=(sel+1)%L.length;teken()}else if(e.key==="ArrowUp"){e.preventDefault();sel=(sel-1+L.length)%L.length;teken()}else if(e.key==="Enter"){e.preventDefault();kies(L[sel<0?0:sel])}else if(e.key==="Escape")box.hidden=true});
+  box.addEventListener("mousedown",e=>{const b=e.target.closest(".lg-i");if(!b)return;e.preventDefault();kies(L[+b.dataset.i])});
+  inp.addEventListener("blur",()=>setTimeout(()=>{box.hidden=true;if(!inp.dataset.id&&L.length===1&&inp.value.trim())kies(L[0])},150));
+  $("#fl").addEventListener("submit",async e=>{e.preventDefault();const er=$("#lge"),id=inp.dataset.id;er.textContent="";
+    if(!id){er.textContent=inp.value.trim()?"Kies je naam uit de lijst van leden.":"Vul je naam in en kies ze uit de lijst.";inp.focus();return}
+    const b=$("#go");b.disabled=true;b.textContent="Even geduld…";
+    try{const r=await fetch("/api/albums",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({actie:"login",lidId:id,website:$("#website").value})});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Er ging iets mis.");
+      if(j.geenMail){er.textContent="We hebben geen e-mailadres van jou. Mail naar info@vbha.be, dan helpen we je verder.";b.disabled=false;b.textContent="Stuur mij mijn persoonlijke link";return}
+      $("#fl").outerHTML=`<div class="lg-ok"><b>Kijk in je mailbox</b><span>We stuurden je een mail met je persoonlijke link. Klik op de knop in die mail om de fotoalbums te bekijken. Geen mail gekregen? Kijk ook even in je spam.</span>${j.testLink?`<a class="pill" href="${esc(j.testLink)}">Testomgeving (er vertrekt geen mail): open je persoonlijke link</a>`:""}</div>`}
+    catch(x){er.textContent=x.message;b.disabled=false;b.textContent="Stuur mij mijn persoonlijke link"}})}
 function teken(j){const L=j.albums||[];document.title="Fotoalbums – VBHA";
   $("#app").innerHTML=`<section class="hero hero-g"><div class="ph"><img src="/w/albums-groep.jpg" alt="Groepsfoto van de brandweer Aalst voor het stadhuis" width="1273" height="638"></div><div class="in">
     <span class="kick">Fotoalbums</span>
@@ -145,10 +179,10 @@ function teken(j){const L=j.albums||[];document.title="Fotoalbums – VBHA";
   <footer class="foot"><span>Vriendenkring Brandweer Hoofdpost Aalst</span><span><a href="https://vbha.be">vbha.be</a> · <a href="https://vbha.be/privacy">Privacy</a></span></footer>`;
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"60px"});
   document.querySelectorAll(".ka").forEach(el=>io.observe(el));
-  document.querySelectorAll(".ka").forEach(a=>a.addEventListener("click",()=>{try{sessionStorage.setItem("vbhaVanAlbums","1")}catch(e){}}))}
-if(!S)fout("Deze pagina is enkel via een persoonlijke link te bekijken.");
-else fetch("/api/albums?v="+encodeURIComponent(S.v)+"&t="+encodeURIComponent(S.t)).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok){try{if(r.status===403)localStorage.removeItem(K)}catch(e){}throw new Error(j.error||"Deze link werkt niet (meer).")}return j})
-  .then(j=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{if(P.get("t"))history.replaceState(null,"",location.pathname)}catch(e){}teken(j)}).catch(e=>fout(e.message));
+  document.querySelectorAll(".ka").forEach(a=>a.addEventListener("click",()=>{try{sessionStorage.setItem("vbhaAlbumsUrl",location.pathname+location.search)}catch(e){}}))}
+if(!S)login("");
+else fetch("/api/albums?v="+encodeURIComponent(S.v)+"&t="+encodeURIComponent(S.t)).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Deze link werkt niet (meer).");return j})
+  .then(j=>{try{sessionStorage.setItem("vbhaAlbumsUrl",location.pathname+location.search)}catch(e){}teken(j)}).catch(e=>fout(e.message));
 </script>
 <script>/* bezoekteller zonder cookies of IP-adres */(function(){try{if(navigator.webdriver||window.top!==window)return;var s=sessionStorage,n=!s.getItem("vbt"),b;if(n){var u=new URLSearchParams(location.search);b={r:document.referrer,q:u.get("utm_source")||u.get("bron")||(u.has("fbclid")?"fb":u.has("igshid")?"ig":"")};s.setItem("vbt",JSON.stringify(b))}else b=JSON.parse(s.getItem("vbt")||"{}");var d=JSON.stringify({p:location.pathname,r:b.r||"",q:b.q||"",n:n});if(navigator.sendBeacon)navigator.sendBeacon("/api/tel",d);else fetch("/api/tel",{method:"POST",body:d,keepalive:true})}catch(e){}})()</script>
 </body>

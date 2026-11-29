@@ -1,7 +1,38 @@
-import { admin, sendError, httpErr } from "./sb.js";
-import { rateLimit, algemeen, actieveLeden } from "./publiek.js";
-import { kloptVul } from "./lidlink.js";
+import { admin, sendError, httpErr, IS_TEST } from "./sb.js";
+import { rateLimit, algemeen, actieveLeden, body } from "./publiek.js";
+import { kloptVul, tekenVul } from "./lidlink.js";
 import { r2Aan, r2Url } from "./r2.js";
+import { registreer, sysMail } from "./sjabloon.js";
+import { huisstijl, knop, p, esc, site } from "./bevestiging.js";
+import { smtpConfigured, afzender, verstuur } from "./smtp.js";
+
+registreer({ key: "albums-login", naam: "Fotoalbums: persoonlijke link", wanneer: "Als een lid op vbha.be/albums zijn naam invult.",
+  onderwerp: "Je persoonlijke link naar de fotoalbums",
+  body: p("Dag {voornaam}!") + p("Met de knop hieronder kom je op onze fotopagina met alle fotoalbums van de vriendenkring. Je kan er de foto’s bekijken, een diavoorstelling starten en je favorieten downloaden.") + "<p>{knop}</p>"
+    + p("Deze link is enkel voor jou bedoeld: stuur deze mail dus niet door. Heb je niets aangevraagd? Dan mag je deze mail gewoon negeren.", "margin:0 0 16px;font-size:13.5px;color:#686B71"),
+  velden: [["voornaam", "Voornaam"], ["link", "Persoonlijke link naar de fotoalbums"], ["knop", "Knop naar de fotoalbums"]], voorbeeld: { voornaam: "Jan", link: "https://vbha.be/albums" } });
+const geldigMail = a => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(String(a || ""));
+const basisUrl = req => { const h = req.headers["x-forwarded-host"] || req.headers.host; return IS_TEST && h ? "https://" + h : site(); };
+export const albumsLink = (lidId, basis) => `${basis || site()}/albums?v=${encodeURIComponent(lidId)}&t=${tekenVul("fa", lidId, 0)}`;
+
+/* aanmelden met je naam: we mailen de persoonlijke link (POST /api/albums {actie:"login", lidId}) */
+async function login(req, res) {
+  const sb = admin(); const b = body(req);
+  if (b.actie !== "login") throw httpErr(400, "Onbekende actie");
+  await rateLimit(sb, req, "albumslogin", 8, 3600, httpErr);
+  if (b.website) return res.status(200).json({ ok: true });
+  const A = await algemeen(sb), l = (await actieveLeden(sb, A.jaar)).find(x => x.id === String(b.lidId || ""));
+  if (!l) throw httpErr(400, "Kies je naam uit de lijst van leden. Enkel actieve leden kunnen de fotoalbums bekijken.");
+  const { data: lr } = await sb.from("leden").select("data").eq("id", l.id).maybeSingle(); const email = String(lr?.data?.email || "").trim();
+  if (!geldigMail(email)) return res.status(200).json({ ok: false, geenMail: true });
+  const link = albumsLink(l.id, basisUrl(req));
+  if (IS_TEST) return res.status(200).json({ ok: true, testLink: link }); // testomgeving: er vertrekt nooit een mail
+  if (!smtpConfigured()) throw httpErr(501, "Mails versturen is niet ingesteld.");
+  const m = await sysMail(sb, "albums-login", { voornaam: esc(l.voornaam || l.naam), link: esc(link), knop: knop("Naar de fotoalbums", link) });
+  const [x] = await verstuur([{ aan: email, aanNaam: l.naam, onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging), van: afzender() }]);
+  if (!x || !x.ok) throw httpErr(502, "De mail kon niet verstuurd worden. Probeer het later opnieuw.");
+  return res.status(200).json({ ok: true });
+}
 
 /* Persoonlijke verzameling van alle fotoalbums: GET /api/albums?v=<lidId>&t=<handtekening>
    De link is ondertekend (tekenVul("fa", lidId, 0)) en werkt enkel voor actieve leden.
@@ -10,6 +41,7 @@ import { r2Aan, r2Url } from "./r2.js";
    en de openbare albumlink (/album?c=<id>.<token>). */
 export default async function albums(req, res) {
   try {
+    if (req.method === "POST") return await login(req, res);
     if (req.method !== "GET") throw httpErr(405, "Niet toegelaten");
     const sb = admin();
     await rateLimit(sb, req, "albums", 120, 600, httpErr);

@@ -97,6 +97,7 @@ export default async function r2Api(req, res) {
       return res.status(200).json({ urls, ...ruimte({ bytes: c.bytes + bytes }) });
     }
     // terugval: de browser kon niet rechtstreeks naar Cloudflare opladen (bv. CORS/netwerk) → via de server doorsturen
+    if (actie === "fout") { console.error("fotoalbum opladen mislukt", JSON.stringify(b.fouten || []).slice(0, 2000), String(req.headers["user-agent"] || "").slice(0, 160)); return res.status(200).json({ ok: true }); }
     if (actie === "opladen") {
       const pad = String(b.pad || ""); if (!geldig(pad)) throw httpErr(400, "Ongeldig pad");
       const buf = Buffer.from(String(b.data || ""), "base64"); if (!buf.length) throw httpErr(400, "Leeg bestand");

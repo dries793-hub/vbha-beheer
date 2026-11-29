@@ -68,7 +68,7 @@ export default async function handler(req, res) {
     if (req.query && req.query.f === "jaardoc") { const { jaardocApi } = await import("./_lib/jaardoc.js"); return await jaardocApi(req, res); } // jaarrekening / jaarverslag als PDF
     if (req.query && req.query.f === "sysSjablonen") { // sjablonen van de automatische mails aanmaken (of één terugzetten naar de standaardtekst)
       const { requireUser } = await import("./_lib/sb.js"); const { sb } = await requireUser(req, { write: true, functie: "mails" });
-      for (const m of ["albummail", "bevestiging", "betaalherinnering", "betaalwacht", "factuur", "fuif", "gebruikers", "goudmail", "herinnering", "huur", "kalherinnering", "kfcadeau", "open_kinderfeest", "open_pontoise", "open_visite", "open_sponsor", "rondemail", "shop", "sponsorbev", "terugbetaling", "uitnodiging"]) await import(`./_lib/${m}.js`);
+      for (const m of ["albummail", "open_albums", "bevestiging", "betaalherinnering", "betaalwacht", "factuur", "fuif", "gebruikers", "goudmail", "herinnering", "huur", "kalherinnering", "kfcadeau", "open_kinderfeest", "open_pontoise", "open_visite", "open_sponsor", "rondemail", "shop", "sponsorbev", "terugbetaling", "uitnodiging"]) await import(`./_lib/${m}.js`);
       const { zaaiSjablonen, sysDefs } = await import("./_lib/sjabloon.js"); const { admin } = await import("./_lib/sb.js");
       let b = req.body || {}; if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = {}; } }
       const r = await zaaiSjablonen(admin(), b.herstel ? String(b.herstel) : null);

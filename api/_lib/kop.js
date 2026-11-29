@@ -47,6 +47,7 @@ export const KOP = {
   "huur-herinnering": ["Herinnering", "Materiaalverhuur"],
   "huur-afgerond": ["Bedankt", "Materiaalverhuur"],
   "album-nieuw": ["Nieuw fotoalbum", "{titel}"],
+  "albums-login": ["Persoonlijke link", "Fotoalbums"],
   "shop-bevestiging": ["Webshop", "Bevestiging bestelling"],
   "shop-verzonden": ["Webshop", "Bestelling verzonden"],
   "shop-klaar": ["Webshop", "Bestelling ligt klaar"],
