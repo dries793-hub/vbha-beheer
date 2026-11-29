@@ -13,7 +13,11 @@ registreer({ key: "albums-login", naam: "Fotoalbums: persoonlijke link", wanneer
   velden: [["voornaam", "Voornaam"], ["link", "Persoonlijke link naar de fotoalbums"], ["knop", "Knop naar de fotoalbums"]], voorbeeld: { voornaam: "Jan", link: "https://vbha.be/albums" } });
 const geldigMail = a => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(String(a || ""));
 const basisUrl = req => { const h = req.headers["x-forwarded-host"] || req.headers.host; return IS_TEST && h ? "https://" + h : site(); };
-export const albumsLink = (lidId, basis) => `${basis || site()}/albums?v=${encodeURIComponent(lidId)}&t=${tekenVul("fa", lidId, 0)}`;
+// de persoonlijke link vervalt na 12 maanden: d = maand van uitgifte (jjjjmm), mee ondertekend
+const maandNu = () => { const n = new Date(); return n.getUTCFullYear() * 100 + n.getUTCMonth() + 1; };
+const maanden = d => Math.floor(d / 100) * 12 + (d % 100) - 1;
+export const albumsLink = (lidId, basis) => { const d = maandNu(); return `${basis || site()}/albums?v=${encodeURIComponent(lidId)}&d=${d}&t=${tekenVul("fa", lidId, d)}`; };
+export const albumsLinkGeldig = (v, d, t) => { const n = Number(d); if (!/^\d{6}$/.test(String(d || ""))) return false; const x = maanden(maandNu()) - maanden(n); return x >= 0 && x <= 12 && kloptVul("fa", v, n, t); };
 
 /* aanmelden met je naam: we mailen de persoonlijke link (POST /api/albums {actie:"login", lidId}) */
 async function login(req, res) {
@@ -34,19 +38,26 @@ async function login(req, res) {
   return res.status(200).json({ ok: true });
 }
 
-/* Persoonlijke verzameling van alle fotoalbums: GET /api/albums?v=<lidId>&t=<handtekening>
-   De link is ondertekend (tekenVul("fa", lidId, 0)) en werkt enkel voor actieve leden.
+/* Persoonlijke verzameling van alle fotoalbums: GET /api/albums?v=<lidId>&d=<jjjjmm>&t=<handtekening>
+   De link is ondertekend (tekenVul("fa", lidId, jjjjmm)), is 12 maanden geldig en werkt enkel voor actieve leden.
    Per album bepaalt "delen" wie het ziet: "leden" (standaard, alle actieve leden), "bestuur" (enkel bestuursleden) of "niet".
    We tonen de gepubliceerde eigen albums (nieuwste eerst) met een omslagfoto (tijdelijke link, 6 uur)
    en de openbare albumlink (/album?c=<id>.<token>). */
 export default async function albums(req, res) {
   try {
     if (req.method === "POST") return await login(req, res);
+    // groepsfoto bovenaan de albumpagina: uit de fotoopslag (staat niet in de publieke code)
+    if (req.method === "GET" && req.query.hero) {
+      if (!r2Aan()) throw httpErr(404, "Niet gevonden");
+      const r = await fetch(r2Url("GET", "Albums/_site/hero.jpg", 120)); if (!r.ok) throw httpErr(404, "Niet gevonden");
+      res.setHeader("Content-Type", "image/jpeg"); res.setHeader("Cache-Control", "public, max-age=86400, s-maxage=604800");
+      return res.status(200).send(Buffer.from(await r.arrayBuffer()));
+    }
     if (req.method !== "GET") throw httpErr(405, "Niet toegelaten");
     const sb = admin();
     await rateLimit(sb, req, "albums", 120, 600, httpErr);
     const v = String(req.query.v || ""), t = String(req.query.t || "");
-    if (!v || !/^[\w-]{1,80}$/.test(v) || !kloptVul("fa", v, 0, t)) throw httpErr(403, "Deze link werkt niet (meer). Vraag een nieuwe link aan het bestuur.");
+    if (!v || !/^[\w-]{1,80}$/.test(v) || !albumsLinkGeldig(v, req.query.d, t)) throw httpErr(403, "Deze link is verlopen of werkt niet (meer). Vul hieronder je naam in, dan mailen we je een nieuwe link.");
     const A = await algemeen(sb);
     const l = (await actieveLeden(sb, A.jaar)).find(x => x.id === v);
     if (!l) throw httpErr(403, "Deze pagina is enkel voor actieve leden van de vriendenkring.");

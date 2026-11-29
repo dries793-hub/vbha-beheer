@@ -1,6 +1,6 @@
 import { admin, requireUser, sendError, httpErr } from "./sb.js";
 import { algemeen, actieveLeden } from "./publiek.js";
-import { tekenVul } from "./lidlink.js";
+import { albumsLink } from "./open_albums.js";
 import { registreer, sysMail } from "./sjabloon.js";
 import { huisstijl, knop, p, esc, lang, site } from "./bevestiging.js";
 import { smtpConfigured } from "./smtp.js";
@@ -40,7 +40,7 @@ async function stand(sb, id) {
 }
 
 async function mailVoor(sb, X, x) {
-  const a = X.a, link = `${site()}/albums?v=${encodeURIComponent(x.id)}&t=${tekenVul("fa", x.id, 0)}`;
+  const a = X.a, link = albumsLink(x.id);
   const m = await sysMail(sb, "album-nieuw", { voornaam: esc(x.voornaam || x.naam), titel: esc(a.titel || "Fotoalbum"), datum: /^\d{4}-\d{2}-\d{2}$/.test(a.datum || "") ? esc(lang(a.datum).replace(/^./, c => c.toLowerCase())) : "",
     fotograaf: esc(a.fotograaf || ""), aantal: String(((a.publiek && a.publiek.fotos) || a.fotos || []).length), omschrijving: esc(a.omschrijving || ""), link: esc(link), knop: knop("Bekijk de fotoalbums", link) });
   return { onderwerp: m.onderwerp, html: huisstijl(m.html, X.A.vereniging) };

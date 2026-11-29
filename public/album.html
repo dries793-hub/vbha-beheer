@@ -109,7 +109,7 @@ button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
 <script>
 "use strict";
 const $=s=>document.querySelector(s);
-try{const u=sessionStorage.getItem("vbhaAlbumsUrl");if(u&&/^\/albums\?v=[\w-]+&t=[\w-]+$/.test(u)){const a=document.getElementById("alleAlb");a.href=u;a.hidden=false}}catch(e){}
+try{const u=sessionStorage.getItem("vbhaAlbumsUrl");if(u&&/^\/albums\?v=[\w-]+&d=\d{6}&t=[\w-]+$/.test(u)){const a=document.getElementById("alleAlb");a.href=u;a.hidden=false}}catch(e){}
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const P=new URLSearchParams(location.search),VOORBEELD=P.get("voorbeeld")==="1";
 let A=null,WM=null,idx=0,timer=null;

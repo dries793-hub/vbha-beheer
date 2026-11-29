@@ -141,7 +141,7 @@ const K="vbhaAlbums";
 const P=new URLSearchParams(location.search);
 // enkel via de persoonlijke link (v + t in de adresbalk); niets bewaard in de browser
 try{localStorage.removeItem(K)}catch(e){}
-const S=P.get("v")&&P.get("t")?{v:P.get("v"),t:P.get("t")}:null;
+const S=P.get("v")&&P.get("t")?{v:P.get("v"),d:P.get("d")||"",t:P.get("t")}:null;
 function fout(t){login(t)}
 /* aanmelden: naam kiezen uit de ledenlijst, we mailen de persoonlijke link */
 function login(melding){document.title="Fotoalbums – VBHA";
@@ -181,7 +181,7 @@ function teken(j){const L=j.albums||[];document.title="Fotoalbums – VBHA";
   document.querySelectorAll(".ka").forEach(el=>io.observe(el));
   document.querySelectorAll(".ka").forEach(a=>a.addEventListener("click",()=>{try{sessionStorage.setItem("vbhaAlbumsUrl",location.pathname+location.search)}catch(e){}}))}
 if(!S)login("");
-else fetch("/api/albums?v="+encodeURIComponent(S.v)+"&t="+encodeURIComponent(S.t)).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Deze link werkt niet (meer).");return j})
+else fetch("/api/albums?v="+encodeURIComponent(S.v)+"&d="+encodeURIComponent(S.d)+"&t="+encodeURIComponent(S.t)).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Deze link werkt niet (meer).");return j})
   .then(j=>{try{sessionStorage.setItem("vbhaAlbumsUrl",location.pathname+location.search)}catch(e){}teken(j)}).catch(e=>fout(e.message));
 </script>
 <script>/* bezoekteller zonder cookies of IP-adres */(function(){try{if(navigator.webdriver||window.top!==window)return;var s=sessionStorage,n=!s.getItem("vbt"),b;if(n){var u=new URLSearchParams(location.search);b={r:document.referrer,q:u.get("utm_source")||u.get("bron")||(u.has("fbclid")?"fb":u.has("igshid")?"ig":"")};s.setItem("vbt",JSON.stringify(b))}else b=JSON.parse(s.getItem("vbt")||"{}");var d=JSON.stringify({p:location.pathname,r:b.r||"",q:b.q||"",n:n});if(navigator.sendBeacon)navigator.sendBeacon("/api/tel",d);else fetch("/api/tel",{method:"POST",body:d,keepalive:true})}catch(e){}})()</script>

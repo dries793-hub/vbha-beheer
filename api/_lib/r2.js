@@ -31,7 +31,7 @@ function signHeader({ method, host, uri, query, body = "", ak, sk, now = new Dat
   const key = hmac(hmac(hmac(hmac("AWS4" + sk, d), "auto"), "s3"), "aws4_request");
   return { "x-amz-date": amz, "x-amz-content-sha256": ph, Authorization: `AWS4-HMAC-SHA256 Credential=${ak}/${scope}, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=${crypto.createHmac("sha256", key).update(sts).digest("hex")}` };
 }
-const geldig = p => typeof p === "string" && (/^Albums\/[\w-]{3,80}\/(bron|mini|pub|klein)\/[\w-]{3,40}\.jpg$/.test(p) || p === "Albums/_test/bron/verbinding.jpg");
+const geldig = p => typeof p === "string" && (/^Albums\/[\w-]{3,80}\/(bron|mini|pub|klein)\/[\w-]{3,40}\.jpg$/.test(p) || p === "Albums/_test/bron/verbinding.jpg" || p === "Albums/_site/hero.jpg");
 export function r2Url(method, pad, expires = 3600, extra = {}) {
   if (!geldig(pad)) throw httpErr(400, "Ongeldig pad");
   return presign({ method, host: r2Host(), uri: `/${enc(env("R2_BUCKET"))}/${pad.split("/").map(enc).join("/")}`, region: "auto", ak: env("R2_ACCESS_KEY_ID"), sk: env("R2_SECRET_ACCESS_KEY"), expires, extra });
@@ -81,6 +81,12 @@ export default async function r2Api(req, res) {
     if (req.method === "POST" && await isDbCron(req)) {
       if (!r2Aan()) return res.status(200).json({ aan: false });
       let cb = req.body || {}; if (typeof cb === "string") { try { cb = JSON.parse(cb); } catch { cb = {}; } }
+      if (cb.hero === "kopieer") { // groepsfoto van de albumpagina eenmalig van de site naar R2 (niet meer in de publieke code)
+        const r = await fetch(String(cb.van || "https://vbha.be/w/albums-groep.jpg")); if (!r.ok) return res.status(200).json({ hero: "bron " + r.status });
+        const buf = Buffer.from(await r.arrayBuffer()); if (buf[0] !== 0xff || buf[1] !== 0xd8) return res.status(200).json({ hero: "geen jpg" });
+        const w = await fetch(r2Url("PUT", "Albums/_site/hero.jpg", 300), { method: "PUT", body: buf, headers: { "Content-Type": "image/jpeg" } });
+        return res.status(200).json({ hero: w.status, bytes: buf.length });
+      }
       if (cb.cors) { // CORS-regels van de bucket: lezen of (opnieuw) instellen voor de beheer-app
         const uri = `/${enc(env("R2_BUCKET"))}`;
         if (cb.cors === "zet") {
