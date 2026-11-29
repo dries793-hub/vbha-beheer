@@ -215,7 +215,21 @@ html,body{overflow-x:hidden}
 .leeg-b{text-align:center;color:var(--muted);padding:26px 10px;border:1.5px dashed var(--line-strong);border-radius:12px}
 .chk{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;font-weight:500;cursor:pointer;margin:0}
 .chk input{width:19px;height:19px;margin:2px 0 0;accent-color:var(--accent);flex:none}
-.vw{white-space:pre-line;font-size:13.5px;color:var(--muted);margin:8px 0 0}
+.vw-l{font:inherit;color:var(--accent);background:none;border:0;padding:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.vw-m{position:fixed;inset:0;z-index:98;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+.vw-b{background:var(--surface);color:var(--ink);border-radius:16px;width:100%;max-width:620px;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.vw-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:18px 20px 12px;border-bottom:1px solid var(--line)}
+.vw-h h2{margin:0;font-size:19px}
+.vw-x{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:none;color:var(--ink);font-size:20px;line-height:1;cursor:pointer}
+.vw-ol{list-style:none;margin:0;padding:8px 20px;overflow:auto;display:grid;gap:2px}
+.vw-ol li{display:grid;grid-template-columns:28px 1fr;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.vw-ol li:last-child{border-bottom:0}
+.vw-ol .n{width:28px;height:28px;border-radius:50%;background:var(--accent-soft,#fcebec);color:var(--accent);font-weight:700;font-size:13.5px;display:grid;place-items:center}
+.vw-ol b{display:block;font-size:15px;margin:3px 0 2px}
+.vw-ol p{margin:0;font-size:14px;line-height:1.5;color:var(--muted)}
+.vw-f{display:flex;gap:10px;padding:14px 20px calc(14px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line)}
+.vw-f button{flex:1}
+@media (max-width:560px){.vw-m{align-items:flex-end;padding:0}.vw-b{border-radius:16px 16px 0 0;max-height:88vh;max-height:88dvh}}
 .lb{position:fixed;inset:0;background:rgba(0,0,0,.86);display:grid;place-items:center;z-index:99;padding:16px 56px}.lb img{max-width:100%;max-height:calc(100vh - 80px);border-radius:10px;background:#fff}
 .lb-n,.lb-x{position:absolute;border:0;background:rgba(255,255,255,.16);color:#fff;width:44px;height:44px;border-radius:50%;font:400 30px/1 var(--f);cursor:pointer;display:grid;place-items:center}
 .lb-v{left:8px;top:50%;transform:translateY(-50%)}.lb-w{right:8px;top:50%;transform:translateY(-50%)}.lb-x{top:12px;right:12px;font-size:28px}
@@ -306,7 +320,7 @@ function toonHuren(){
   <section class="vb-sec" id="sOv" hidden><h2 class="vb-card-t">3. Overzicht en betalen</h2><div id="ov"></div>
     <div id="bw" style="margin-top:16px"></div>
     <div class="grid" style="margin-top:16px"><div class="full"><label for="opm">Opmerking <span style="font-weight:400;color:var(--muted)">(optioneel)</span></label><textarea id="opm" maxlength="600" placeholder="Bv. waarvoor je het materiaal gebruikt of wanneer je het wil afhalen"></textarea></div>
-    <div class="full"><label class="chk"><input type="checkbox" id="akk"><span>Ik ga akkoord met de huurvoorwaarden</span></label>${D.voorwaarden?`<p class="vw">${esc(D.voorwaarden)}</p>`:""}</div></div></section>
+    <div class="full"><label class="chk"><input type="checkbox" id="akk"><span>Ik ga akkoord met de ${D.voorwaarden?`<button type="button" class="vw-l" id="vwOpen">huurvoorwaarden</button>`:"huurvoorwaarden"}</span></label></div></div></section>
   <p class="err" id="err" role="alert"></p>
   <div class="vb-checkout"><div class="vb-due" id="due" hidden><span>Te betalen</span><b></b></div><button class="btn" id="go" type="submit">Reserveren en betalen</button></div></form>`;
   tekenCal();tekenItems();herreken();$("#fh").addEventListener("submit",verstuur)}
@@ -415,6 +429,17 @@ async function laad(melding){
     const r=await fetch("/api/huur");const j=await r.json();GESLOTEN=j.open===false;$("#h1").textContent=j.titel||"Materiaalverhuur";if(j.intro)$("#lead").textContent=j.intro;document.title=(j.titel||"Materiaalverhuur")+" · VBHA";toonLogin(melding)}
   catch(x){if(SES)return;$("#box").innerHTML=`<div class="card"><p class="err">${esc(x.message)}</p></div>`}}
 laad();
+
+/* huurvoorwaarden in een venster: per punt een titel (tot het eerste punt) en de uitleg */
+function vwOpen(){const R=String(D.voorwaarden||"").split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+  const it=R.map((r,i)=>{const m=/^(\d+)[.)]\s*(.*)$/.exec(r),nr=m?m[1]:String(i+1),t=m?m[2]:r,k=t.search(/\.\s/);return k>0&&k<70?{nr,kop:t.slice(0,k),tx:t.slice(k+1).trim()}:{nr,kop:"",tx:t}});
+  const m=document.createElement("div");m.className="vw-m";m.innerHTML=`<div class="vw-b" role="dialog" aria-modal="true" aria-labelledby="vwT"><div class="vw-h"><h2 id="vwT">Huurvoorwaarden</h2><button type="button" class="vw-x" aria-label="Sluiten">×</button></div>
+    <ol class="vw-ol">${it.map(x=>`<li><span class="n">${esc(x.nr)}</span><div>${x.kop?`<b>${esc(x.kop)}</b>`:""}<p>${esc(x.tx)}</p></div></li>`).join("")}</ol>
+    <div class="vw-f"><button type="button" class="btn sec vw-c">Sluiten</button><button type="button" class="btn vw-ok">Ik ga akkoord</button></div></div>`;
+  const dicht=()=>{m.remove();document.body.style.overflow="";removeEventListener("keydown",esc_)},esc_=e=>{if(e.key==="Escape")dicht()};
+  m.addEventListener("click",e=>{if(e.target===m||e.target.closest(".vw-x,.vw-c"))dicht();else if(e.target.closest(".vw-ok")){const a=$("#akk");if(a){a.checked=true;a.dispatchEvent(new Event("change",{bubbles:true}))}dicht()}});
+  addEventListener("keydown",esc_);document.body.style.overflow="hidden";document.body.appendChild(m);m.querySelector(".vw-ok").focus()}
+document.addEventListener("click",e=>{if(e.target.closest("#vwOpen")){e.preventDefault();vwOpen()}});
 </script>
 <script>/* bezoekteller zonder cookies of IP-adres */(function(){try{if(navigator.webdriver||window.top!==window)return;var s=sessionStorage,n=!s.getItem("vbt"),b;if(n){var u=new URLSearchParams(location.search);b={r:document.referrer,q:u.get("utm_source")||u.get("bron")||(u.has("fbclid")?"fb":u.has("igshid")?"ig":"")};s.setItem("vbt",JSON.stringify(b))}else b=JSON.parse(s.getItem("vbt")||"{}");var d=JSON.stringify({p:location.pathname,r:b.r||"",q:b.q||"",n:n});if(navigator.sendBeacon)navigator.sendBeacon("/api/tel",d);else fetch("/api/tel",{method:"POST",body:d,keepalive:true})}catch(e){}})()</script>
 </body></html>
