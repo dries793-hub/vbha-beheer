@@ -23,7 +23,7 @@ import { meldPush } from "./push.js";
    Afbeeldingen in "beelden": artikels "huur-…" (openbaar via /api/huur?img=…), foto's en handtekeningen van het bestuur "huurp-…" (niet openbaar). */
 export const HUUR_DEF = { open: true, titel: "Materiaalverhuur", intro: "Als lid kan je materiaal van de vriendenkring huren, aan een voordelige ledenprijs.",
   info: "", afhaaladres: "Kazerne Brandweer Aalst, Vrijheidstraat 55, 9300 Aalst", contact: "", meldAan: "", korting: true, tegoed: true,
-  voorwaarden: "Je gaat zorgvuldig om met het gehuurde materiaal en brengt het proper en volledig terug op het afgesproken moment. Schade of verlies wordt verrekend met de waarborg.",
+  voorwaarden: "1. Enkel voor eigen gebruik. Het materiaal wordt gehuurd door het lid zelf, voor eigen gebruik: een privéfeest of een evenement waarop het lid zelf aanwezig is. Het is niet toegelaten het materiaal door te verhuren, uit te lenen of ter beschikking te stellen aan derden (personen, verenigingen of bedrijven), ook niet gratis.\n2. Afhalen en terugbrengen. Het materiaal wordt afgehaald en teruggebracht in de kazerne, op het moment dat we samen afspreken. Bij het afhalen controleer je samen met het bestuur of alles volledig en in orde is.\n3. Zorgvuldig gebruik. Je gebruikt het materiaal waarvoor het bedoeld is en volgens de richtlijnen. Je past niets aan. Een tent zet je stevig vast en breek je af bij harde wind of storm.\n4. Proper en volledig terug. Je brengt alles proper, droog en volledig terug: een tent droog, hoezen gewassen, met alle onderdelen.\n5. Schade, verlies of diefstal. Meld schade, verlies of diefstal meteen aan het bestuur. De kosten voor herstelling, reiniging of vervanging zijn voor de huurder en worden eerst verrekend met de waarborg. Zijn de kosten hoger dan de waarborg, dan betaalt de huurder het verschil bij.\n6. Verantwoordelijkheid. Tijdens de huurperiode ben je verantwoordelijk voor het materiaal en voor het veilig gebruik ervan. De vriendenkring is niet aansprakelijk voor schade of ongevallen die ontstaan door het gebruik van het gehuurde materiaal.\n7. Te laat terugbrengen. Breng je het materiaal later terug dan afgesproken, dan kan een extra huurbeurt aangerekend worden.\n8. Niet naleven. Bij misbruik, zoals het doorverhuren van het materiaal, kan de vriendenkring de waarborg (gedeeltelijk) inhouden en het lid uitsluiten van verdere verhuur.",
   minVooraf: 2, betaalDagen: 3, autoVrijgeven: true, vrijgevenNa: 2 };
 export const ACTIEF = ["tebetalen", "betaald", "uitgeleend", "geblokkeerd"];
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
@@ -449,7 +449,9 @@ export async function huurContract(sb, r) {
   pdf.tekst(L, y, "HUURCONTRACT", { size: 20, bold: true, kleur: ROOD }); y += 40;
   pdf.tekst(L, y, "HUURDER", { size: 7.5, bold: true, kleur: GRIJS });
   let ky = y + 13; pdf.tekst(L, ky, r.naam || "", { size: 11, bold: true }); ky += 14;
-  for (const t of [r.gsm, r.email].filter(Boolean)) { pdf.tekst(L, ky, t, { size: 9.5 }); ky += 12.5; }
+  const lid = r.lidId ? (await sb.from("leden").select("data").eq("id", r.lidId).maybeSingle()).data?.data || {} : {};
+  const adres = String(lid.adres || "").split(/\r?\n|,\s*(?=\d{4}\s)/).map(x => x.trim()).filter(Boolean);
+  for (const t of [...adres, r.gsm, r.email].filter(Boolean)) { pdf.tekst(L, ky, t, { size: 9.5 }); ky += 12.5; }
   const gx = 330, gw = R - gx, rijen = [["Nummer", r.nr], ["Periode", r.van === r.tot ? dmyH(r.van) : dmyH(r.van) + " - " + dmyH(r.tot)], ["Afgehaald", r.afhaling ? dmyH(r.afhaling.op) : "-"]];
   pdf.vlak(gx, y - 4, gw, rijen.length * 16 + 10, LICHT);
   let gy = y + 3; for (const [a, v] of rijen) { pdf.tekst(gx + 10, gy, a, { size: 8.5, kleur: GRIJS }); pdf.tekst(R - 10, gy, v, { size: 9.5, bold: a === "Nummer", align: "right" }); gy += 16; }
@@ -466,9 +468,10 @@ export async function huurContract(sb, r) {
   y += 6;
   const ck = (r.afhaling && r.afhaling.check) || []; if (ck.length) { pdf.tekst(L, y, "MEEGEGEVEN BIJ HET AFHALEN", { size: 7.5, bold: true, kleur: GRIJS }); y += 14; for (const x of ck) { pdf.tekst(L, y, (x.ok ? "[x] " : "[ ] ") + x.t, { size: 9.5 }); y += 13; } if (r.afhaling.opm) alinea("Opmerking: " + r.afhaling.opm, { size: 9.5, kleur: GRIJS }); y += 6; }
   pdf.tekst(L, y, "VOORWAARDEN", { size: 7.5, bold: true, kleur: GRIJS }); y += 14;
-  alinea(c.voorwaarden || "", { size: 9.5 });
+  for (const regel of String(c.voorwaarden || "").split(/\r?\n/).map(x => x.trim()).filter(Boolean)) { alinea(regel, { size: 9 }); y -= 3; }
+  y += 3;
   alinea(`Afhalen en terugbrengen: ${c.afhaaladres || ""}.`, { size: 9.5, kleur: GRIJS });
-  y = Math.max(y + 16, 640);
+  if (y + 140 > 810) { pdf.nieuwePagina(); y = 60; } else y = Math.max(y + 22, 640);
   const kol = (x, titel, hand, naam, sub) => { let yy = y; pdf.tekst(x, yy, titel, { size: 7.5, bold: true, kleur: GRIJS }); yy += 10;
     if (hand && hand.w) { const hw = 150, hh = Math.min(70, hw * hand.h / hand.w); pdf.beeld(x - 4, yy, hh * hand.w / hand.h, hh, hand); yy += hh + 4; } else yy += 50;
     pdf.lijn(x, yy, x + 200, yy, "#999999"); yy += 12; pdf.tekst(x, yy, naam || "", { size: 10.5, bold: true }); yy += 13; if (sub) pdf.tekst(x, yy, sub, { size: 9, kleur: GRIJS }); };
