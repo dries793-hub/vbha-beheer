@@ -96,6 +96,16 @@ export default async function r2Api(req, res) {
       await r2Bij(sb, c, bytes);
       return res.status(200).json({ urls, ...ruimte({ bytes: c.bytes + bytes }) });
     }
+    // terugval: de browser kon niet rechtstreeks naar Cloudflare opladen (bv. CORS/netwerk) → via de server doorsturen
+    if (actie === "opladen") {
+      const pad = String(b.pad || ""); if (!geldig(pad)) throw httpErr(400, "Ongeldig pad");
+      const buf = Buffer.from(String(b.data || ""), "base64"); if (!buf.length) throw httpErr(400, "Leeg bestand");
+      if (buf.length > 3.2 * 1000 ** 2) throw httpErr(413, "Foto te groot om via de server op te laden");
+      if (buf[0] !== 0xff || buf[1] !== 0xd8) throw httpErr(400, "Geen JPG-bestand");
+      const r = await fetch(r2Url("PUT", pad, 300), { method: "PUT", body: buf, headers: { "Content-Type": "image/jpeg" } });
+      if (!r.ok) throw httpErr(502, "Opladen naar Cloudflare mislukt (" + r.status + ")");
+      return res.status(200).json({ ok: true });
+    }
     if (actie === "wis") { const fout = await r2Wis(paden); const sb = admin(); await sb.from("config").upsert({ id: "r2gebruik", data: { op: null } }); return res.status(200).json({ fout }); }
     throw httpErr(400, "Onbekende actie");
   } catch (e) { return sendError(res, e); }
