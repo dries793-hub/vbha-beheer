@@ -552,3 +552,40 @@ async function kfcVoorraadMail(sb, row, kindNr, it) {
   if (error) throw error;
   return true;
 }
+
+/* ---------- na de keuzetermijn: wie niets koos krijgt automatisch een bon van bol.com ----------
+   Tussen het einde van de keuzetermijn en het feest (elke 10 minuten via bevestigingenCron): elk ingeschreven kind binnen de
+   leeftijdsgrens met een budget en zonder keuze krijgt kinderen[i].cadeau = {bon:true, auto:true, op}. Een kind waarvoor de
+   vriendenkring zelf het cadeau voorziet (geen bedrag) wordt overgeslagen. */
+export async function kfBonCron(sb) {
+  const { algemeen } = await import("./publiek.js"), A = await algemeen(sb), nu = vandaagISO(), uit = { kinderen: 0 };
+  for (const jaar of [Number(A.jaar), Number(A.jaar) + 1]) {
+    const c = await configDoc(sb, "kf_" + jaar); if (!c || !Object.keys(c).length) continue;
+    const M = kfcInstellingen(c, jaar); if (M.cadeau === false || M.keuze !== true || !(nu > M.tot) || nu > M.datum) continue;
+    const { data: R, error } = await sb.from("kinderfeest").select("id,data"); if (error) throw error;
+    for (const r of R || []) {
+      const d = r.data || {}; if (Number(d.jaar) !== jaar || d.geannuleerd || d.status === "geannuleerd" || !Array.isArray(d.kinderen)) continue;
+      let ok = false; const K = d.kinderen.map(k => {
+        if (!k || (k.cadeau && (k.cadeau.bon || (k.cadeau.items || []).length))) return k;
+        const a = lft(k.geb, M.datum); if (a != null && c.leeftijd != null && a > Number(c.leeftijd)) return k;
+        const B = budgetVan(k.geb, M, k); if (!(B.budget > 0)) return k;
+        ok = true; uit.kinderen++; return { ...k, cadeau: { bon: true, auto: true, op: new Date().toISOString(), door: "automatisch (geen keuze voor de deadline)" } };
+      });
+      if (ok) { const { error: e2 } = await sb.from("kinderfeest").update({ data: { ...d, kinderen: K } }).eq("id", r.id); if (e2) throw e2; }
+    }
+  }
+  return uit;
+}
+
+/* ---------- nieuw boekjaar: "Cadeau per geboortejaar" van vorig jaar overnemen, één jaar opgeschoven ----------
+   Heeft kf_<jaar> nog geen eigen groepen maar kf_<jaar-1> wel, dan worden die overgenomen met alle geboortejaren +1
+   (bv. 2016-2020 wordt 2017-2021); de bedragen en "voorzien door VBHA" blijven. */
+export const schuifGroepen = (t, d) => String(t || "").replace(/\b(19|20)(\d{2})\b/g, j => String(Number(j) + d));
+export async function kfGroepenCron(sb) {
+  const { algemeen } = await import("./publiek.js"), A = await algemeen(sb), jaar = Number(A.jaar);
+  const nu = await configDoc(sb, "kf_" + jaar); if (nu && nu.mail && String(nu.mail.groepen || "").trim()) return { al: true };
+  const vorig = await configDoc(sb, "kf_" + (jaar - 1)); const g = vorig && vorig.mail && String(vorig.mail.groepen || "").trim(); if (!g) return { geenVorig: true };
+  const nieuw = { ...(nu || {}), mail: { ...((nu && nu.mail) || {}), groepen: schuifGroepen(g, 1) } };
+  const { error } = await sb.from("config").upsert({ id: "kf_" + jaar, data: nieuw }); if (error) throw error;
+  return { overgenomen: jaar };
+}
