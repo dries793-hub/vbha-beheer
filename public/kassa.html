@@ -339,7 +339,7 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-min]")){const k
   if(id==="naarApp"){$("#menuL").hidden=true;location.href="/#dashboard";return}
   if(id==="afmeld"){$("#menuL").hidden=true;login();return}
   if(id==="wgUit"){zetWG(false);cashBevestig();return}
-  if(id==="leeg"){MAND={};verkoopScherm()}else if(id==="kaart")kaartBetaal();else if(id==="suOk")suAfronden(true);else if(id==="suNee")suAfronden(false);else if(id==="suOpnieuw")suOpnieuw();else if(id==="suCash")suNaarCash();else if(id==="afr")bancontact();else if(id==="cash"){if(!mandTot())gratisVerkoop();else cashScherm()}
+  if(id==="leeg"){MAND={};verkoopScherm()}else if(id==="kaart")kaartBetaal();else if(id==="suOk")suAfronden(true);else if(id==="suNee")suAfronden(false);else if(id==="suOpnieuw")suOpnieuw();else if(id==="suCash")suNaarCash();else if(id==="suQr"){suBewaar(null);bancontact()}else if(id==="afr")bancontact();else if(id==="cash"){if(!mandTot())gratisVerkoop();else cashScherm()}
   else if(id==="vkStop"){if(VK)post({actie:"stop",id:VK.id}).catch(()=>{});VK=null;clearTimeout(vkT);verkoopScherm()}
   else if(id==="vkNieuw")nieuweQr();else if(id==="vkVolgende"||id==="okVolgende")volgende();else if(id==="cashTerug")verkoopScherm();
   else if(id==="cashOk")cashBevestig();else if(e.target.closest("[data-wg]")){const v=e.target.closest("[data-wg]").dataset.wg;cashOntv=v==="gepast"?mandTot():Number(v);cashTeken()}});
@@ -405,7 +405,7 @@ async function suAfronden(ok,tx){const x=suLees();if(!x){volgende();return}
   try{const j=await post({actie:"sumup",id:x.id,status:ok?"success":"failed",tx:tx||""});
     if(j.status==="SUCCEEDED"){suBewaar(null);VK={bedrag:j.bedrag};MAND=x.mand||{};geluktKaart(j.bedrag);return}
     MAND=x.mand||{};$("#box").innerHTML=tabs()+`<div class="card bq nok"><div class="bedrag">${eur(x.bedrag)}</div><p style="margin:6px 0 14px;font-size:17px;color:var(--ink)"><b>De kaartbetaling is niet gelukt</b></p>
-      <div class="ks-acts" style="grid-template-columns:1fr 1fr 1fr"><button class="btn" id="suOpnieuw">Opnieuw (kaart)</button><button class="btn sec" id="suCash">Cash</button><button class="btn sec" id="vkVolgende">Annuleren</button></div></div>`}
+      <div class="ks-acts" style="grid-template-columns:repeat(${ST.online?4:3},1fr)"><button class="btn" id="suOpnieuw">Opnieuw (kaart)</button>${ST.online?`<button class="btn sec" id="suQr">QR</button>`:""}<button class="btn sec" id="suCash">Cash</button><button class="btn sec" id="vkVolgende">Annuleren</button></div></div>`}
   catch(e){if(fout(e))return;alert(e.message)}}
 function geluktKaart(bedrag){clearTimeout(vkT);tril([70,40,70]);const w=wat();
   $("#box").innerHTML=tabs()+`<div class="card bq ok"><div class="vink">✓</div><div class="bedrag">${eur(bedrag)}</div><p style="margin:0;font-size:19px;color:var(--ink)"><b>Betaald met kaart</b></p>${w?`<p style="margin:4px 0 0;color:var(--muted)">${w}</p>`:""}
