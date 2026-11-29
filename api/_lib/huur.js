@@ -181,7 +181,7 @@ function overzicht(d) {
 function afhaalTekst(c) { return esc(c.info || `Je haalt het materiaal af in de kazerne (${c.afhaaladres}). We nemen contact met je op om een moment af te spreken.`).replace(/\n/g, "<br>") + (c.contact ? "<br><br>Contact: " + esc(c.contact) : ""); }
 const betaalBlokMail = (A, d) => kaderBlok("Nog te betalen", tabel([rij("Bedrag", `<b>${eur(d.teBetalen)}</b>`), rij("Rekening", `<b>${esc(A.rekeningnummer || DEF_IBAN)}</b>`), rij("Begunstigde", esc(A.vereniging)), rij("Mededeling", `<b>${esc(mededeling(d))}</b>`)])
   + p("Vermeld zeker de mededeling: zo herkennen we je betaling automatisch.", "margin:10px 0 0;font-size:13.5px;color:#686B71"), "#b30000");
-const SOORT = { tebetalen: "huur-tebetalen", betaald: "huur-betaald", herinnering: "huur-herinnering", betaalherinnering: "huur-betaalherinnering", geannuleerd: "huur-geannuleerd", afgerond: "huur-afgerond" };
+const SOORT = { contract: "huur-contract", tebetalen: "huur-tebetalen", betaald: "huur-betaald", herinnering: "huur-herinnering", betaalherinnering: "huur-betaalherinnering", geannuleerd: "huur-geannuleerd", afgerond: "huur-afgerond" };
 export async function huurMail(sb, id, soort, extra = {}, basis) {
   if (!smtpConfigured()) return false;
   const { data: r } = await sb.from("huur").select("id,data").eq("id", id).maybeSingle(); if (!r || !r.data.lidId) return false;
@@ -403,6 +403,7 @@ export async function huurApi(req, res) {
     } else if (b.actie === "uitgeleend") {
       if (!["betaald", "tebetalen"].includes(d.staat)) throw httpErr(400, "Deze reservatie kan niet (meer) afgehaald worden.");
       await logZet(sb, id, { ...d, staat: "uitgeleend", uitgeleendOp: nu(), afhaling: bewijs(b, door), nieuw: false }, "Afgehaald" + (b.handtekening ? " · contract getekend" : ""), door);
+      if (b.mailContract) { try { gemaild = await huurContractMail(sb, id); } catch (e) { console.error("huur contract", e); } }
     } else if (b.actie === "terug") {
       const wb = r2(d.waarborg), terug = b.terug != null && b.terug !== "" ? r2(Math.min(wb, Math.max(0, Number(String(b.terug).replace(",", ".")) || 0))) : wb;
       const W = wb ? { bedrag: terug, ingehouden: r2(wb - terug), opm: clean(b.opm, 600), op: nu(), wijze: b.wijze === "cash" ? "cash" : "overschrijving", door } : null;
@@ -413,6 +414,10 @@ export async function huurApi(req, res) {
       await logZet(sb, id, { ...d, staat: d.staat === "geblokkeerd" ? "opgeheven" : "geannuleerd", reden: clean(b.reden, 600), tegoed: d.betaald ? d.tegoed : null, geannuleerdOp: nu(), nieuw: false },
         d.staat === "geblokkeerd" ? "Blokkering opgeheven" : "Geannuleerd door het bestuur" + (d.betaald ? " (terugbetaling regelen)" : ""), door);
       if (mail && d.staat !== "geblokkeerd") gemaild = await huurMail(sb, id, "geannuleerd", {}, basisUrl(req));
+    } else if (b.actie === "contract") {
+      const k = await huurContract(sb, { id, ...d }); return res.status(200).json({ naam: k.naam, pdf: k.pdf.toString("base64") });
+    } else if (b.actie === "contractMail") {
+      gemaild = await huurContractMail(sb, id);
     } else if (b.actie === "mail") {
       gemaild = await huurMail(sb, id, String(b.soort || ""), {}, basisUrl(req));
     } else if (b.actie === "notitie") {
@@ -420,4 +425,67 @@ export async function huurApi(req, res) {
     } else throw httpErr(400, "Onbekende actie.");
     return res.status(200).json({ ok: true, gemaild });
   } catch (e) { sendError(res, e); }
+}
+
+/* ---------- huurcontract (pdf in de huisstijl van de sponsorbevestiging) ----------
+   Getekend door de huurder in de app bij het afhalen (beelden "huurp-…", met data.pdf = {w,h,data,alpha}) en
+   voor de vriendenkring met de handtekening uit de tabel "handtekeningen" (ondertekenaar: instelling huur.ondertekenaar). */
+const nmH = x => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z]+/g, " ").trim();
+async function handVan(sb, naam) { if (!naam) return null; try { const { data } = await sb.from("handtekeningen").select("naam,beeld"); const r = (data || []).find(x => nmH(x.naam) === nmH(naam)); return r && r.beeld && r.beeld.w ? r.beeld : null; } catch (e) { return null; } }
+const dmyH = iso => { if (!iso) return ""; const [y, m, d] = String(iso).slice(0, 10).split("-"); return `${d}/${m}/${y}`; };
+export async function huurContract(sb, r) {
+  const { Pdf, afbreken } = await import("./pdf.js"), { LOGO } = await import("./logo_pdf.js"), { fcConfig } = await import("./factuur.js");
+  const cfg = await fcConfig(sb), c = await huurCfg(sb), ROOD = "#b30000", GRIJS = "#666666", LICHT = "#f4f1ea";
+  const onderNaam = String(c.ondertekenaar || "Dries Uyttersprot"), onderFunctie = String(c.ondertekenaarFunctie || "Secretaris VBHA");
+  const hHuurder = r.afhaling && r.afhaling.handtekening ? ((await sb.from("beelden").select("data").eq("id", r.afhaling.handtekening).maybeSingle()).data?.data?.pdf || null) : null;
+  const hVk = await handVan(sb, onderNaam);
+  const pdf = new Pdf(), L = 50, R = 545, W = R - L;
+  pdf.vlak(0, 0, 595, 6, ROOD);
+  pdf.beeld(L, 30, 46, 46 * LOGO.h / LOGO.w, LOGO);
+  let y = 32;
+  pdf.tekst(L + 58, y, cfg.naamJuridisch || cfg.vereniging, { size: 12, bold: true }); y += 16;
+  for (const t of [...String(cfg.adres || "").split(/\r?\n/).filter(Boolean), [cfg.kbo ? "Ondernemingsnr. " + cfg.kbo : "", cfg.rpr].filter(Boolean).join("  ·  "), [cfg.email, cfg.telefoon].filter(Boolean).join("  ·  "), cfg.website].filter(Boolean)) { pdf.tekst(L + 58, y, t, { size: 8.5, kleur: GRIJS }); y += 11; }
+  y = Math.max(y, 88) + 14;
+  pdf.tekst(L, y, "HUURCONTRACT", { size: 20, bold: true, kleur: ROOD }); y += 40;
+  pdf.tekst(L, y, "HUURDER", { size: 7.5, bold: true, kleur: GRIJS });
+  let ky = y + 13; pdf.tekst(L, ky, r.naam || "", { size: 11, bold: true }); ky += 14;
+  for (const t of [r.gsm, r.email].filter(Boolean)) { pdf.tekst(L, ky, t, { size: 9.5 }); ky += 12.5; }
+  const gx = 330, gw = R - gx, rijen = [["Nummer", r.nr], ["Periode", r.van === r.tot ? dmyH(r.van) : dmyH(r.van) + " - " + dmyH(r.tot)], ["Afgehaald", r.afhaling ? dmyH(r.afhaling.op) : "-"]];
+  pdf.vlak(gx, y - 4, gw, rijen.length * 16 + 10, LICHT);
+  let gy = y + 3; for (const [a, v] of rijen) { pdf.tekst(gx + 10, gy, a, { size: 8.5, kleur: GRIJS }); pdf.tekst(R - 10, gy, v, { size: 9.5, bold: a === "Nummer", align: "right" }); gy += 16; }
+  y = Math.max(ky, gy + 6) + 22;
+  const alinea = (t, o = {}) => { for (const rr of afbreken(t, o.size || 10, !!o.bold, W)) { pdf.tekst(L, y, rr, { size: o.size || 10, bold: !!o.bold, kleur: o.kleur }); y += (o.size || 10) * 1.45; } y += 6; };
+  alinea(`De ${cfg.naamJuridisch || cfg.vereniging} verhuurt aan de huurder het volgende materiaal voor de periode van ${kortD(r.van)}${r.van !== r.tot ? " tot en met " + kortD(r.tot) : ""} (${r.dagen === 1 ? "1 dag" : r.dagen + " dagen"}).`);
+  y += 4; pdf.lijn(L, y, R, y, "#dddddd"); y += 12;
+  const tr = (a, b, o = {}) => { pdf.tekst(L, y, a, { size: 10, bold: !!o.bold, kleur: o.kleur }); pdf.tekst(R, y, b, { size: 10, bold: !!o.bold, align: "right", kleur: o.kleur }); y += 9; pdf.lijn(L, y, R, y, o.dik ? "#222222" : "#eeeeee", o.dik ? 1 : 0.6); y += 12; };
+  for (const l of r.lijnen || []) tr(`${l.aantal} x ${l.naam}`, eur(l.huur));
+  if (r.kortingBedrag) tr(`Korting${r.lidStatus ? " " + String(r.lidStatus).toLowerCase() : ""} (${r.korting}%)`, "- " + eur(r.kortingBedrag), { kleur: GRIJS });
+  const teg = (r.tegoed || []).reduce((t, x) => t + (Number(x.bedrag) || 0), 0); if (teg) tr("Goudtegoed", "- " + eur(teg), { kleur: GRIJS });
+  if (r.waarborg) tr("Waarborg (terug na controle)", eur(r.waarborg));
+  tr(r.betaald ? "Totaal (betaald)" : "Totaal", eur(r.teBetalen), { bold: true, dik: true });
+  y += 6;
+  const ck = (r.afhaling && r.afhaling.check) || []; if (ck.length) { pdf.tekst(L, y, "MEEGEGEVEN BIJ HET AFHALEN", { size: 7.5, bold: true, kleur: GRIJS }); y += 14; for (const x of ck) { pdf.tekst(L, y, (x.ok ? "[x] " : "[ ] ") + x.t, { size: 9.5 }); y += 13; } if (r.afhaling.opm) alinea("Opmerking: " + r.afhaling.opm, { size: 9.5, kleur: GRIJS }); y += 6; }
+  pdf.tekst(L, y, "VOORWAARDEN", { size: 7.5, bold: true, kleur: GRIJS }); y += 14;
+  alinea(c.voorwaarden || "", { size: 9.5 });
+  alinea(`Afhalen en terugbrengen: ${c.afhaaladres || ""}.`, { size: 9.5, kleur: GRIJS });
+  y = Math.max(y + 16, 640);
+  const kol = (x, titel, hand, naam, sub) => { let yy = y; pdf.tekst(x, yy, titel, { size: 7.5, bold: true, kleur: GRIJS }); yy += 10;
+    if (hand && hand.w) { const hw = 150, hh = Math.min(70, hw * hand.h / hand.w); pdf.beeld(x - 4, yy, hh * hand.w / hand.h, hh, hand); yy += hh + 4; } else yy += 50;
+    pdf.lijn(x, yy, x + 200, yy, "#999999"); yy += 12; pdf.tekst(x, yy, naam || "", { size: 10.5, bold: true }); yy += 13; if (sub) pdf.tekst(x, yy, sub, { size: 9, kleur: GRIJS }); };
+  kol(L, "HUURDER", hHuurder, (r.afhaling && r.afhaling.getekendDoor) || r.naam, r.afhaling ? "Getekend op " + dmyH(r.afhaling.op) : "");
+  kol(L + 270, "VOOR DE VRIENDENKRING", hVk, onderNaam, onderFunctie);
+  return { naam: `Huurcontract ${r.nr} ${r.naam || ""}.pdf`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " "), pdf: Buffer.from(pdf.bytes({ titel: "Huurcontract " + r.nr, auteur: cfg.vereniging })) };
+}
+registreer({ key: "huur-contract", naam: "Huurwinkel: huurcontract", wanneer: "Na het afhalen van gehuurd materiaal (getekend in de app), met het contract als pdf in bijlage.",
+  onderwerp: "Je huurcontract {nr}",
+  body: p("Dag {voornaam}!") + p("Bedankt om materiaal te huren bij de vriendenkring. In bijlage vind je het getekende huurcontract voor {periode}.") + "{overzicht}" + p("Breng alles proper en volledig terug op het afgesproken moment. Veel plezier ermee!"),
+  velden: MV, voorbeeld: MVV });
+export async function huurContractMail(sb, id) {
+  if (!smtpConfigured()) return false;
+  const { data: row } = await sb.from("huur").select("id,data").eq("id", id).maybeSingle(); if (!row || !geldig(row.data.email)) return false;
+  const d = row.data, A = await algemeen(sb), k = await huurContract(sb, { id, ...d }), link = huurLink(d.lidId);
+  const m = await sysMail(sb, "huur-contract", { voornaam: esc(d.voornaam || d.naam), nr: esc(d.nr), periode: esc(periode(d.van, d.tot)), overzicht: overzicht(d), link: esc(link), knop: knop("Naar mijn huurwinkel", link) });
+  const [x] = await verstuur([{ aan: d.email, aanNaam: d.naam, onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging), van: afzender(), bijlagen: [{ naam: k.naam, type: "application/pdf", data: k.pdf }] }]);
+  if (x && x.ok) { const { data: n } = await sb.from("huur").select("data").eq("id", id).maybeSingle(); await sb.from("huur").update({ data: { ...n.data, mail: { ...(n.data.mail || {}), contract: nu() } } }).eq("id", id); }
+  return !!(x && x.ok);
 }
