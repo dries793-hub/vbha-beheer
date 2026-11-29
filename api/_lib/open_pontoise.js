@@ -107,7 +107,7 @@ export default async function handler(req, res) {
     const gegevens = tabel([rij("Naam", esc(l.naam)), rij("Weekend", esc(weekend(I))), gsm ? rij("Gsm", esc(gsm)) : "", d.opmerking ? rij("Opmerking", esc(d.opmerking)) : ""].filter(Boolean));
     const mails = [];
     try {
-      if (smtpConfigured() && geldigMail(email)) { const m = await sysMail(sb, "pontoise-bevestiging", { voornaam: esc(l.voornaam || l.naam), jaar: I.jaar, max: I.max, gegevens });
+      if (smtpConfigured() && geldigMail(email)) { const m = await sysMail(sb, "pontoise-bevestiging", { voornaam: esc(l.voornaam || l.naam), jaar: I.jaar, max: I.max, gegevens: tabel([rij("Naam", esc(l.naam)), rij("Weekend", esc(weekend(I))), d.opmerking ? rij("Opmerking", esc(d.opmerking)) : ""].filter(Boolean)) });
         mails.push({ aan: email, aanNaam: l.naam, onderwerp: m.onderwerp, html: huisstijl(m.html, I.A.vereniging) }); }
       const meld = I.meldAan || "info@vbha.be";
       if (smtpConfigured() && geldigMail(meld)) { const m = await sysMail(sb, "pontoise-melding", { naam: esc(l.naam), jaar: I.jaar, aantal: count || 1, max: I.max, gegevens, knop_app: knop("Bekijk de kandidaten", "https://beheer.vbha.be/#pontoise") });
@@ -115,7 +115,7 @@ export default async function handler(req, res) {
       await verstuurNu(sb, "pontoise-" + I.jaar, mails);
     } catch (e) { console.error("pontoise mail", e); }
     await meldPush(sb, "iedereen", { titel: "Nieuwe kandidaat Pontoise", tekst: `${l.naam} · ${count || 1} ${count === 1 ? "kandidaat" : "kandidaten"} voor ${I.max} plaatsen`, url: "/#pontoise", tag: "ins-pt-" + id, lidId: l.id }).catch(() => {});
-    res.status(200).json({ ok: true, jaar: I.jaar, voornaam: l.voornaam || l.naam, naam: l.naam, weekend: weekend(I), max: I.max });
+    res.status(200).json({ ok: true, jaar: I.jaar, voornaam: l.voornaam || l.naam, naam: l.naam, weekend: weekend(I), max: I.max, aantal: count || 1 });
   } catch (e) { sendError(res, e); }
 }
 
