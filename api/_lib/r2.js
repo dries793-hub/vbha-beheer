@@ -23,6 +23,14 @@ export function presign({ method, host, uri, region, ak, sk, expires, now = new 
   const key = hmac(hmac(hmac(hmac("AWS4" + sk, d), region), "s3"), "aws4_request");
   return `https://${host}${uri}?${cq}&X-Amz-Signature=${crypto.createHmac("sha256", key).update(sts).digest("hex")}`;
 }
+// AWS Signature V4 met Authorization-header (nodig voor bucketinstellingen zoals ?cors)
+function signHeader({ method, host, uri, query, body = "", ak, sk, now = new Date() }) {
+  const amz = now.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, ""), d = amz.slice(0, 8), scope = `${d}/auto/s3/aws4_request`, ph = sha(body);
+  const creq = [method, uri, query, `host:${host}`, `x-amz-content-sha256:${ph}`, `x-amz-date:${amz}`, "", "host;x-amz-content-sha256;x-amz-date", ph].join("\n");
+  const sts = ["AWS4-HMAC-SHA256", amz, scope, sha(creq)].join("\n");
+  const key = hmac(hmac(hmac(hmac("AWS4" + sk, d), "auto"), "s3"), "aws4_request");
+  return { "x-amz-date": amz, "x-amz-content-sha256": ph, Authorization: `AWS4-HMAC-SHA256 Credential=${ak}/${scope}, SignedHeaders=host;x-amz-content-sha256;x-amz-date, Signature=${crypto.createHmac("sha256", key).update(sts).digest("hex")}` };
+}
 const geldig = p => typeof p === "string" && (/^Albums\/[\w-]{3,80}\/(bron|mini|pub|klein)\/[\w-]{3,40}\.jpg$/.test(p) || p === "Albums/_test/bron/verbinding.jpg");
 export function r2Url(method, pad, expires = 3600, extra = {}) {
   if (!geldig(pad)) throw httpErr(400, "Ongeldig pad");
@@ -78,10 +86,10 @@ export default async function r2Api(req, res) {
         if (cb.cors === "zet") {
           const xml = `<?xml version="1.0" encoding="UTF-8"?><CORSConfiguration><CORSRule><AllowedOrigin>https://beheer.vbha.be</AllowedOrigin><AllowedOrigin>https://vbha.be</AllowedOrigin><AllowedOrigin>https://www.vbha.be</AllowedOrigin><AllowedMethod>GET</AllowedMethod><AllowedMethod>PUT</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>`;
           const md5 = crypto.createHash("md5").update(xml).digest("base64");
-          const r = await fetch(presign({ method: "PUT", host: r2Host(), uri, region: "auto", ak: env("R2_ACCESS_KEY_ID"), sk: env("R2_SECRET_ACCESS_KEY"), expires: 300, extra: { cors: "" } }), { method: "PUT", body: xml, headers: { "Content-Type": "application/xml", "Content-MD5": md5 } });
+          const r = await fetch(`https://${r2Host()}${uri}?cors=`, { method: "PUT", body: xml, headers: { "Content-Type": "application/xml", "Content-MD5": md5, ...signHeader({ method: "PUT", host: r2Host(), uri, query: "cors=", body: xml, ak: env("R2_ACCESS_KEY_ID"), sk: env("R2_SECRET_ACCESS_KEY") }) } });
           return res.status(200).json({ zet: r.status, antw: (await r.text()).slice(0, 400) });
         }
-        const r = await fetch(presign({ method: "GET", host: r2Host(), uri, region: "auto", ak: env("R2_ACCESS_KEY_ID"), sk: env("R2_SECRET_ACCESS_KEY"), expires: 300, extra: { cors: "" } }));
+        const r = await fetch(`https://${r2Host()}${uri}?cors=`, { headers: signHeader({ method: "GET", host: r2Host(), uri, query: "cors=", ak: env("R2_ACCESS_KEY_ID"), sk: env("R2_SECRET_ACCESS_KEY") }) });
         return res.status(200).json({ lees: r.status, antw: (await r.text()).slice(0, 800) });
       }
       const p = "Albums/_test/bron/verbinding.jpg", stap = {};
