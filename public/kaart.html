@@ -2841,14 +2841,13 @@ function krGeo(sid){if(!KRE.geo){const t0=Date.now(),cos=Math.cos(50.94*Math.PI/
   return KRE.geo.get(sid)||[]}
 /* ---- Achtergrond: officiële GRB-basiskaart (grijs) van Digitaal Vlaanderen als kaarttegels; lukt dat niet, dan de gekleurde
    GRB-basiskaart (grijs gefilterd), en anders OpenStreetMap (grijs gefilterd). Straten krijgen een witte rand (casing). ---- */
-function krTegels(map){return; // geen kaarttegels meer: die tonen straatnamen buiten onze regio; de eigen achtergrond (kaart.json) volstaat
-  if(KR.tegels)return;const W="https://geo.api.vlaanderen.be/GRB/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=&FORMAT=image/png&TILEMATRIXSET=GoogleMapsVL&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&LAYER=";
+function krTegels(map){if(KR.tegels)return;const W="https://geo.api.vlaanderen.be/GRB/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&STYLE=&FORMAT=image/png&TILEMATRIXSET=GoogleMapsVL&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}&LAYER=";
   const GRB='GRB © Digitaal Vlaanderen';
   // enkel achtergronden zonder straatnamen (buiten onze regio horen geen namen te staan); lukt geen enkele, dan blijft het vlak leeg
   const E="/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",EA='Achtergrond © Esri, © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>-bijdragers';
   const B=[{url:"https://server.arcgisonline.com"+E,attr:EA,max:16,cls:"kr-esri"},{url:"https://services.arcgisonline.com"+E,attr:EA,max:16,cls:"kr-esri"}];
   let i=0;const zet=()=>{const b=B[i];if(KR.tegels)map.removeLayer(KR.tegels);let ok=0,fout=0;
-    const t=L.tileLayer(b.url,{maxZoom:20,maxNativeZoom:b.max,attribution:b.attr,className:"kr-tegels "+b.cls,errorTileUrl:"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"});
+    const t=L.tileLayer(b.url,{maxZoom:13,maxNativeZoom:b.max,attribution:b.attr,className:"kr-tegels "+b.cls,errorTileUrl:"data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"});
     t.on("tileload",()=>{ok++});t.on("tileerror",()=>{fout++;if(!ok&&fout>=4&&i<B.length-1){i++;zet()}});t.addTo(map);KR.tegels=t};zet()}
 function krCasing(){if(!KR.map)return;const w=krDikte(KR.map.getZoom());
   if(!KR.casing){if(!KR.map.getPane("krCase")){KR.map.createPane("krCase").style.zIndex=395}const r=L.canvas({pane:"krCase",padding:.3});KR.casing=L.layerGroup();
