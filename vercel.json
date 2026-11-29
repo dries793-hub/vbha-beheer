@@ -160,6 +160,10 @@
       "destination": "/api/openbaar?f=pontoise"
     },
     {
+      "source": "/api/albums",
+      "destination": "/api/openbaar?f=albums"
+    },
+    {
       "source": "/api/huur",
       "destination": "/api/openbaar?f=huur"
     },

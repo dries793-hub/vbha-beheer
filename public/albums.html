@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0d0d0f">
+<title>Fotoalbums – VBHA</title>
+<link rel="icon" href="/favicon.png">
+<link rel="preload" href="/fonts/InterVariable.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/fonts/inter.css">
+<style>
+:root{--bg:#0d0d0f;--ink:#f5f5f4;--muted:#a1a1aa;--line:rgba(255,255,255,.12);--accent:#e11d2a}
+*{box-sizing:border-box;margin:0}
+html,body{background:var(--bg);color:var(--ink);font-family:"Inter",system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{position:fixed;inset:0 0 auto;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;background:linear-gradient(rgba(0,0,0,.55),transparent);pointer-events:none}
+.top a,.top button{pointer-events:auto}
+.top img{height:22px;width:auto;display:block;filter:brightness(0) invert(1)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;background:rgba(255,255,255,.12);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+.pill[hidden]{display:none}
+.pill:hover{background:rgba(255,255,255,.2)}
+.pill svg{width:18px;height:18px}
+.pill.wit{background:#fff;color:#111;border-color:#fff}
+.hero{position:relative;min-height:52vh;min-height:52svh;display:flex;align-items:flex-end;overflow:hidden}
+.hero .bg{position:absolute;inset:-4%;background-size:cover;background-position:center;transform:scale(1.04);animation:kb 22s ease-in-out infinite alternate}
+@keyframes kb{to{transform:scale(1.14) translate(-1.5%,-1%)}}
+@media (prefers-reduced-motion:reduce){.hero .bg{animation:none}}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(13,13,15,.15) 0%,rgba(13,13,15,.35) 45%,var(--bg) 100%)}
+.hero .in{position:relative;z-index:2;width:100%;max-width:1200px;margin:0 auto;padding:0 20px 24px}
+.kick{display:inline-block;font-size:13px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--accent);padding:6px 10px;border-radius:6px}
+h1{font-size:clamp(1.75rem,3.2vw,2.5rem);line-height:1.08;letter-spacing:-.025em;font-weight:800;margin:10px 0 6px;max-width:20ch}
+.meta{color:#d4d4d8;font-size:15px;display:flex;flex-wrap:wrap;gap:6px 14px}
+.oms{color:#d4d4d8;max-width:60ch;margin-top:12px;font-size:16px;line-height:1.55;white-space:pre-line}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.grid{max-width:1200px;margin:0 auto;padding:8px 12px 40px;columns:4 260px;column-gap:10px}
+.it{break-inside:avoid;margin:0 0 10px;position:relative;border-radius:12px;overflow:hidden;background:#1a1a1d;cursor:zoom-in;display:block;width:100%;border:0;padding:0;opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.it.in{opacity:1;transform:none}
+.it img{display:block;width:100%;height:auto;transition:transform .5s ease,filter .5s}
+.it:hover img{transform:scale(1.035)}
+.it:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.wm{position:absolute;pointer-events:none;height:auto}
+.foot{max-width:1200px;margin:0 auto;padding:24px 20px calc(env(safe-area-inset-bottom) + 34px);color:var(--muted);font-size:13px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line)}
+.foot a{color:var(--muted)}
+.leeg{min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;color:var(--muted)}
+.leeg b{color:var(--ink);font-size:20px}
+/* lightbox */
+.lb{position:fixed;inset:0;z-index:50;background:rgba(5,5,6,.97);display:none;flex-direction:column;touch-action:none}
+.lb.open{display:flex}
+.lb-top{display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;z-index:3}
+.lb-top .n{flex:1;color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums;padding-left:6px}
+.ib{width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.1);border:1px solid var(--line)}
+.ib:hover{background:rgba(255,255,255,.2)}
+.ib svg{width:20px;height:20px}
+.ib.on{background:#fff;color:#111}
+.lb-st{position:relative;flex:1;overflow:hidden}
+.lb-tr{position:absolute;inset:0;display:flex;will-change:transform}
+.lb-sl{flex:0 0 100%;height:100%;display:flex;align-items:center;justify-content:center;padding:4px 8px}
+.lb-sl .bx{position:relative;max-width:100%;max-height:100%;display:flex}
+.lb-sl img{max-width:100%;max-height:calc(100vh - 150px);max-height:calc(100svh - 150px);object-fit:contain;display:block;border-radius:6px;user-select:none;-webkit-user-drag:none}
+.lb-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:3}
+.lb-nav.p{left:12px}.lb-nav.v{right:12px}
+@media (hover:none){.lb-nav{display:none}}
+.lb-film{display:flex;gap:6px;overflow-x:auto;padding:10px 12px calc(env(safe-area-inset-bottom) + 12px);scrollbar-width:none}
+.lb-film::-webkit-scrollbar{display:none}
+.lb-film button{flex:0 0 auto;width:54px;height:54px;border-radius:8px;overflow:hidden;border:2px solid transparent;padding:0;opacity:.5;background:#222}
+.lb-film button.on{border-color:#fff;opacity:1}
+.lb-film img{width:100%;height:100%;object-fit:cover;display:block}
+.prog{position:absolute;left:0;top:0;height:3px;background:var(--accent);width:0;z-index:4}
+.toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 24px);transform:translateX(-50%);background:#fff;color:#111;padding:10px 16px;border-radius:99px;font-weight:600;font-size:14px;z-index:90;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+.vb{position:fixed;left:0;right:0;bottom:0;z-index:40;background:#facc15;color:#111;text-align:center;font:700 14px Inter,system-ui;padding:9px calc(env(safe-area-inset-bottom) + 9px)}
+@media (max-width:600px){.hero{min-height:44svh}.grid{columns:2;column-gap:6px;padding:6px 6px 30px}.it{margin-bottom:6px;border-radius:8px}.hero .in{padding-bottom:18px}.pill{padding:9px 12px}}
+</style>
+<style>/* één VBHA-balk op elke pagina: logo · scheidingslijn · naam op één regel */
+.top{position:sticky;top:0;background:#18191C;padding:calc(env(safe-area-inset-top) + 12px) 20px 12px}
+.top-b{display:flex;align-items:center;gap:14px;min-width:0;text-decoration:none}
+.top img{height:30px;filter:none}
+.top-n{min-width:0;font:500 14px/20px Inter,system-ui,sans-serif;color:#fff;border-left:1px solid rgba(255,255,255,.28);padding-left:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:560px){.top{padding-left:16px;padding-right:16px}.top img{height:28px}.top-n{display:none}}</style>
+<style>/* fotoalbum: donkere foto-ervaring blijft, wel dezelfde VBHA-identiteit (merkrood, typografie, geen glaseffect) */
+:root{--accent:#C0161F}
+.pill{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(255,255,255,.12);min-height:40px;font-weight:600;transition:background .15s}
+h1{font-weight:700;letter-spacing:-.02em}
+button:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+/* balk bovenaan: logo op dezelfde lijn als de inhoud (kolom van 1200px) */
+header.top{padding-left:max(20px,calc((100% - 1200px)/2 + 20px))!important;padding-right:max(20px,calc((100% - 1200px)/2 + 20px))!important}
+</style>
+<style>/* verzameling van alle albums */
+.hero{min-height:46vh;min-height:46svh}
+.kick{background:var(--accent)}
+.dag{color:#fff;font-size:17px;font-weight:600;margin:0 0 2px}
+.lead{color:#d4d4d8;max-width:56ch;margin-top:10px;font-size:16px;line-height:1.55}
+.alb{max-width:1200px;margin:0 auto;padding:8px 16px 44px;display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:16px}
+.ka{position:relative;display:block;border-radius:14px;overflow:hidden;background:#1a1a1d;text-decoration:none;aspect-ratio:4/3;opacity:0;transform:translateY(14px);transition:opacity .5s ease,transform .5s ease}
+.ka.in{opacity:1;transform:none}
+.ka img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform .6s ease}
+.ka:hover img{transform:scale(1.04)}
+.ka::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 40%,rgba(0,0,0,.78) 100%)}
+.ka .tx{position:absolute;left:0;right:0;bottom:0;z-index:2;padding:16px 18px}
+.ka b{display:block;font-size:19px;line-height:1.2;font-weight:700;letter-spacing:-.01em}
+.ka .m{display:flex;flex-wrap:wrap;gap:4px 12px;color:#d4d4d8;font-size:14px;margin-top:4px}
+.ka .jr{position:absolute;top:12px;left:12px;z-index:2;font-size:12px;font-weight:700;letter-spacing:.08em;background:rgba(0,0,0,.55);border:1px solid var(--line);padding:5px 9px;border-radius:6px}
+.ka:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.sec{max-width:1200px;margin:0 auto;padding:18px 20px 6px;display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.sec h2{font-size:15px;font-weight:600;color:var(--muted);letter-spacing:.02em}
+@media (max-width:600px){.alb{grid-template-columns:1fr;gap:12px;padding:6px 12px 30px}.ka{border-radius:10px}}
+</style>
+</head>
+<body>
+<header class="top"><a class="top-b" href="https://vbha.be" aria-label="VBHA – naar vbha.be"><img src="/w/vbha-woordmerk.png" alt="VBHA" width="264" height="80"><span class="top-n">Vriendenkring Brandweer Hoofdpost Aalst</span></a></header>
+<main id="app"><div class="leeg"><b>Albums laden…</b></div></main>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const MND=["januari","februari","maart","april","mei","juni","juli","augustus","september","oktober","november","december"];
+const fmtD=d=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||"");return m?`${+m[3]} ${MND[+m[2]-1]} ${m[1]}`:""};
+const K="vbhaAlbums";
+const P=new URLSearchParams(location.search);
+let S=null;try{S=JSON.parse(localStorage.getItem(K)||"null")}catch(e){}
+if(P.get("v")&&P.get("t"))S={v:P.get("v"),t:P.get("t")};
+function fout(t){$("#app").innerHTML=`<div class="leeg"><b>${esc(t)}</b><span>Gebruik de persoonlijke link die je van de vriendenkring kreeg.</span><a class="pill" href="https://vbha.be">Naar vbha.be</a></div>`}
+function teken(j){const L=j.albums||[],c=(L.find(a=>a.cover)||{}).cover;document.title="Fotoalbums – VBHA";
+  $("#app").innerHTML=`<section class="hero"><div class="bg" style="background-image:url('${c?esc(c.u):""}')"></div><div class="in">
+    <span class="kick">Fotoalbums</span>
+    <h1>Al onze foto’s op één plek</h1>
+    ${j.voornaam?`<p class="dag">Dag ${esc(j.voornaam)}!</p>`:""}
+    <p class="lead">Blader door de albums van onze activiteiten. Open een album om de foto’s te bekijken, een diavoorstelling te starten of je favoriete foto’s te downloaden.</p>
+    <div class="meta" style="margin-top:12px"><span>${L.length} album${L.length===1?"":"s"}</span><span>${L.reduce((s,a)=>s+a.aantal,0)} foto’s</span></div></div></section>
+  ${L.length?`<div class="alb">${L.map(a=>`<a class="ka" href="${esc(a.link)}">${a.cover?`<img src="${esc(a.cover.u)}" alt="" loading="lazy" decoding="async">`:""}${a.datum?`<span class="jr">${esc(a.datum.slice(0,4))}</span>`:""}<span class="tx"><b>${esc(a.titel)}</b><span class="m">${a.datum?`<span>${esc(fmtD(a.datum))}</span>`:""}<span>${a.aantal} foto${a.aantal===1?"":"’s"}</span>${a.fotograaf?`<span>📷 ${esc(a.fotograaf)}</span>`:""}</span></span></a>`).join("")}</div>`:`<div class="leeg" style="min-height:30vh"><b>Nog geen albums</b><span>Zodra er een album gepubliceerd is, vind je het hier.</span></div>`}
+  <footer class="foot"><span>Vriendenkring Brandweer Hoofdpost Aalst</span><span><a href="https://vbha.be">vbha.be</a> · <a href="https://vbha.be/privacy">Privacy</a></span></footer>`;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add("in");io.unobserve(e.target)}}),{rootMargin:"60px"});
+  document.querySelectorAll(".ka").forEach(el=>io.observe(el));
+  document.querySelectorAll(".ka").forEach(a=>a.addEventListener("click",()=>{try{sessionStorage.setItem("vbhaVanAlbums","1")}catch(e){}}))}
+if(!S)fout("Deze pagina is enkel via een persoonlijke link te bekijken.");
+else fetch("/api/albums?v="+encodeURIComponent(S.v)+"&t="+encodeURIComponent(S.t)).then(async r=>{const j=await r.json().catch(()=>({}));if(!r.ok){try{if(r.status===403)localStorage.removeItem(K)}catch(e){}throw new Error(j.error||"Deze link werkt niet (meer).")}return j})
+  .then(j=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){}try{if(P.get("t"))history.replaceState(null,"",location.pathname)}catch(e){}teken(j)}).catch(e=>fout(e.message));
+</script>
+<script>/* bezoekteller zonder cookies of IP-adres */(function(){try{if(navigator.webdriver||window.top!==window)return;var s=sessionStorage,n=!s.getItem("vbt"),b;if(n){var u=new URLSearchParams(location.search);b={r:document.referrer,q:u.get("utm_source")||u.get("bron")||(u.has("fbclid")?"fb":u.has("igshid")?"ig":"")};s.setItem("vbt",JSON.stringify(b))}else b=JSON.parse(s.getItem("vbt")||"{}");var d=JSON.stringify({p:location.pathname,r:b.r||"",q:b.q||"",n:n});if(navigator.sendBeacon)navigator.sendBeacon("/api/tel",d);else fetch("/api/tel",{method:"POST",body:d,keepalive:true})}catch(e){}})()</script>
+</body>
+</html>
