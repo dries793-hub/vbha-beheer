@@ -464,12 +464,13 @@ export async function huurContract(sb, r) {
   const alinea = (t, o = {}) => { for (const rr of afbreken(t, o.size || 10, !!o.bold, W)) { pdf.tekst(L, y, rr, { size: o.size || 10, bold: !!o.bold, kleur: o.kleur }); y += (o.size || 10) * 1.45; } y += 6; };
   alinea(`De ${cfg.naamJuridisch || cfg.vereniging} verhuurt aan de huurder het volgende materiaal voor de periode van ${kortD(r.van)}${r.van !== r.tot ? " tot en met " + kortD(r.tot) : ""} (${r.dagen === 1 ? "1 dag" : r.dagen + " dagen"}).`);
   y += 4; pdf.lijn(L, y, R, y, "#dddddd"); y += 12;
-  const tr = (a, b, o = {}) => { pdf.tekst(L, y, a, { size: 10, bold: !!o.bold, kleur: o.kleur }); pdf.tekst(R, y, b, { size: 10, bold: !!o.bold, align: "right", kleur: o.kleur }); y += 9; pdf.lijn(L, y, R, y, o.dik ? "#222222" : "#eeeeee", o.dik ? 1 : 0.6); y += 12; };
+  const tr = (a, b, o = {}) => { pdf.tekst(L, y, a, { size: 10, bold: !!o.bold, kleur: o.kleur }); pdf.tekst(R, y, b, { size: 10, bold: !!o.bold, align: "right", kleur: o.kleur }); y += 16; };
   for (const l of r.lijnen || []) tr(`${l.aantal} x ${l.naam}`, eur(l.huur));
   if (r.kortingBedrag) tr(`Korting${r.lidStatus ? " " + String(r.lidStatus).toLowerCase() : ""} (${r.korting}%)`, "- " + eur(r.kortingBedrag), { kleur: GRIJS });
   const teg = (r.tegoed || []).reduce((t, x) => t + (Number(x.bedrag) || 0), 0); if (teg) tr("Goudtegoed", "- " + eur(teg), { kleur: GRIJS });
   if (r.waarborg) tr("Waarborg (terug na controle)", eur(r.waarborg));
-  tr(r.betaald ? "Totaal (betaald)" : "Totaal", eur(r.teBetalen), { bold: true, dik: true });
+  y -= 6; pdf.lijn(L, y, R, y, "#222222", 1); y += 15;
+  tr(r.betaald ? "Totaal (betaald)" : "Totaal", eur(r.teBetalen), { bold: true });
   y += 6;
   const ck = (r.afhaling && r.afhaling.check) || []; if (ck.length) { pdf.tekst(L, y, "MEEGEGEVEN BIJ HET AFHALEN", { size: 7.5, bold: true, kleur: GRIJS }); y += 14; for (const x of ck) { pdf.tekst(L, y, (x.ok ? "[x] " : "[ ] ") + x.t, { size: 9.5 }); y += 13; } if (r.afhaling.opm) alinea("Opmerking: " + r.afhaling.opm, { size: 9.5, kleur: GRIJS }); y += 6; }
   // alles op één A4: de voorwaarden krijgen het grootste lettertype waarmee ook de handtekeningen nog op de pagina passen

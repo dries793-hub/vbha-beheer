@@ -893,8 +893,8 @@ body.vb-app .dk-h b{font-size:15px;font-weight:600}
 body.vb-app .dk-p{font-size:13.5px!important;color:var(--g-sec)!important}
 body.vb-app .fu-tot{display:none!important}
 /* bevestiging: betaalblok los van de bedanktekst */
-body.vb-app .card.ok>p+.paybox,body.vb-app .card.ok .paybox{margin-top:20px!important;padding-top:16px!important;border-top:1px solid var(--g-line)!important}
-body.vb-app .card.ok .paybox>h3{margin:0 0 12px!important;font-size:16px!important;font-weight:650!important}
+body.vb-app .card.ok>p+.paybox,body.vb-app .card.ok .paybox,body.vb-app .card.bevestig .paybox{margin-top:22px!important;padding-top:20px!important;border-top:1px solid var(--g-line)!important}
+body.vb-app .card.ok .paybox>h3,body.vb-app .card.bevestig .paybox>h3{margin:0 0 14px!important;font-size:16px!important;font-weight:650!important}
 /* ticketpagina in twee stappen */
 body.vb-app form.fu-st1 .fu-s2,body.vb-app form.fu-st1 .fu-s2~.hint{display:none!important}
 body.vb-app form.fu-stap:not(.fu-st1)>section.vb-sec:first-of-type{display:none!important}
