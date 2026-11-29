@@ -72,6 +72,18 @@ export default async function r2Api(req, res) {
     // controle van de instellingen door de beheerder (geplande-taaksleutel): opladen, lezen en wissen van een testbestand
     if (req.method === "POST" && await isDbCron(req)) {
       if (!r2Aan()) return res.status(200).json({ aan: false });
+      let cb = req.body || {}; if (typeof cb === "string") { try { cb = JSON.parse(cb); } catch { cb = {}; } }
+      if (cb.cors) { // CORS-regels van de bucket: lezen of (opnieuw) instellen voor de beheer-app
+        const uri = `/${enc(env("R2_BUCKET"))}`;
+        if (cb.cors === "zet") {
+          const xml = `<?xml version="1.0" encoding="UTF-8"?><CORSConfiguration><CORSRule><AllowedOrigin>https://beheer.vbha.be</AllowedOrigin><AllowedOrigin>https://vbha.be</AllowedOrigin><AllowedOrigin>https://www.vbha.be</AllowedOrigin><AllowedMethod>GET</AllowedMethod><AllowedMethod>PUT</AllowedMethod><AllowedMethod>HEAD</AllowedMethod><AllowedHeader>*</AllowedHeader><ExposeHeader>ETag</ExposeHeader><MaxAgeSeconds>3600</MaxAgeSeconds></CORSRule></CORSConfiguration>`;
+          const md5 = crypto.createHash("md5").update(xml).digest("base64");
+          const r = await fetch(presign({ method: "PUT", host: r2Host(), uri, region: "auto", ak: env("R2_ACCESS_KEY_ID"), sk: env("R2_SECRET_ACCESS_KEY"), expires: 300, extra: { cors: "" } }), { method: "PUT", body: xml, headers: { "Content-Type": "application/xml", "Content-MD5": md5 } });
+          return res.status(200).json({ zet: r.status, antw: (await r.text()).slice(0, 400) });
+        }
+        const r = await fetch(presign({ method: "GET", host: r2Host(), uri, region: "auto", ak: env("R2_ACCESS_KEY_ID"), sk: env("R2_SECRET_ACCESS_KEY"), expires: 300, extra: { cors: "" } }));
+        return res.status(200).json({ lees: r.status, antw: (await r.text()).slice(0, 800) });
+      }
       const p = "Albums/_test/bron/verbinding.jpg", stap = {};
       try { const r = await fetch(r2Url("PUT", p, 300), { method: "PUT", body: "ok", headers: { "Content-Type": "image/jpeg" } }); stap.schrijven = r.status; } catch (e) { stap.schrijven = String(e.message || e).slice(0, 80); }
       try { const r = await fetch(r2Url("GET", p, 300)); stap.lezen = r.status; } catch (e) { stap.lezen = String(e.message || e).slice(0, 80); }
@@ -97,6 +109,13 @@ export default async function r2Api(req, res) {
       return res.status(200).json({ urls, ...ruimte({ bytes: c.bytes + bytes }) });
     }
     // terugval: de browser kon niet rechtstreeks naar Cloudflare opladen (bv. CORS/netwerk) → via de server doorsturen
+    // terugval om een foto in te lezen (voorbeeld watermerk, publiceren) als de browser Cloudflare niet rechtstreeks mag lezen
+    if (actie === "haal") {
+      const pad = String(b.pad || ""); if (!geldig(pad)) throw httpErr(400, "Ongeldig pad");
+      const r = await fetch(r2Url("GET", pad, 300)); if (!r.ok) throw httpErr(r.status === 404 ? 404 : 502, "Foto niet gevonden bij Cloudflare (" + r.status + ")");
+      const buf = Buffer.from(await r.arrayBuffer()); if (buf.length > 3.2 * 1000 ** 2) throw httpErr(413, "Foto te groot");
+      return res.status(200).json({ data: buf.toString("base64") });
+    }
     if (actie === "fout") { console.error("fotoalbum opladen mislukt", JSON.stringify(b.fouten || []).slice(0, 2000), String(req.headers["user-agent"] || "").slice(0, 160)); return res.status(200).json({ ok: true }); }
     if (actie === "opladen") {
       const pad = String(b.pad || ""); if (!geldig(pad)) throw httpErr(400, "Ongeldig pad");
