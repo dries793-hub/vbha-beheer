@@ -476,7 +476,7 @@ export async function huurContract(sb, r) {
     if (hand && hand.w) { const hw = 150, hh = Math.min(70, hw * hand.h / hand.w); pdf.beeld(x - 4, yy, hh * hand.w / hand.h, hh, hand); yy += hh + 4; } else yy += 50;
     pdf.lijn(x, yy, x + 200, yy, "#999999"); yy += 12; pdf.tekst(x, yy, naam || "", { size: 10.5, bold: true }); yy += 13; if (sub) pdf.tekst(x, yy, sub, { size: 9, kleur: GRIJS }); };
   kol(L, "HUURDER", hHuurder, (r.afhaling && r.afhaling.getekendDoor) || r.naam, r.afhaling ? "Getekend op " + dmyH(r.afhaling.op) : "");
-  kol(L + 270, "VOOR DE VRIENDENKRING", hVk, onderNaam, onderFunctie);
+  kol(L + 270, "VERHUURDER", hVk, onderNaam, "Voor de vriendenkring");
   return { naam: `Huurcontract ${r.nr} ${r.naam || ""}.pdf`.replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " "), pdf: Buffer.from(pdf.bytes({ titel: "Huurcontract " + r.nr, auteur: cfg.vereniging })) };
 }
 registreer({ key: "huur-contract", naam: "Huurwinkel: huurcontract", wanneer: "Na het afhalen van gehuurd materiaal (getekend in de app), met het contract als pdf in bijlage.",

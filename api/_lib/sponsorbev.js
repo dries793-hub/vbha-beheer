@@ -67,7 +67,7 @@ export function bevPdf(b, s, cfg, hand) {
   pdf.tekst(L, y, `Aalst, ${dmy(b.opgemaakt)}`, { size: 10.5 }); y += 18;
   if (hand) { const hw = 150, hh = hw * hand.h / hand.w; pdf.beeld(L - 4, y, hw, hh, hand); y += hh + 4; } else y += 16;
   if (b.ondertekenaar) { pdf.tekst(L, y, b.ondertekenaar, { size: 10.5, bold: true }); y += 14; }
-  pdf.tekst(L, y, b.functie || "Namens de " + cfg.vereniging, { size: 9.5, kleur: GRIJS }); y += 30;
+  pdf.tekst(L, y, "Voor de vriendenkring", { size: 9.5, kleur: GRIJS }); y += 30;
 
   // voet
   const wmW = 400, wmH = wmW * WATERMERK.h / WATERMERK.w;
