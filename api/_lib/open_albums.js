@@ -26,7 +26,7 @@ export default async function albums(req, res) {
       .filter(({ id, a }) => (a.delen || "leden") === "leden" || (a.delen === "bestuur" && bestuur))
       .filter(({ id, a }) => a.soort === "eigen" && a.status === "gepubliceerd" && a.publiek && /^[A-Za-z0-9]{16,64}$/.test(String(a.publiek.token || "")) && /^[\w-]{3,80}$/.test(id) && (a.publiek.fotos || []).length)
       .sort((x, y) => String(y.a.datum || "").localeCompare(String(x.a.datum || "")) || String(x.a.titel || "").localeCompare(String(y.a.titel || "")));
-    const cov = L.map(({ id, a }) => { const F = (a.publiek.fotos || []).filter(f => f && /^[\w-]{3,40}$/.test(f.id)); const c = F.find(f => f.id === a.cover) || F[0]; return c ? { pad: `Albums/${id}/klein/${c.id}.jpg`, w: c.w, h: c.h } : null; });
+    const cov = L.map(({ id, a }) => { const F = (a.publiek.fotos || []).filter(f => f && /^[\w-]{3,40}$/.test(f.id)); const c = F.find(f => f.id === a.cover) || F[0]; return c ? { pad: `Albums/${id}/pub/${c.id}.jpg`, w: c.w, h: c.h } : null; });
     const urls = {};
     const r2 = [], sup = [];
     L.forEach(({ a }, i) => { if (cov[i]) (a.opslag === "r2" ? r2 : sup).push(cov[i].pad); });
