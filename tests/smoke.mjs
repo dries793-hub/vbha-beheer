@@ -1,6 +1,11 @@
 // Rooktest: opent elke pagina van de beheer-app met nepgegevens en faalt bij een JavaScript-fout.
 // Gebruik: node smoke.mjs [pad/naar/public]
 import {createRequire} from 'module';const require=createRequire(import.meta.url);const {chromium}=require('playwright');import fs from 'fs';
+/* syntaxcontrole van de inline scripts in de openbare pagina's (een scriptfout laat zo'n pagina op "laden" hangen) */
+{const vm=require('vm'),D=new URL('../public/',import.meta.url).pathname,F=[];
+  for(const f of fs.readdirSync(D).filter(x=>x.endsWith('.html'))){const h=fs.readFileSync(D+f,'utf8');let n=0;
+    for(const m of h.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)){if(/\bsrc=|type="(?!text\/javascript)/.test(m[1]))continue;n++;try{new vm.Script(m[2],{filename:f+"#"+n})}catch(e){F.push(f+" script "+n+": "+e.message)}}}
+  if(F.length){console.log("SCRIPTFOUT in openbare pagina:\n"+F.join("\n"));process.exit(1)}}
 const ROOT=process.argv[2]||'/home/claude/vbha-beheer/public';
 const J=2026,iso=(m,d)=>`${J}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
 const FX={
