@@ -68,12 +68,13 @@ export async function inkomendOphalen(sb, { max = 25, test = false } = {}) {
       try {
         const k = await c.kop(uid), H = koppen(k.kop), van = adres(H.from), onderwerp = kopTekst(H.subject || "").slice(0, 200);
         const ct = String(H["content-type"] || "").toLowerCase();
-        const kanBijlage = /multipart\/(mixed|related|report)/.test(ct) || /application\/pdf/.test(ct);
-        if (!kanBijlage || k.grootte > 25 * 1048576) { laatste = uid; continue; }
+        // doorgestuurde mails (iPhone, Outlook, Gmail) hebben soms multipart/alternative of een bijgevoegde mail: elke multipart bekijken
+        const kanBijlage = /^multipart\//.test(ct) || /^application\//.test(ct) || /^message\/rfc822/.test(ct);
+        if (!kanBijlage || k.grootte > 25 * 1048576) { L.push({ op: new Date().toISOString(), van: van.email, onderwerp, status: k.grootte > 25 * 1048576 ? "overgeslagen (te groot)" : "geen bijlage" }); laatste = uid; continue; }
         const raw = await c.haal(uid); if (!raw) { laatste = uid; continue; }
         const m = leesMail(raw);
         const pdfs = m.bijlagen.filter(b => b.data && b.data.length > 1000 && isPdf(b));
-        if (!pdfs.length) { laatste = uid; continue; }
+        if (!pdfs.length) { L.push({ op: new Date().toISOString(), van: van.email, onderwerp, status: m.bijlagen.length ? "geen PDF (bijlage: " + m.bijlagen.map(b => b.naam || b.type).join(", ").slice(0, 80) + ")" : "geen PDF-bijlage gevonden" }); laatste = uid; continue; }
         // onze eigen uitgaande facturen (kopie naar de boekhouding) zijn geen inkomende facturen
         const eigen = [FACTUUR_ADRES(), process.env.SMTP_NOREPLY_USER || "noreply@vbha.be", process.env.SMTP_USER || ""].map(x => String(x).trim().toLowerCase()).filter(Boolean);
         if (eigen.includes(String(van.email || "").toLowerCase()) || pdfs.every(b => /^Vriendenkring-Brandweer-Hoofdpost-Aalst_(F|C|Aanmaning)/i.test(b.naam || "") || /^(Factuur|Creditnota|Aanmaning)[-_ ]?[FC]\d{6,7}(?!\d)/i.test(b.naam || ""))) {
