@@ -18,7 +18,7 @@ registreer({ key: "album-nieuw", naam: "Fotoalbums: nieuw fotoalbum",
   body: p("Dag {voornaam}!") + p("Er werd een nieuw fotoalbum toegevoegd: <b>{titel}</b>{als:datum} van {datum}{/als:datum}.")
     + "{als:omschrijving}" + p("{omschrijving}") + "{/als:omschrijving}"
     + p("Op onze fotopagina vind je dit album en alle andere albums van de vriendenkring. Je kan er de foto’s bekijken, een diavoorstelling starten en je favorieten downloaden.")
-    + "<p>{knop}</p>" + p("Veel kijkplezier!"),
+    + "<p>{knop}</p>" + p("Veel kijkplezier!") + p("De foto’s zijn enkel voor eigen gebruik door de leden van de vriendenkring. Deel ze niet op sociale media of elders zonder toestemming van wie erop staat.", "margin:0 0 16px;font-size:13.5px;color:#686B71"),
   velden: [["voornaam", "Voornaam"], ["titel", "Titel van het album"], ["datum", "Datum (lang)"], ["fotograaf", "Fotograaf"], ["aantal", "Aantal foto’s"], ["omschrijving", "Omschrijving"], ["link", "Persoonlijke link naar de fotoalbums"], ["knop", "Knop naar de fotoalbums"]],
   voorbeeld: { voornaam: "Jan", titel: "Lof 2025", datum: "zaterdag 6 december 2025", fotograaf: "Swirko", aantal: "12", omschrijving: "", link: "https://vbha.be/albums" } });
 
