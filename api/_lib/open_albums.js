@@ -9,7 +9,7 @@ import { smtpConfigured, afzender, verstuur } from "./smtp.js";
 registreer({ key: "albums-login", naam: "Fotoalbums: persoonlijke link", wanneer: "Als een lid op vbha.be/albums zijn naam invult.",
   onderwerp: "Je persoonlijke link naar de fotoalbums",
   body: p("Dag {voornaam}!") + p("Met de knop hieronder kom je op onze fotopagina met alle fotoalbums van de vriendenkring. Je kan er de foto’s bekijken, een diavoorstelling starten en je favorieten downloaden.") + "<p>{knop}</p>"
-    + p("De foto’s zijn enkel voor eigen gebruik: deel ze niet op sociale media of elders zonder toestemming van wie erop staat.", "margin:0 0 12px;font-size:13.5px;color:#686B71")
+    + p("De foto’s zijn enkel voor eigen gebruik: deel ze niet op sociale media of elders zonder toestemming van wie erop staat en van de fotograaf.", "margin:0 0 12px;font-size:13.5px;color:#686B71")
     + p("Deze link is enkel voor jou bedoeld: stuur deze mail dus niet door. Heb je niets aangevraagd? Dan mag je deze mail gewoon negeren.", "margin:0 0 16px;font-size:13.5px;color:#686B71"),
   velden: [["voornaam", "Voornaam"], ["link", "Persoonlijke link naar de fotoalbums"], ["knop", "Knop naar de fotoalbums"]], voorbeeld: { voornaam: "Jan", link: "https://vbha.be/albums" } });
 const geldigMail = a => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(String(a || ""));
