@@ -239,6 +239,12 @@ export async function betaalHerinneringApi(req, res) {
     if (!x) throw httpErr(400, "Voor deze inschrijving staat er niets meer open.");
     if (!geldig(x.aan)) throw httpErr(400, "Er is geen e-mailadres gekend voor deze inschrijving.");
     if (!smtpConfigured()) throw httpErr(501, "Versturen is niet ingesteld.");
+    if (b.test) { // testmail naar jezelf (zelfde mail en betaallink, met [Test] in het onderwerp; niets wordt bijgehouden)
+      const naar = String((user && user.email) || "").trim(); if (!geldig(naar)) throw httpErr(400, "Geen e-mailadres gevonden voor jouw account.");
+      const m = await banketMail(sb, x, cfg.A);
+      const { error } = await sb.from("mail_wachtrij").insert({ batch: "banket-betaling-test", data: { aan: naar, aanNaam: "Test", onderwerp: "[Test] " + m.onderwerp, html: m.html } }); if (error) throw error;
+      return res.status(200).json({ ok: true, aan: naar });
+    }
     if (b.voorbeeld) { const m = await banketMail(sb, x, cfg.A); return res.status(200).json({ ok: true, onderwerp: m.onderwerp, html: m.html, aan: x.aan, bedrag: x.bedrag, al: x.al }); }
     const m = await banketMail(sb, x, cfg.A);
     const { error } = await sb.from("mail_wachtrij").insert({ batch: "banket-betaling-" + x.id, data: { aan: x.aan, aanNaam: x.naam, onderwerp: m.onderwerp, html: m.html } }); if (error) throw error;
