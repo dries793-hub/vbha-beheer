@@ -567,7 +567,7 @@ export async function kfBonCron(sb) {
       const d = r.data || {}; if (Number(d.jaar) !== jaar || d.geannuleerd || d.status === "geannuleerd" || !Array.isArray(d.kinderen)) continue;
       let ok = false; const K = d.kinderen.map(k => {
         if (!k || (k.cadeau && (k.cadeau.bon || (k.cadeau.items || []).length))) return k;
-        const a = lft(k.geb, M.datum); if (a != null && c.leeftijd != null && a > Number(c.leeftijd)) return k;
+        const a = lft(k.geb, M.datum); if (a != null && c.leeftijd != null && Number(k.geb.slice(0, 4)) < Number(M.datum.slice(0, 4)) - Number(c.leeftijd)) return k;
         const B = budgetVan(k.geb, M, k); if (!(B.budget > 0)) return k;
         ok = true; uit.kinderen++; return { ...k, cadeau: { bon: true, auto: true, op: new Date().toISOString(), door: "automatisch (geen keuze voor de deadline)" } };
       });

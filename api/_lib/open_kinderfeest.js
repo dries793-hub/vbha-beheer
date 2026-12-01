@@ -29,7 +29,8 @@ async function bekendeKinderen(sb, lidId, I) {
   const { data: r } = await sb.from("lid_kinderen").select("kinderen").eq("lid_id", lidId).maybeSingle();
   const [Y, M, D] = String(I.datum).split("-").map(Number);
   const lft = g => { const [y, m, d] = String(g).split("-").map(Number); let x = Y - y; if (M < m || (M === m && D < d)) x--; return x; };
-  return ((r && r.kinderen) || []).filter(k => k.geb && lft(k.geb) >= 0 && lft(k.geb) <= I.leeftijd);
+  // grens = geboortejaar (feestjaar − leeftijd), zoals op de inschrijfpagina staat
+  return ((r && r.kinderen) || []).filter(k => k.geb && lft(k.geb) >= 0 && Number(String(k.geb).slice(0, 4)) >= Y - I.leeftijd);
 }
 
 // Openbare inschrijving kinderfeest: komt rechtstreeks in Administratie › Kinderfeest.
@@ -111,8 +112,8 @@ export default async function handler(req, res) {
     if (kinderen.some(k => !k.geb)) throw httpErr(400, "Vul voor elk kind een geldige geboortedatum in.");
     { const [Y, M, D] = String(I.datum).split("-").map(Number);
       const lft = g => { const [y, m, d] = g.split("-").map(Number); let x = Y - y; if (M < m || (M === m && D < d)) x--; return x; };
-      const te = kinderen.find(k => lft(k.geb) > I.leeftijd);
-      if (te) throw httpErr(400, `${te.naam} is op de dag van het feest al ${lft(te.geb)} jaar en kan niet meer ingeschreven worden.`); }
+      const minJ = Y - I.leeftijd, te = kinderen.find(k => Number(k.geb.slice(0, 4)) < minJ);
+      if (te) throw httpErr(400, `${te.naam} is geboren in ${te.geb.slice(0, 4)}. Enkel kinderen geboren in ${minJ} of later kunnen ingeschreven worden.`); }
     // reglement 2027 (art. 23, vanaf statusjaar 2028): cadeaubudget per kind volgens de status van het lid (100/80/50%; basis = kleine attentie)
     let kfSt = null;
     try { const S = await lidStatus(sb, lidRij.id, I.jaar); if (S.cfgVorig && S.cfgVorig.nieuw) { kfSt = S.status; for (const k of kinderen) k.pct = (S.cfgVorig.kfPct || REG27.kfPct)[S.status] ?? 100; } } catch (e) { console.error("kf status", e); }

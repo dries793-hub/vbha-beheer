@@ -169,7 +169,7 @@ html,body{overflow-x:hidden}
   <p class="lead">De kerstman verrast alle kinderen met cadeautjes. Voor groot en klein zijn er drankjes en pannenkoeken.</p>
   <div class="facts" id="facts"><div class="fact"><span>Wanneer</span><b id="kWan">Za 19 december 2026</b><small id="kUur">om 14u30</small></div>
     <div class="fact"><span>Waar</span><b id="kWaar">VTI Aalst</b><small id="kAdr">Sinte Annalaan 99b, Aalst</small></div>
-    <div class="fact" hidden><span>Voor wie</span><b>Kinderen</b><small id="kLft">jonger dan 12 jaar</small></div></div>
+    <div class="fact" hidden><span>Voor wie</span><b>Kinderen</b><small id="kLft">geboren in 2015 of later</small></div></div>
   <div class="vb-metas" id="meta" hidden></div></section>
   <div id="box"><form class="vb-form" id="f" novalidate>
     <section class="vb-sec" aria-labelledby="sJ"><h2 class="vb-card-t" id="sJ">Jouw inschrijving</h2>
@@ -200,19 +200,22 @@ function vastNaam(inp,naam){inp.hidden=true;const b=document.createElement("div"
   $("#h1").textContent="Kinderfeest "+j.jaar;document.title="Kinderfeest "+j.jaar+" · VBHA";
   const d=new Date(j.datum+"T12:00");if(!isNaN(d))$("#kWan").textContent=d.toLocaleDateString("nl-BE",{weekday:"long",day:"numeric",month:"long",year:"numeric"}).replace(/^./,c=>c.toUpperCase());
   if(j.tijd)$("#kUur").textContent=(/[–-]/.test(j.tijd)?"van "+String(j.tijd).replace(/\s*[–-]\s*/," tot "):"om "+j.tijd);if(j.locatie){const p=j.locatie.split(" - ");$("#kWaar").textContent=p[0];$("#kAdr").textContent=p.slice(1).join(" - ")}
-  $("#kLft").textContent="jonger dan "+(Number(j.leeftijd)+1)+" jaar";draw();VB.info();
-  {const ld=$(".hero .lead");if(ld&&j.leeftijd!=null&&!ld.dataset.lt){ld.dataset.lt=1;ld.textContent="De kerstman verrast alle kinderen jonger dan "+(Number(j.leeftijd)+1)+" jaar met cadeautjes. Voor groot en klein zijn er drankjes en pannenkoeken."}}VB.meta($("#meta"),[{icon:"klok",html:j.totTekst?"Inschrijven t.e.m. "+esc(String(j.totTekst).replace(/ \d{4}$/,"")):""}]);if(j.open===false)gesloten("het kinderfeest",j)}).catch(()=>{});
+  $("#kLft").textContent="geboren in "+minJ()+" of later";draw();VB.info();
+  {const ld=$(".hero .lead");if(ld&&j.leeftijd!=null&&!ld.dataset.lt){ld.dataset.lt=1;ld.textContent="De kerstman verrast alle kinderen geboren in "+minJ()+" of later met cadeautjes. Voor groot en klein zijn er drankjes en pannenkoeken."}}VB.meta($("#meta"),[{icon:"klok",html:j.totTekst?"Inschrijven t.e.m. "+esc(String(j.totTekst).replace(/ \d{4}$/,"")):""}]);if(j.open===false)gesloten("het kinderfeest",j)}).catch(()=>{});
 function lft(g){if(!/^\d{4}-\d{2}-\d{2}$/.test(g))return null;const [y,m,d]=g.split("-").map(Number),[Y,M,D]=CFG.datum.split("-").map(Number);let a=Y-y;if(M<m||(M===m&&D<d))a--;return a}
-function ageTxt(g){const a=lft(g);if(a==null)return "";if(a<0)return "Deze datum ligt na het feest.";return a>CFG.leeftijd?"Op het feest al "+a+" jaar: dit kind kan niet meer ingeschreven worden.":""}
+// grens = geboortejaar (jaar van het feest − leeftijd), bv. 2026 − 11 = 2015
+function minJ(){return Number(String(CFG.datum).slice(0,4))-Number(CFG.leeftijd)}
+function teOud(g){return /^\d{4}-/.test(g||"")&&Number(g.slice(0,4))<minJ()}
+function ageTxt(g){const a=lft(g);if(a==null)return "";if(a<0)return "Deze datum ligt na het feest.";return teOud(g)?"Geboren in "+g.slice(0,4)+": enkel kinderen geboren in "+minJ()+" of later kunnen ingeschreven worden.":""}
 function read(){KIDS=$$("#kids .kid").map(el=>{const t=el.querySelector(".kg").value;return{naam:el.querySelector(".kn").value,geb:VB.iso(t),raw:t}})}
 function draw(focus){$("#kids").innerHTML=KIDS.map((k,i)=>`<div class="kid"><div class="kid-k"><b>Kind ${i+1}</b>${KIDS.length>1?`<button type="button" class="kdel" data-del="${i}" aria-label="Kind ${i+1} verwijderen">${VB.icon("vuilbak")}Verwijderen</button>`:""}</div>
   <div><label for="kn${i}">Naam</label><input type="text" class="kn" id="kn${i}" value="${esc(k.naam)}" autocomplete="off" maxlength="80"></div>
-  <div><label for="kg${i}">Geboortedatum</label><input type="text" class="kg" id="kg${i}" value="${esc(k.raw!=null?k.raw:VB.dmy(k.geb))}"></div><div class="age${(lft(k.geb)??-1)>CFG.leeftijd?" te":""}" id="ka${i}" aria-live="polite">${esc(ageTxt(k.geb))}</div></div>`).join("");
+  <div><label for="kg${i}">Geboortedatum</label><input type="text" class="kg" id="kg${i}" value="${esc(k.raw!=null?k.raw:VB.dmy(k.geb))}"></div><div class="age${teOud(k.geb)?" te":""}" id="ka${i}" aria-live="polite">${esc(ageTxt(k.geb))}</div></div>`).join("");
   $$("#kids .kg").forEach(VB.datumVeld);selectie();
   $("#add").hidden=KIDS.length>=CFG.max;if(focus){const n=$$("#kids .kn");n[n.length-1].focus()}}
 $("#add").addEventListener("click",()=>{read();KIDS.push({naam:"",geb:""});draw(true)});
 $("#kids").addEventListener("click",e=>{const b=e.target.closest("[data-del]");if(!b)return;read();KIDS.splice(+b.dataset.del,1);draw()});
-$("#kids").addEventListener("input",e=>{if(e.target.classList.contains("kg")){const g=VB.iso(e.target.value),el=$("#ka"+e.target.id.slice(2)),a=lft(g);el.textContent=ageTxt(g);el.classList.toggle("te",a!=null&&a>CFG.leeftijd)}if(e.target.classList.contains("kn"))selectie()});
+$("#kids").addEventListener("input",e=>{if(e.target.classList.contains("kg")){const g=VB.iso(e.target.value),el=$("#ka"+e.target.id.slice(2)),a=lft(g);el.textContent=ageTxt(g);el.classList.toggle("te",a!=null&&teOud(g))}if(e.target.classList.contains("kn"))selectie()});
 /* korte samenvatting onderaan */
 function selectie(){const n=$$("#kids .kid").filter(el=>el.querySelector(".kn").value.trim()).length||KIDS.filter(k=>(k.naam||"").trim()).length,p=$("#pay");if(!p)return;
   p.hidden=!n;p.innerHTML=`<p class="vb-sum-t">Jouw selectie</p><div class="vb-sel"><small>${n} ${n===1?"kind":"kinderen"} · Gratis</small></div>`}
@@ -229,7 +232,7 @@ $("#f").addEventListener("submit",async e=>{e.preventDefault();VB.wisFouten($("#
   KIDS=KIDS.filter((k,i)=>i===0||k.naam.trim()||k.geb);draw();
   for(let i=0;i<KIDS.length;i++){const k=KIDS[i];if(!k.naam.trim()){VB.veldFout($("#kn"+i),"Vul de naam van kind "+(i+1)+" in.");return}
     const a=lft(k.geb);if(a==null||a<0){VB.veldFout($("#kg"+i),"Vul een geldige geboortedatum in voor "+k.naam.trim()+".");return}
-    if(a>CFG.leeftijd){VB.veldFout($("#kg"+i),k.naam.trim()+" is op de dag van het feest al "+a+" jaar en kan niet meer ingeschreven worden. Verwijder dit kind om verder te gaan.");return}}
+    if(teOud(k.geb)){VB.veldFout($("#kg"+i),k.naam.trim()+" is geboren in "+k.geb.slice(0,4)+". Enkel kinderen geboren in "+minJ()+" of later kunnen ingeschreven worden. Verwijder dit kind om verder te gaan.");return}}
   const b=$("#go");b.disabled=true;b.classList.add("is-busy");b.textContent="Inschrijving verwerken…";
   try{const r=await fetch("/api/kinderfeest",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({lid,lidId,lidMail:true,kinderen:KIDS.map(k=>({naam:k.naam,geb:k.geb})),website:$("#website").value,duur:Date.now()-t0})});
     const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Inschrijven lukte niet.");
