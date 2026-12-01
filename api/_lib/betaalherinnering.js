@@ -2,6 +2,7 @@ import { admin, requireUser, httpErr } from "./sb.js";
 import { smtpConfigured } from "./smtp.js";
 import { algemeen, configDoc, norm, DEF_IBAN, lidgeldBoekingen } from "./publiek.js";
 import { teken, tekenVul } from "./lidlink.js";
+const banketLinkVoor = x => `${site()}/banketbetaling?bk=${encodeURIComponent(x.id)}&j=${x.jaar}&b=${Number(x.bedrag)}&t=${encodeURIComponent(tekenVul("bb", x.id, `${x.jaar}-${Number(x.bedrag)}`))}`;
 import { registreer, sysMail } from "./sjabloon.js";
 import { huisstijl, kaderBlok, knop, tabel, rij, p, esc, eur, lang, plusDagen, site } from "./bevestiging.js";
 import { meldPush } from "./push.js";
@@ -75,8 +76,8 @@ async function banketLijst(sb, cfg, nu) {
     let al = 0, betaald = false;
     if (d.betaald === "OK") betaald = true;
     else if (d.betaald !== "NOK") {
-      const online = d.betaling && d.betaling.status === "SUCCEEDED" ? (Number(d.betaling.bedrag) > 0 ? Number(d.betaling.bedrag) : due) : 0;
-      const t = toks(d.naam), sinds = online ? String(d.betaling.betaaldOp || "").slice(0, 10) : "";
+      const geslaagd = [...(Array.isArray(d.betalingen) ? d.betalingen : []), d.betaling].filter(y => y && y.status === "SUCCEEDED"), online = geslaagd.reduce((t, y) => t + (Number(y.bedrag) > 0 ? Number(y.bedrag) : due), 0), laatste = geslaagd.length ? geslaagd[geslaagd.length - 1] : null;
+      const t = toks(d.naam), sinds = laatste ? String(laatste.betaaldOp || "").slice(0, 10) : "";
       const over = t.length ? BK.filter(b => (b._c === "Banket" || b._m.includes("banket")) && t.every(x => (b._m + " " + b._p).includes(x)) && !(online && (b.bulkVan || b.bulk || String(b.datum || "") < sinds))).reduce((a, b) => a + Number(b.bedrag || 0), 0) : 0;
       al = r2(online + over); betaald = al > 0 && al >= due - 0.01;
     }
@@ -95,26 +96,26 @@ const KLEIN = t => p(t, "margin:0 0 15px;font-size:13.5px;color:#666666");
 registreer({ key: "herinnering-banket", naam: "Herinnering betaling banket", wanneer: "Volgens de instellingen bij Financiën › Betaalherinneringen, aan wie ingeschreven is voor het banket maar nog niet betaalde.",
   onderwerp: "Herinnering betaling banket {jaar}",
   body: p("Dag {voornaam}!") + p("Bedankt voor je inschrijving voor ons banket van {datum}. Volgens onze gegevens hebben we je betaling nog niet ontvangen.")
-    + p("Pas wanneer je betaling binnen is, is je inschrijving definitief. Mogen we je vragen het bedrag zo snel mogelijk over te schrijven?")
-    + kaderBlok("Nog te betalen", "{overschrijving}", "#b30000", "#fdf2f2")
+    + p("Pas wanneer je betaling binnen is, is je inschrijving definitief. Betaal eenvoudig online met Bancontact via de knop hieronder, of schrijf het bedrag zelf over.")
+    + "<p>{knop_betalen}</p>" + kaderBlok("Liever zelf overschrijven?", "{overschrijving}")
     + KLEIN("Heb je intussen al betaald? Dan kruisten onze berichten elkaar en mag je deze herinnering als niet verzonden beschouwen. Kan je toch niet komen? Laat het ons dan weten door op deze mail te antwoorden."),
-  velden: [["voornaam", "Voornaam"], ["naam", "Naam"], ["jaar", "Jaar"], ["datum", "Datum banket"], ["bedrag", "Bedrag"], ["mededeling", "Mededeling"], ["overschrijving", "Tabel overschrijving"]],
-  voorbeeld: { voornaam: "Jan", naam: "Peeters Jan", jaar: "2026", datum: "zaterdag 12 december 2026", bedrag: "€65,00", mededeling: "Peeters Jan Banket 2026" } });
+  velden: [["voornaam", "Voornaam"], ["naam", "Naam"], ["jaar", "Jaar"], ["datum", "Datum banket"], ["bedrag", "Bedrag"], ["mededeling", "Mededeling"], ["link_betalen", "Link online betalen"], ["knop_betalen", "Knop online betalen"], ["overschrijving", "Tabel overschrijving"]],
+  voorbeeld: { voornaam: "Jan", naam: "Peeters Jan", jaar: "2026", datum: "zaterdag 12 december 2026", bedrag: "€65,00", link_betalen: "https://vbha.be/banketbetaling", mededeling: "Peeters Jan Banket 2026" } });
 registreer({ key: "banket-bijbetaling", naam: "Banket: bijkomende betaling", wanneer: "Als er na de betaling iemand bij een inschrijving voor het banket komt (bv. een partner): via de knop in de inschrijving, en als betalingsherinnering zolang het verschil open staat.",
   onderwerp: "Banket {jaar}: nog te betalen voor je inschrijving",
   body: p("Dag {voornaam}!") + p("Je inschrijving voor ons banket van {datum} werd aangepast: je komt nu met <b>{personen}</b>, samen {totaal}. Je betaalde al {betaald}.")
-    + p("Mogen we je vragen het verschil nog over te schrijven? Dan is alles in orde.")
-    + kaderBlok("Nog te betalen", "{overschrijving}", "#b30000", "#fdf2f2")
+    + p("Mogen we je vragen het verschil nog te betalen? Dat kan eenvoudig online met Bancontact via de knop hieronder, of met een overschrijving.")
+    + "<p>{knop_betalen}</p>" + kaderBlok("Liever zelf overschrijven?", "{overschrijving}")
     + KLEIN("Heb je het verschil intussen al betaald? Dan kruisten onze berichten elkaar en mag je deze mail als niet verzonden beschouwen."),
-  velden: [["voornaam", "Voornaam"], ["naam", "Naam"], ["jaar", "Jaar"], ["datum", "Datum banket"], ["personen", "Aantal personen"], ["totaal", "Totaal"], ["betaald", "Al betaald"], ["bedrag", "Nog te betalen"], ["mededeling", "Mededeling"], ["overschrijving", "Tabel overschrijving"]],
-  voorbeeld: { voornaam: "Jan", naam: "Peeters Jan", jaar: "2026", datum: "zaterdag 12 december 2026", personen: "2 personen", totaal: "€130,00", betaald: "€65,00", bedrag: "€65,00", mededeling: "Peeters Jan Banket 2026" } });
+  velden: [["voornaam", "Voornaam"], ["naam", "Naam"], ["jaar", "Jaar"], ["datum", "Datum banket"], ["personen", "Aantal personen"], ["totaal", "Totaal"], ["betaald", "Al betaald"], ["bedrag", "Nog te betalen"], ["mededeling", "Mededeling"], ["link_betalen", "Link online betalen"], ["knop_betalen", "Knop online betalen"], ["overschrijving", "Tabel overschrijving"]],
+  voorbeeld: { voornaam: "Jan", naam: "Peeters Jan", jaar: "2026", datum: "zaterdag 12 december 2026", personen: "2 personen", totaal: "€130,00", betaald: "€65,00", bedrag: "€65,00", mededeling: "Peeters Jan Banket 2026", link_betalen: "https://vbha.be/banketbetaling" } });
 export async function banketMail(sb, x, A) {
   const meded = `${x.naam} Banket ${x.jaar}`;
   if (x.al > 0) { // deels betaald (bv. iemand bijgekomen): de mail over het verschil
-    const m = await sysMail(sb, "banket-bijbetaling", { voornaam: esc(x.voornaam || x.naam), naam: esc(x.naam), jaar: x.jaar, datum: esc(lang(x.feest)), personen: x.personen === 2 ? "2 personen" : "1 persoon", totaal: eur(x.totaal), betaald: eur(x.al), bedrag: eur(x.bedrag), mededeling: esc(meded), overschrijving: BH_KADER(meded, A, x) });
+    const m = await sysMail(sb, "banket-bijbetaling", { voornaam: esc(x.voornaam || x.naam), naam: esc(x.naam), jaar: x.jaar, datum: esc(lang(x.feest)), personen: x.personen === 2 ? "2 personen" : "1 persoon", totaal: eur(x.totaal), betaald: eur(x.al), bedrag: eur(x.bedrag), mededeling: esc(meded), link_betalen: esc(banketLinkVoor(x)), knop_betalen: knop("Betaal " + eur(x.bedrag) + " met Bancontact", banketLinkVoor(x)), overschrijving: BH_KADER(meded, A, x) });
     return { onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging) };
   }
-  const m = await sysMail(sb, "herinnering-banket", { voornaam: esc(x.voornaam || x.naam), naam: esc(x.naam), jaar: x.jaar, datum: esc(lang(x.feest)), bedrag: eur(x.bedrag), mededeling: esc(meded), overschrijving: BH_KADER(meded, A, x) });
+  const m = await sysMail(sb, "herinnering-banket", { voornaam: esc(x.voornaam || x.naam), naam: esc(x.naam), jaar: x.jaar, datum: esc(lang(x.feest)), bedrag: eur(x.bedrag), mededeling: esc(meded), link_betalen: esc(banketLinkVoor(x)), knop_betalen: knop("Betaal met Bancontact", banketLinkVoor(x)), overschrijving: BH_KADER(meded, A, x) });
   return { onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging) };
 }
 
