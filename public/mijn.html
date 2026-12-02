@@ -192,10 +192,10 @@ function tekenW(){const d=D;let h="";
     <div class="mi-acts"><button type="button" class="btn" id="miBewaar">Bewaren</button><button type="button" class="btn sec" id="miStop">Annuleren</button></div></div>`;
   ibanVeld(d.al>0&&nt<d.al-0.004)}
 let IBAN_GEKEND=null;
-async function ibanVeld(nodig){const w=$("#ibanW");if(!w)return;if(!nodig){w.innerHTML="";return}
+async function ibanVeld(nodig,annul){const w=$("#ibanW");if(!w)return;if(!nodig){w.innerHTML="";return}
   if(IBAN_GEKEND===null){try{IBAN_GEKEND=(await api({actie:"iban"})).iban||""}catch(e){IBAN_GEKEND=""}}
-  w.innerHTML=`<div class="mi-warn">Je betaalde meer dan het nieuwe bedrag. ${IBAN_GEKEND?`We storten het verschil terug op je gekende rekening <b>${esc(IBAN_GEKEND)}</b>, of vul hieronder een ander rekeningnummer in.`:"Vul je rekeningnummer in, dan storten we het verschil terug."}</div>
-    <label for="iban">Rekeningnummer (IBAN)${IBAN_GEKEND?" (optioneel)":""}</label><input id="iban" inputmode="text" autocomplete="off" placeholder="BE00 0000 0000 0000">`}
+  w.innerHTML=`<div class="mi-warn">${annul?"":"Je betaalde meer dan het nieuwe bedrag. "}${IBAN_GEKEND?`We storten ${annul?"het bedrag":"het verschil"} terug op je gekende rekening <b>${esc(IBAN_GEKEND)}</b>, of vul hieronder een ander rekeningnummer in.`:`Vul je rekeningnummer in, dan storten we ${annul?"het bedrag":"het verschil"} terug.`}</div>
+    <label for="iban">Rekeningnummer (IBAN)${IBAN_GEKEND?" (optioneel)":""}</label><input type="text" id="iban" autocomplete="off" placeholder="BE00 0000 0000 0000" style="width:100%">`}
 document.addEventListener("change",e=>{if(MODUS!=="wijzig")return;const n=e.target.name;if(!n)return;W[n]=n==="personen"?+e.target.value:e.target.value;if(n==="personen"){bewaarTekst();tekenW()}});
 function bewaarTekst(){const a=$("#o1"),b=$("#o2");if(D.soort==="banket"){if(a)W.opmerking1=a.value;if(b)W.opmerking2=b.value}else if(a)W.opmerking=a.value}
 async function bewaar(){bewaarTekst();const e=$("#err"),bt=$("#miBewaar");e.textContent="";
@@ -210,9 +210,9 @@ async function bewaar(){bewaarTekst();const e=$("#err"),bt=$("#miBewaar");e.text
 function annuleer(){MODUS="annuleer";const d=D;
   $("#lead").innerHTML="";
   $("#box").innerHTML=`<div class="card mi-sec"><h2 class="vb-card-t">Inschrijving annuleren?</h2><p>Je inschrijving voor <b>${esc(d.titel)}</b> wordt geschrapt.${d.al>0?` Je betaalde al <b>${eur(d.al)}</b>: dat storten we terug.`:""}</p>
-    <div id="ibanW"></div><label for="rd" style="margin-top:10px">Reden (optioneel)</label><textarea id="rd" rows="2" maxlength="300" placeholder="Bv. ziek, andere afspraak…"></textarea><p class="err" id="err" role="alert"></p>
-    <div class="mi-acts"><button type="button" class="btn mi-del" id="miAok" style="background:#b30000;color:#fff">Ja, annuleren</button><button type="button" class="btn sec" id="miStop">Nee, terug</button></div></div>`;
-  ibanVeld(d.al>0)}
+    <div id="ibanW"></div><label for="rd" style="display:block;margin-top:14px">Reden (optioneel)</label><textarea id="rd" rows="2" maxlength="300" placeholder="Bv. ziek, andere afspraak…"></textarea><p class="err" id="err" role="alert"></p>
+    <div class="mi-acts"><button type="button" class="btn" id="miAok" style="background:#b30000;color:#fff">Ja, annuleren</button><button type="button" class="btn sec" id="miStop">Nee, terug</button></div></div>`;
+  ibanVeld(d.al>0,true)}
 async function annuleerOk(){const e=$("#err"),bt=$("#miAok");e.textContent="";const ib=$("#iban")?$("#iban").value.replace(/\s+/g,""):"";
   if($("#iban")&&!ib&&!IBAN_GEKEND){e.textContent="Vul je rekeningnummer in voor de terugbetaling.";return}
   bt.disabled=true;bt.textContent="Annuleren…";
