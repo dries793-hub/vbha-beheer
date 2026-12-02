@@ -141,7 +141,7 @@ const dag=iso=>{const [y,m,d]=String(iso).split("-");return d&&m&&y?d+"/"+m+"/"+
 const t=new URLSearchParams(location.search).get("t")||"";let DATA=null;
 const fout=m=>{$("#lead").textContent="";$("#box").innerHTML=`<div class="card"><p>${esc(m)}</p></div>`};
 async function laad(){try{const r=await fetch("/api/deel?t="+encodeURIComponent(t),{cache:"no-store"});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||"Deze link werkt niet.");DATA=j;toon()}catch(e){fout(e.message)}}
-function toon(){const j=DATA;$("#h1").textContent=j.map||"Gedeelde map";document.title=(j.map||"Gedeelde map")+" · VBHA";
+function toon(){const j=DATA;const fb=j.document?"Gedeeld document":"Gedeelde map";$("#h1").textContent=j.map||fb;document.title=(j.map||fb)+" · VBHA";
   $("#lead").innerHTML=`Gedeeld door de Vriendenkring Brandweer Hoofdpost Aalst${j.voor?" voor <b>"+esc(j.voor)+"</b>":""}.`;
   const B=j.bestanden||[];
   $("#box").innerHTML=`<div class="dl-bar"><span class="muted">${B.length} ${B.length===1?"bestand":"bestanden"}${j.tot?" · link geldig tot en met "+esc(dag(j.tot)):""}</span>${B.length>1?`<button class="btn dl-zip" id="zip" type="button">Alles downloaden (.zip)</button>`:""}</div>
