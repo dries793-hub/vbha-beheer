@@ -15,6 +15,14 @@ registreer({ key: "ronde-reservatie", naam: "Kalenderronde: reservatie bevestigd
   velden: [["voornaam", "Voornaam"], ["straten", "Lijst met de straten"], ["aantal_straten", "Aantal straten"], ["adressen", "Aantal adressen"], ["dozen", "Aantal dozen (bv. 3 dozen)"], ["link_kaart", "Persoonlijke link naar de kaart"], ["knop_kaart", "Knop naar de kaart"], ["kaart", "Kaartje met al je straten + totaal"], ["totaal_straten", "Totaal straten op je naam"], ["afgewerkt", "Aantal afgewerkte straten"], ["een", "Voorwaarde: één straat"]],
   voorbeeld: { voornaam: "Jan", aantal_straten: "2", adressen: "170", dozen: "2 dozen", link_kaart: "https://vbha.be/kaart", een: "" } });
 
+registreer({ key: "ronde-autoverdeling", naam: "Kalenderronde: straten automatisch verdeeld", wanneer: "Na een automatische verdeling van de straten (Kalenderronde › Automatisch verdelen, met de optie mail). Eén mail per persoon, 15 minuten na het toepassen.",
+  onderwerp: "Jouw straten voor de kalenderronde",
+  body: p("Dag {voornaam}!") + p("Om alle straten van de kalenderronde eerlijk te verdelen, kreeg iedereen die meedoet een stuk van de kaart. {als:een}Deze straat staat{/als:een}{niet:een}Deze straten staan{/niet:een} op jouw naam:")
+    + kaderBlok("Jouw straten", "{straten}") + p("Samen zijn dat <b>± {adressen} adressen</b>. Voorzie <b>{dozen}</b> kalenders; de dozen liggen voor je klaar.") + "{kaart}"
+    + p("Past een straat niet, of wil je ruilen met iemand? Laat het ons gewoon weten.") + p("Alvast bedankt om mee te helpen met de kalenderronde!") + "<p>{knop_kaart}</p>",
+  velden: [["voornaam", "Voornaam"], ["straten", "Lijst met de straten"], ["aantal_straten", "Aantal straten"], ["adressen", "Aantal adressen"], ["dozen", "Aantal dozen (bv. 3 dozen)"], ["link_kaart", "Persoonlijke link naar de kaart"], ["knop_kaart", "Knop naar de kaart"], ["kaart", "Kaartje met al je straten + totaal"], ["totaal_straten", "Totaal straten op je naam"], ["afgewerkt", "Aantal afgewerkte straten"], ["een", "Voorwaarde: één straat"]],
+  voorbeeld: { voornaam: "Jan", aantal_straten: "6", adressen: "240", dozen: "3 dozen", link_kaart: "https://vbha.be/kaart", een: "" } });
+
 /* Reservaties via de openbare kaart (ronde-rijen met "bron", nog zonder "mailOp"): één mail per lid met alle straten,
    pas 15 minuten na zijn laatste reservatie (wie straat per straat reserveert, krijgt dus maar één mail).
    Wordt elke minuut aangeroepen door de geplande taak van de mailwachtrij. */
@@ -40,7 +48,7 @@ export async function reservatieMails(sb) {
     const tot = S.reduce((t, x) => t + x.a, 0), doz = Math.max(1, Math.ceil(tot / per));
     const kaartLink = site() + `/kaart?k=${encodeURIComponent(lidId)}&j=${A.jaar}&t=${tekenRonde(lidId, A.jaar)}`;
     const ST = await rondeStandLid(sb, A.jaar, lidId).catch(() => null);
-    const m = await sysMail(sb, "ronde-reservatie", { voornaam: esc(lid.voornaam || "lid"), een: S.length === 1, aantal_straten: S.length, kaart: kaartBlok(ST), totaal_straten: ST ? ST.totaal : S.length, afgewerkt: ST ? ST.afgewerkt : 0,
+    const m = await sysMail(sb, rs.every(r => r.data.auto) ? "ronde-autoverdeling" : "ronde-reservatie", { voornaam: esc(lid.voornaam || "lid"), een: S.length === 1, aantal_straten: S.length, kaart: kaartBlok(ST), totaal_straten: ST ? ST.totaal : S.length, afgewerkt: ST ? ST.afgewerkt : 0,
       straten: S.map(x => p(`<b>${esc(x.naam)}</b> · ${x.a} ${x.a === 1 ? "adres" : "adressen"}`, "margin:0 0 6px")).join(""), adressen: tot, dozen: `${doz} ${doz === 1 ? "doos" : "dozen"}`,
       link_kaart: esc(kaartLink), knop_kaart: knop("Bekijk de kaart", kaartLink) });
     const html = huisstijl(m.html, A.vereniging || "Vriendenkring Brandweer Hoofdpost Aalst");
