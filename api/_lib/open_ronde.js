@@ -449,7 +449,7 @@ export function kaartBlok(S) {
   return `<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin:18px 0 18px;border-collapse:separate"><tr><td style="padding:0">`
     + `<a href="${S.link}" style="display:block;text-decoration:none"><img src="${S.url}" width="560" alt="Kaart met jouw straten voor de kalenderronde" style="display:block;width:100%;max-width:560px;height:auto;border:1px solid #E4E1DA;border-radius:10px"></a>`
     + `<p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#18191C">${zin}</p>`
-    + `<p style="margin:4px 0 0;font-size:12px;color:#8A8C91">Klik op de kaart om ze in te zoomen. Kaartgegevens © OpenStreetMap-bijdragers.</p></td></tr></table>`;
+    + `<p style="margin:4px 0 0;font-size:12px;color:#8A8C91">Klik op de kaart om in te zoomen.</p></td></tr></table>`;
 }
 const BEELD = new Map();
 async function kaartBeeld(req, res) {

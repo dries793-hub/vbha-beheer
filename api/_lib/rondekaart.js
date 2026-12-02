@@ -37,7 +37,7 @@ export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
   }
   const zichtbaar = pts => pts.some(([x, y]) => x > -50 && x < W + 50 && y > -50 && y < H + 50);
   const ondergrond = laag();
-  for (const l of bg || []) { const q = l.map(P); if (zichtbaar(q)) lijn(ondergrond, q, 3); }
+  for (const l of bg || []) { const q = l.map(P); if (zichtbaar(q)) lijn(ondergrond, q, 2.2); }
   // grens van de verdeelregio: dunne streepjeslijn
   const gr = laag(), streep = (q, aan = 14, uit = 9) => { let st = [q[0]], rest = aan, on = true; const out = [];
     for (let i = 1; i < q.length; i++) { let [ax, ay] = q[i - 1]; const [bx, by] = q[i]; let l = Math.hypot(bx - ax, by - ay);
@@ -46,7 +46,7 @@ export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
     if (on && st.length > 1) out.push(st); return out; };
   for (const l of grens || []) { const q = l.map(P); if (zichtbaar(q)) for (const s of streep(q)) lijn(gr, s, 2.5); }
   const rand = laag(), kleur = lagen.map(() => laag());
-  lagen.forEach((L, i) => { for (const l of L.lijnen) { const q = l.map(P); lijn(rand, q, 17); lijn(kleur[i], q, 10); } });
+  lagen.forEach((L, i) => { for (const l of L.lijnen) { const q = l.map(P); lijn(rand, q, 9); lijn(kleur[i], q, 5); } });
   // samenstellen
   const BG = hex("#F3F1EC"), GR = hex("#CFCAC1"), GZ = hex("#9C958A"), WI = [255, 255, 255], K = lagen.map(l => hex(l.kleur));
   const raw = Buffer.alloc((W * 3 + 1) * H);
@@ -59,6 +59,7 @@ export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
       const o = y * (W * 3 + 1) + 1 + x * 3; raw[o] = c[0] + 0.5; raw[o + 1] = c[1] + 0.5; raw[o + 2] = c[2] + 0.5;
     }
   }
+  tekst(raw, W, H, "© OpenStreetMap");
   return png(W, H, raw);
 }
 
@@ -68,4 +69,22 @@ function blok(type, data) { const l = Buffer.alloc(4); l.writeUInt32BE(data.leng
 function png(W, H, raw) {
   const ih = Buffer.alloc(13); ih.writeUInt32BE(W, 0); ih.writeUInt32BE(H, 4); ih[8] = 8; ih[9] = 2; ih[10] = 0; ih[11] = 0; ih[12] = 0;
   return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), blok("IHDR", ih), blok("IDAT", zlib.deflateSync(raw, { level: 9 })), blok("IEND", Buffer.alloc(0))]);
+}
+
+/* klein bronvermelding rechtsonder (eigen pixellettertype, geen lettertypebestanden nodig) */
+const FONT = {
+  "©": ["  ###  ", " #   # ", "# ### #", "# #   #", "# ### #", " #   # ", "  ###  "],
+  " ": ["  ", "  ", "  ", "  ", "  ", "  ", "  "],
+  O: [" ### ", "#   #", "#   #", "#   #", "#   #", "#   #", " ### "], S: [" ####", "#    ", "#    ", " ### ", "    #", "    #", "#### "],
+  M: ["#   #", "## ##", "# # #", "# # #", "#   #", "#   #", "#   #"], p: ["    ", "    ", "### ", "#  #", "### ", "#   ", "#   "],
+  e: ["    ", "    ", " ## ", "#  #", "####", "#   ", " ###"], n: ["    ", "    ", "### ", "#  #", "#  #", "#  #", "#  #"],
+  t: [" #  ", " #  ", "### ", " #  ", " #  ", " #  ", "  ##"], r: ["   ", "   ", "# #", "## ", "#  ", "#  ", "#  "],
+  a: ["    ", "    ", " ## ", "   #", " ###", "#  #", " ###"] };
+function tekst(raw, W, H, t, sc = 2) {
+  const G = [...t].map(c => FONT[c] || FONT[" "]), bw = G.reduce((s, g) => s + g[0].length + 1, -1) * sc, bh = 7 * sc, pad = 6;
+  const x0 = W - bw - pad * 2 - 6, y0 = H - bh - pad * 2 - 6, stride = W * 3 + 1;
+  const zet = (x, y, c, a) => { if (x < 0 || y < 0 || x >= W || y >= H) return; const o = y * stride + 1 + x * 3; for (let k = 0; k < 3; k++) raw[o + k] = raw[o + k] + (c[k] - raw[o + k]) * a; };
+  for (let y = y0; y < y0 + bh + pad * 2; y++) for (let x = x0; x < x0 + bw + pad * 2; x++) zet(x, y, [255, 255, 255], 0.82);
+  let x = x0 + pad;
+  for (const g of G) { for (let r = 0; r < 7; r++) for (let c = 0; c < g[r].length; c++) if (g[r][c] === "#") for (let a = 0; a < sc; a++) for (let b = 0; b < sc; b++) zet(x + c * sc + a, y0 + pad + r * sc + b, [96, 98, 104], 1); x += (g[0].length + 1) * sc; }
 }
