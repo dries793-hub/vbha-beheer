@@ -7,7 +7,7 @@
 import crypto from "node:crypto";
 import { admin, httpErr, sendError, requireUser } from "./sb.js";
 import { body, clean, configDoc, algemeen, rateLimit, vandaagISO } from "./publiek.js";
-import { kfMailDef, kfGroepen } from "./bevestiging.js";
+import { kfMailDef, kfKeuzeTot, kfGroepen } from "./bevestiging.js";
 import { registreer, sysMail } from "./sjabloon.js";
 const KP = (t, st = "margin:0 0 16px") => `<p style="${st}">${t}</p>`;
 registreer({ key: "kinderfeest-cadeaukeuze", naam: "Kinderfeest: cadeaukeuze ontvangen", wanneer: "Als een ouder het cadeau online kiest (of de bijbetaling doet).",
@@ -212,7 +212,7 @@ export async function productInfo(url) {
 }
 
 /* ---------- budget per kind ---------- */
-export function kfcInstellingen(c, jaar) { const datum = c.datum || jaar + "-12-19"; return { ...kfMailDef(jaar, datum), ...(c.mail || {}), tot: kfMailDef(jaar, datum).tot, datum }; } // kiezen kan altijd tot 10 dagen voor het feest
+export function kfcInstellingen(c, jaar) { const datum = c.datum || jaar + "-12-19"; return { ...kfMailDef(jaar, datum), ...(c.mail || {}), tot: kfKeuzeTot(c.mail, jaar, datum), datum }; } // kiezen kan tot de ingestelde datum (standaard 10 dagen voor het feest)
 export function budgetVan(geb, M, kind) {
   const y = Number(String(geb || "").slice(0, 4)), g = kfGroepen(M.groepen).find(x => y >= x.van && y <= x.tot);
   if (!g) return { budget: null, tekst: "" };

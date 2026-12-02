@@ -170,6 +170,8 @@ export async function mailNieuwLid(sb, row) {
   return { aan, aanNaam: d.voornaam + " " + d.naam, onderwerp: m.onderwerp, html: huisstijl(html, A.vereniging, { bovenschrift: "Welkom", titel: "Lid " + esc(jaar) }), betaald };
 }
 /* kinderfeest: cadeau-info in de bevestiging (instelbaar in Kinderfeest › tandwiel; config kf_<jaar>.mail) */
+/* einddatum van de cadeaukiezer: zelf in te stellen (mail.keuzeTot, vóór het feest), anders 10 dagen voor het feest */
+export function kfKeuzeTot(mail, jaar, datum) { const t = String((mail || {}).keuzeTot || ""), d = datum || jaar + "-12-19"; return /^\d{4}-\d{2}-\d{2}$/.test(t) && t < d ? t : kfMailDef(jaar, d).tot; }
 export function kfMailDef(jaar, datum) {
   const Y = Number(String(datum || "").slice(0, 4)) || Number(jaar), d = new Date((datum || Y + "-12-19") + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() - 10);
   return { cadeau: true, sites: "www.dreamland.be, www.bol.com", tot: d.toISOString().slice(0, 10), contact: "info@vbha.be", kopie: "",
@@ -183,7 +185,7 @@ const jarenTekst = (a, b) => { const L = []; for (let y = a; y <= b; y++) L.push
 const linkSite = s => { const u = String(s).trim(); if (!u) return ""; const h = /^https?:\/\//i.test(u) ? u : "https://" + u; return `<a href="${esc(h)}" style="color:#a3211a">${esc(u.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, ""))}</a>`; };
 export async function kfMailHtml(sb, d, { A, c, jaar, link }) {
   const datum = c.datum || jaar + "-12-19", tijd = c.tijd || "14u30", locatie = c.locatie || "VTI - Sinte Annalaan 99b, Aalst";
-  const M = { ...kfMailDef(jaar, datum), ...(c.mail || {}), tot: kfMailDef(jaar, datum).tot }, G = kfGroepen(M.groepen);
+  const M = { ...kfMailDef(jaar, datum), ...(c.mail || {}), tot: kfKeuzeTot(c.mail, jaar, datum) }, G = kfGroepen(M.groepen);
   const lft = geb => { if (!geb) return ""; const [y, m, dd] = geb.split("-").map(Number), [Y, Mo, D] = datum.split("-").map(Number); let a = Y - y; if (Mo < m || (Mo === m && D < dd)) a--; return a < 1 ? "< 1 jaar" : a + " jaar"; };
   const groep = geb => { const y = Number(String(geb || "").slice(0, 4)); return G.find(g => y >= g.van && y <= g.tot); };
   // bedrag kort: "50,00 EUR per kind" -> "€ 50"; andere tekst (bv. "cadeau voorzien door VBHA") blijft zoals hij is
@@ -212,7 +214,7 @@ export async function mailKinderfeest(sb, row) {
   if (!aan) return null;
   const { kfcLink } = await import("./kfcadeau.js");
   const html = await kfMailHtml(sb, d, { A, c, jaar, link: kfcLink(row.id) });
-  const M = { ...kfMailDef(jaar, c.datum || jaar + "-12-19"), ...(c.mail || {}), tot: kfMailDef(jaar, c.datum || jaar + "-12-19").tot }, cc = String(M.kopie || "").split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(x => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(x)).slice(0, 5);
+  const M = { ...kfMailDef(jaar, c.datum || jaar + "-12-19"), ...(c.mail || {}), tot: kfKeuzeTot(c.mail, jaar, c.datum) }, cc = String(M.kopie || "").split(/[,;\s]+/).map(x => x.trim().toLowerCase()).filter(x => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(x)).slice(0, 5);
   return { aan, aanNaam: d.lid || "", cc, onderwerp: html.onderwerp || `Bevestiging inschrijving kinderfeest ${jaar}`, html: huisstijl(String(html), A.vereniging, { bovenschrift: "Bevestiging", titel: "Kinderfeest " + esc(jaar) }), betaald: true };
 }
 export async function mailFamiliedag(sb, row) {
