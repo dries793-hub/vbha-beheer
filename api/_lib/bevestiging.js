@@ -102,6 +102,7 @@ const BETAALD = (d, bedrag) => d.betaling && d.betaling.status === "SUCCEEDED" &
 /* persoonlijke link om een inschrijving te bekijken, aan te passen, (bij) te betalen of te annuleren (zie open_mijn.js) */
 export const mijnLink = (soort, id) => `${site()}/mijn?s=${soort}&i=${encodeURIComponent(id)}&t=${tekenVul("mi", id, soort)}`;
 export const BEHEER_BLOK = "{als:knop_beheer}" + kaderBlok("Iets wijzigen?", p("Tot en met <b>{deadline}</b> kan je je inschrijving zelf aanpassen, het openstaande bedrag betalen of annuleren via je persoonlijke link.", "margin:0 0 14px") + "{knop_beheer}") + "{/als:knop_beheer}";
+export const BEHEER_KF = "{als:knop_beheer}" + kaderBlok("Iets wijzigen?", p("Tot en met <b>{deadline}</b> kan je via je persoonlijke pagina de kinderen aanpassen of je inschrijving annuleren.", "margin:0 0 14px") + "{knop_beheer}") + "{/als:knop_beheer}";
 const BEHEER_VELDEN = [["deadline", "Inschrijven kan tot"], ["link_beheer", "Persoonlijke link (inschrijving beheren)"], ["knop_beheer", "Knop inschrijving beheren"]];
 function beheerVars(soort, id, ins) { if (!ins || !ins.open) return { deadline: "", link_beheer: "", knop_beheer: "" }; const l = mijnLink(soort, id); return { deadline: esc(ins.totTekst || ""), link_beheer: esc(l), knop_beheer: knop("Mijn inschrijving bekijken of aanpassen", l) }; }
 /* ---------- standaardsjablonen (aanpasbaar in Mail/Sms › Automatische mails) ---------- */
@@ -122,8 +123,8 @@ registreer({ key: "lid-bevestiging", naam: "Nieuw lid: bevestiging inschrijving"
   voorbeeld: { voornaam: "Jan", naam: "Peeters Jan", vereniging: "Vriendenkring Brandweer Hoofdpost Aalst", jaar: "2026", lidgeld: "€30,00", betaald: "" } });
 registreer({ key: "kinderfeest-bevestiging", naam: "Kinderfeest: bevestiging inschrijving", wanneer: "Meteen na een inschrijving voor het kinderfeest. Het stuk over de cadeaus stel je in bij Kinderfeest › tandwiel.",
   onderwerp: "Bevestiging inschrijving kinderfeest {jaar}",
-  body: AFS("Dag {voornaam}!") + AFS("Je bent ingeschreven voor het kinderfeest. Super!") + kaderBlok("Je inschrijving", "{gegevens}") + "{cadeau_uitleg}" + AFS("Tot dan!"),
-  velden: [["voornaam", "Voornaam"], ["jaar", "Jaar"], ["datum", "Datum kinderfeest"], ["uur", "Uur"], ["locatie", "Locatie"], ["cadeau_uitleg", "Uitleg over de cadeaus"], ["gegevens", "Tabel met de inschrijving"]],
+  body: AFS("Dag {voornaam}!") + AFS("Je bent ingeschreven voor het kinderfeest. Super!") + kaderBlok("Je inschrijving", "{gegevens}") + "{cadeau_uitleg}" + AFS("Tot dan!") + BEHEER_KF,
+  velden: [["voornaam", "Voornaam"], ["jaar", "Jaar"], ["datum", "Datum kinderfeest"], ["uur", "Uur"], ["locatie", "Locatie"], ["cadeau_uitleg", "Uitleg over de cadeaus"], ["gegevens", "Tabel met de inschrijving"], ...BEHEER_VELDEN],
   voorbeeld: { voornaam: "Jan", jaar: "2026", datum: "19 december 2026", uur: "14u30", locatie: "VTI - Sinte Annalaan 99b, Aalst" } });
 registreer({ key: "familiedag-bevestiging", naam: "Familiedag: bevestiging inschrijving", wanneer: "Na een inschrijving voor de familiedag.",
   onderwerp: "Bevestiging inschrijving {titel}",
@@ -201,7 +202,8 @@ export async function kfMailHtml(sb, d, { A, c, jaar, link }) {
     if (M.keuze) { if (perKind.some(x => x.g && /\d/.test(x.g.tekst))) html += p(`Kies het cadeau${totK ? ` <b>tegen ${esc(totK)}</b>` : ""}${sitesT ? ` op ${sitesT}` : ""} en plak de link via de knop.`) + knop("Cadeau kiezen", link || (site() + "/cadeau")) + klein("Geen keuze doorgegeven? Dan krijg je een waardebon van bol.com."); }
     else html += p(`Kies het cadeau${sitesT ? ` op ${sitesT}` : ""} en stuur ons${totK ? ` <b>tegen ${esc(totK)}</b>` : ""} per kind de omschrijving en het artikelnummer${M.contact ? ` via <a href="mailto:${esc(M.contact)}" style="color:#a3211a">${esc(M.contact)}</a>` : ""}.`) + klein("Geen keuze doorgegeven? Dan krijg je een waardebon van bol.com.");
   }
-  const m = await sysMail(sb, "kinderfeest-bevestiging", { voornaam: esc(vn), jaar, datum: esc(lang(datum).replace(/^\S+\s/, "")), uur: esc(tijd), locatie: esc(locatie), cadeau_uitleg: html,
+  const insK = inschrijving(c, jaar + "-12-07"), beh = link && insK.open ? { deadline: esc(insK.totTekst), link_beheer: esc(link), knop_beheer: knop(M.cadeau ? "Mijn inschrijving en cadeaus" : "Mijn inschrijving bekijken of aanpassen", link) } : { deadline: "", link_beheer: "", knop_beheer: "" };
+  const m = await sysMail(sb, "kinderfeest-bevestiging", { voornaam: esc(vn), jaar, datum: esc(lang(datum).replace(/^\S+\s/, "")), uur: esc(tijd), locatie: esc(locatie), cadeau_uitleg: html, ...beh,
     gegevens: tabel([rij("Wanneer", esc(lang(datum)) + (tijd ? " om " + esc(tijd) : "")), rij("Waar", esc(locatie)), rij(M.cadeau ? "Cadeau" : (perKind.length > 1 ? "Kinderen" : "Kind"), perKind.map(kindTxt).join("<br>") || "–"), d.opmerking ? rij("Opmerking", esc(d.opmerking)) : ""]) });
   return Object.assign(new String(m.html.replace(/Dag\s+!/g, "Hallo!")), { onderwerp: m.onderwerp });
 }

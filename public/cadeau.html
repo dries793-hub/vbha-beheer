@@ -21,6 +21,7 @@
 .hu .sl{margin-top:14px;width:100%;padding:12px;border:0;border-radius:8px;background:var(--accent);color:#fff;font:600 15px inherit;cursor:pointer}
 
 body.vb .kc h2.vb-card-t{margin:0 0 12px!important}body.vb .mk h2.vb-card-t{margin:0!important}
+.ins-k{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end;margin-bottom:10px}.ins-l{margin:0 0 8px;padding-left:18px;line-height:1.8}@media(max-width:560px){.ins-k{grid-template-columns:1fr 1fr}.ins-k .btn{grid-column:1/-1}}
 </style><script>document.addEventListener("gesturestart",function(e){e.preventDefault()},{passive:false});document.addEventListener("touchmove",function(e){if(e.scale&&e.scale!==1&&!(e.target.closest&&e.target.closest(".leaflet-container")))e.preventDefault()},{passive:false})</script>
 <title>Cadeau kiezen · Kinderfeest VBHA</title><meta name="robots" content="noindex">
 <link rel="icon" href="/favicon.png">
@@ -326,8 +327,35 @@ function toon(){if(!V)return;
   {const g=$("#dag");if(g&&V.voornaam){g.textContent="Dag "+V.voornaam+"!";g.hidden=false}}
   $("#lead").innerHTML=V.open?`Kies per kind een of meer cadeaus op <a href="https://www.bol.com" target="_blank" rel="noopener">bol.com</a> of <a href="https://www.dreamland.be" target="_blank" rel="noopener">dreamland.be</a>, binnen het budget${V.bijbetalen?" (of betaal het verschil zelf bij)":""}. Houd rekening met de levertijd.`:`De termijn om te kiezen is voorbij. Wie niets koos, krijgt een bon van bol.com ter waarde van het budget.`;
   {const m=$("#meta"),d=V.tot?new Date(V.tot+"T12:00:00").toLocaleDateString("nl-BE",{day:"numeric",month:"long"}):"";m.innerHTML=V.open&&d?`<div class="vb-meta m-klok"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><span>Kiezen t.e.m. ${esc(d)}</span></div>`:"";m.hidden=!m.innerHTML}
-  $("#box").innerHTML=V.kinderen.map(kaart).join("")+betaalBlok()}
-function init(j){V=j;for(const k of V.kinderen){ED[k.i]={items:k.cadeau&&k.cadeau.items?k.cadeau.items.map(x=>({...x})):[],bewerk:false,man:null}}toon()}
+  $("#box").innerHTML=V.kinderen.map(kaart).join("")+betaalBlok()+insBlok()}
+/* ---------- de inschrijving zelf: kinderen aanpassen of annuleren (zolang de inschrijvingen lopen) ---------- */
+let INS=null,INSM=null,INSK=[],INS_IBAN=null;
+const gebT=g=>g?new Date(g+"T12:00:00").toLocaleDateString("nl-BE",{day:"numeric",month:"long",year:"numeric"}):"";
+function insBlok(){if(!INS)return"";const totT=INS.insTot?new Date(INS.insTot+"T12:00:00").toLocaleDateString("nl-BE",{day:"numeric",month:"long"}):"";
+  if(INSM==="kids")return `<div class="card" id="insC"><h2 class="vb-card-t">Kinderen aanpassen</h2>${INSK.map((k,i)=>`<div class="ins-k"><div><label for="kn${i}">Naam</label><input id="kn${i}" value="${esc(k.naam)}" maxlength="80"${k.vast?" readonly":""}></div><div><label for="kg${i}">Geboortedatum</label><input id="kg${i}" type="date" value="${esc(k.geb)}"${k.vast?" readonly":""}></div><button type="button" class="btn sec sm" data-ins="weg" data-i="${i}"${k.vast?' disabled title="Cadeau al betaald of besteld"':""}>Schrappen</button></div>`).join("")}
+    <button type="button" class="btn sec" data-ins="bij" style="margin-top:6px">+ Kind toevoegen</button><p class="err" id="insE" role="alert"></p>
+    <div class="acts"><button type="button" class="btn" data-ins="kok">Bewaren</button><button type="button" class="btn sec" data-ins="stop">Annuleren</button></div></div>`;
+  if(INSM==="annul")return `<div class="card" id="insC"><h2 class="vb-card-t">Inschrijving annuleren?</h2><p>De inschrijving voor het kinderfeest wordt geschrapt, ook de gekozen cadeaus.${INS.bijbetaaldTotaal>0?` Je betaalde al <b>${eur(INS.bijbetaaldTotaal)}</b> bij: dat storten we terug.`:""}</p>
+    <div id="insIban"></div><label for="insR">Reden (optioneel)</label><textarea id="insR" rows="2" maxlength="300"></textarea><p class="err" id="insE" role="alert"></p>
+    <div class="acts"><button type="button" class="btn" data-ins="aok" style="background:#b30000">Ja, annuleren</button><button type="button" class="btn sec" data-ins="stop">Nee, terug</button></div></div>`;
+  return `<div class="card" id="insC"><h2 class="vb-card-t">Je inschrijving</h2><ul class="ins-l">${(INS.kids||[]).map(k=>`<li><b>${esc(k.naam)}</b> <span class="muted">${esc(gebT(k.geb))}</span></li>`).join("")}</ul>
+    ${INS.insOpen?`<p class="hint">Tot en met <b>${esc(totT)}</b> kan je de kinderen aanpassen of je inschrijving annuleren.</p><div class="acts"><button type="button" class="btn sec" data-ins="kids">Kinderen aanpassen</button><button type="button" class="btn sec" data-ins="annul" style="color:#b30000">Inschrijving annuleren</button></div>`:`<p class="hint">De inschrijvingen zijn afgesloten. Wil je nog iets wijzigen? Neem contact op met het bestuur.</p>`}</div>`}
+function insLees(){INSK=INSK.map((k,i)=>({...k,naam:($("#kn"+i)||{}).value??k.naam,geb:($("#kg"+i)||{}).value??k.geb}))}
+async function insIbanVeld(){const w=$("#insIban");if(!w||!(INS.bijbetaaldTotaal>0))return;if(INS_IBAN===null){try{INS_IBAN=(await api({actie:"iban"})).iban||""}catch(e){INS_IBAN=""}}
+  w.innerHTML=`<p class="hint">${INS_IBAN?`We storten terug op je gekende rekening <b>${esc(INS_IBAN)}</b>, of vul een ander rekeningnummer in.`:"Vul je rekeningnummer in voor de terugbetaling."}</p><label for="insIb">Rekeningnummer (IBAN)${INS_IBAN?" (optioneel)":""}</label><input id="insIb" placeholder="BE00 0000 0000 0000">`}
+document.addEventListener("click",async e=>{const b=e.target.closest("[data-ins]");if(!b||!INS)return;const a=b.dataset.ins,err=m=>{const x=$("#insE");if(x)x.textContent=m||""};
+  if(a==="kids"){INSM="kids";INSK=(INS.kids||[]).map(k=>({...k}));toon();$("#insC").scrollIntoView({behavior:"smooth"});return}
+  if(a==="annul"){INSM="annul";toon();insIbanVeld();$("#insC").scrollIntoView({behavior:"smooth"});return}
+  if(a==="stop"){INSM=null;toon();return}
+  if(a==="bij"){insLees();INSK.push({naam:"",geb:""});toon();return}
+  if(a==="weg"){insLees();INSK.splice(+b.dataset.i,1);toon();return}
+  if(a==="kok"){insLees();const L=INSK.filter(k=>k.naam.trim());if(!L.length){err("Voeg minstens één kind toe. Komt er niemand meer? Annuleer dan de inschrijving.");return}if(L.some(k=>!k.geb)){err("Vul voor elk kind de geboortedatum in.");return}
+    b.disabled=true;b.textContent="Bewaren…";try{const j=await api({actie:"kinderen",kinderen:L});INSM=null;init(j)}catch(x){err(x.message);b.disabled=false;b.textContent="Bewaren"}return}
+  if(a==="aok"){const ib=$("#insIb")?$("#insIb").value.replace(/\s+/g,""):"";if($("#insIb")&&!ib&&!INS_IBAN){err("Vul je rekeningnummer in voor de terugbetaling.");return}
+    b.disabled=true;b.textContent="Annuleren…";try{const j=await api({actie:"annuleer",iban:ib,reden:$("#insR").value});
+      $("#lead").textContent="";$("#meta").hidden=true;$("#box").innerHTML=`<div class="card"><h2 class="vb-card-t">Je inschrijving is geannuleerd</h2><p>Jammer dat jullie er niet bij kunnen zijn.${j.terug?` We storten je <b>${eur(j.terug.bedrag)}</b> zo snel mogelijk terug${j.terug.iban?"":"; je krijgt een mail om je rekeningnummer door te geven"}.`:""}</p><p class="hint">Je krijgt nog een bevestiging per mail. Was dit een vergissing? Schrijf je dan gewoon opnieuw in.</p></div>`;INS=null}
+    catch(x){err(x.message);b.disabled=false;b.textContent="Ja, annuleren"}}});
+function init(j){if(j&&j.kids)INS={insOpen:j.insOpen,insTot:j.insTot,kids:j.kids,bijbetaaldTotaal:j.bijbetaaldTotaal};V=j;for(const k of V.kinderen){ED[k.i]={items:k.cadeau&&k.cadeau.items?k.cadeau.items.map(x=>({...x})):[],bewerk:false,man:null}}toon()}
 document.addEventListener("click",async e=>{const t=e.target.closest("button");if(!t||!V)return;const d=t.dataset;
   const k=V.kinderen.find(x=>String(x.i)===String(d.check??d.save??d.weg??d.bon??d.bewerk??d.annul??d.mok??d.mx));if(!k)return;const E=ED[k.i],msg=m=>{const el=$("#m"+k.i);if(el)el.textContent=m||""};
   if(d.bewerk!=null){E.bewerk=true;toon();return}

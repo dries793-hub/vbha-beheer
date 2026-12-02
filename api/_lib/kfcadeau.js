@@ -240,6 +240,9 @@ function view(row, M, open) {
     bijbetalen: bijMag(M), maxExtra: MAX_EXTRA, ...bijStand(d, M),
     kinderen: (d.kinderen || []).map((k, i) => { const b = budgetVan(k.geb, M, k), a = lft(k.geb, M.datum); return { i, naam: k.naam, leeftijd: a, ...b, cadeau: k.cadeau || null, besteld: !!(k.besteld && k.besteld.op) }; }) };
 }
+/* aanpassen/annuleren van de inschrijving zelf (kinderen): zolang de inschrijvingen lopen */
+function insInfo(c, d) { const tot = /^\d{4}-\d{2}-\d{2}$/.test(String(c.inschrijvenTot || "")) ? c.inschrijvenTot : d.jaar + "-12-07"; const open = c.open !== false && vandaagISO() <= tot;
+  return { insOpen: open, insTot: tot, kids: (d.kinderen || []).map(k => ({ naam: k.naam, geb: k.geb, vast: !!((k.cadeau && k.cadeau.betaald) || (k.besteld && k.besteld.op)) })), bijbetaaldTotaal: r2(Number(d.bijbetaald) || 0) }; }
 /* saldo goudtegoed van het lid (zonder wat op deze inschrijving al gebruikt is) */
 async function metTegoed(sb, row, v) {
   // voornaam van het lid voor de persoonlijke begroeting op de cadeaupagina
@@ -321,8 +324,8 @@ export async function kfCadeauPubliek(req, res) {
     const sb = admin();
     if (req.method === "GET") {
       await rateLimit(sb, req, "kfcadeau", 120, 600, httpErr);
-      const { row, M, open } = await laad(sb, req.query.cadeau, req.query.t);
-      return res.status(200).json(await metTegoed(sb, row, view(row, M, open)));
+      const { row, M, open, c } = await laad(sb, req.query.cadeau, req.query.t);
+      return res.status(200).json(await metTegoed(sb, row, { ...view(row, M, open), ...insInfo(c, row.data) }));
     }
     if (req.method !== "POST") throw httpErr(405, "Gebruik GET of POST");
     const b = body(req);
@@ -348,6 +351,47 @@ export async function kfCadeauPubliek(req, res) {
       const { error } = await sb.from("kinderfeest").update({ data: nd }).eq("id", row.id); if (error) throw error;
       return res.status(200).json(await metTegoed(sb, { ...row, data: nd }, view({ ...row, data: nd }, M, open)));
     }
+    // inschrijving zelf aanpassen (kinderen) of annuleren, zolang de inschrijvingen lopen
+    if (b.actie === "kinderen" || b.actie === "annuleer") {
+      const { inschrijving, configDoc, clean: cl } = await import("./publiek.js");
+      const c = await configDoc(sb, "kf_" + row.data.jaar), I = inschrijving(c, row.data.jaar + "-12-07"), d = row.data;
+      if (!I.open) throw httpErr(403, "De inschrijvingen zijn afgesloten: aanpassen of annuleren kan niet meer online. Neem contact op met het bestuur.");
+      const nrm = x => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+      const { meldPush } = await import("./push.js");
+      if (b.actie === "kinderen") {
+        const datum = c.datum || d.jaar + "-12-19", leeftijd = Number.isFinite(Number(c.leeftijd)) && c.leeftijd !== "" && c.leeftijd != null ? Number(c.leeftijd) : 11, minJ = Number(String(datum).slice(0, 4)) - leeftijd;
+        const nieuw = (Array.isArray(b.kinderen) ? b.kinderen : []).slice(0, 8).map(k => ({ naam: cl(k && k.naam, 80), geb: /^\d{4}-\d{2}-\d{2}$/.test(String(k && k.geb)) ? String(k.geb) : "" })).filter(k => k.naam);
+        if (!nieuw.length) throw httpErr(400, "Voeg minstens één kind toe. Komt er niemand meer? Annuleer dan de inschrijving.");
+        if (nieuw.some(k => !k.geb)) throw httpErr(400, "Vul voor elk kind een geldige geboortedatum in.");
+        const te = nieuw.find(k => Number(k.geb.slice(0, 4)) < minJ); if (te) throw httpErr(400, `${te.naam} is geboren in ${te.geb.slice(0, 4)}. Enkel kinderen geboren in ${minJ} of later kunnen ingeschreven worden.`);
+        if (nieuw.some(k => k.geb > datum)) throw httpErr(400, "Een geboortedatum ligt na het feest.");
+        const oud = d.kinderen || [], pct = (oud.find(k => k.pct != null) || {}).pct;
+        const kinderen = nieuw.map(k => { const o = oud.find(x => nrm(x.naam) === nrm(k.naam)); return o ? { ...o, naam: k.naam, geb: k.geb } : { ...k, ...(pct != null ? { pct } : {}) }; });
+        const weg = oud.filter(x => !kinderen.some(k => nrm(k.naam) === nrm(x.naam)));
+        const vast = weg.find(x => (x.cadeau && x.cadeau.betaald) || (x.besteld && x.besteld.op)); if (vast) throw httpErr(409, `Voor ${vast.naam} werd het cadeau al betaald of besteld. Neem contact op met het bestuur om dit kind te schrappen.`);
+        const nd = { ...d, kinderen, gewijzigd: { op: new Date().toISOString(), door: "lid" }, nieuw: true };
+        const { error } = await sb.from("kinderfeest").update({ data: nd }).eq("id", row.id); if (error) throw error;
+        try { if (d.lidId) { const { data: r } = await sb.from("lid_kinderen").select("kinderen").eq("lid_id", d.lidId).maybeSingle(); const L = [...((r && r.kinderen) || [])]; for (const k of kinderen) { const j = L.findIndex(x => nrm(x.naam) === nrm(k.naam)); if (j >= 0) L[j] = { naam: k.naam, geb: k.geb }; else L.push({ naam: k.naam, geb: k.geb }); } await sb.from("lid_kinderen").upsert({ lid_id: d.lidId, kinderen: L, bijgewerkt: new Date().toISOString() }); } } catch (e) { console.error("onthoud", e); }
+        await meldPush(sb, "iedereen", { titel: "Inschrijving kinderfeest aangepast", tekst: `${d.lid || ""} · nu ${kinderen.length} ${kinderen.length === 1 ? "kind" : "kinderen"}`, url: "/#kinderfeest", tag: "mijn-" + row.id, lidId: d.lidId }).catch(() => {});
+        return res.status(200).json(await metTegoed(sb, { ...row, data: nd }, { ...view({ ...row, data: nd }, M, open), ...insInfo(c, nd) }));
+      }
+      // annuleren: wat al bijbetaald werd, gaat terug (terugbetaling); de inschrijving wordt bewaard in config "annulaties" en verwijderd
+      const al = r2((Number(d.bijbetaald) || 0) - (Array.isArray(d.terug) ? d.terug.reduce((t, x) => t + (Number(x.bedrag) || 0), 0) : 0));
+      let aan = String(d.email || "").trim(), voornaam = "";
+      if (d.lidId) { const { data: l } = await sb.from("leden").select("data").eq("id", d.lidId).maybeSingle(); if (l && l.data) { voornaam = l.data.voornaam || ""; if (!aan) aan = String(l.data.email || "").trim(); } }
+      let terug = null;
+      if (al > 0.004) terug = await (await import("./terugbetaling.js")).terugNaInschrijving(sb, { naam: d.lid || "", email: aan, lidId: d.lidId, bedrag: al, reden: `Annulatie kinderfeest ${d.jaar} (bijbetaling cadeau)`, iban: b.iban });
+      const an = await configDoc(sb, "annulaties");
+      const lijst = [{ soort: "kinderfeest", id: row.id, jaar: d.jaar, naam: d.lid || "", lidId: d.lidId || null, op: new Date().toISOString(), betaald: al > 0 ? al : 0, terug: terug ? terug.id : null, reden: cl(b.reden, 300), data: d }, ...(Array.isArray(an.lijst) ? an.lijst : [])].slice(0, 400);
+      { const { error } = await sb.from("config").upsert({ id: "annulaties", data: { ...an, lijst } }); if (error) throw error; }
+      { const { error } = await sb.from("kinderfeest").delete().eq("id", row.id); if (error) throw error; }
+      await meldPush(sb, "iedereen", { titel: "Inschrijving kinderfeest geannuleerd", tekst: `${d.lid || ""}${al > 0.004 ? " · € " + al.toFixed(2).replace(".", ",") + " terug te betalen" : ""}`, url: "/#kinderfeest", tag: "mijn-" + row.id, lidId: d.lidId }).catch(() => {});
+      try { if (aan) { const { huisstijl, esc: es, eur } = await import("./bevestiging.js"); const { algemeen } = await import("./publiek.js"); const A = await algemeen(sb);
+        const m = await sysMail(sb, "inschrijving-geannuleerd", { voornaam: es(voornaam), wat: es(`het kinderfeest ${d.jaar}`), terug: al > 0.004 ? eur(al) : "", iban: !!(terug && terug.iban) });
+        await sb.from("mail_wachtrij").insert({ batch: "mijn-" + row.id, data: { aan, aanNaam: d.lid || "", onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging) } }); } } catch (e) { console.error("annulatie mail", e); }
+      return res.status(200).json({ ok: true, geannuleerd: true, terug: al > 0.004 ? { bedrag: al, iban: !!(terug && terug.iban) } : null });
+    }
+    if (b.actie === "iban") { const { ibanGekend } = await import("./terugbetaling.js"); return res.status(200).json({ iban: await ibanGekend(sb, row.data.lidId, row.data.lid) }); }
     if (b.actie !== "bewaar") throw httpErr(400, "Onbekende actie.");
     if (!open) throw httpErr(403, "Cadeaus kiezen kan niet meer: de termijn is voorbij. Wie niets koos, krijgt een bon van bol.com.");
     const d = row.data, i = Number(b.kind), k = (d.kinderen || [])[i];
