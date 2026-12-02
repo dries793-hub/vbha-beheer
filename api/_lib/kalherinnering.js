@@ -5,6 +5,7 @@ import { registreer, sysMail } from "./sjabloon.js";
 import { huisstijl, knop, p, esc, lang, plusDagen, site } from "./bevestiging.js";
 import { smtpConfigured } from "./smtp.js";
 import { meldPush } from "./push.js";
+import { rondeStandLid, kaartBlok } from "./open_ronde.js";
 
 /* ============ Kalenders: herinnering aan wie nog dozen in handen heeft ============
    Een ingesteld aantal dagen vóór "In de bus tegen" (jaren.kalTegen, tandwiel bij Kalenders › Verdeling) krijgt elk lid met
@@ -22,11 +23,11 @@ registreer({ key: "kalender-herinnering", naam: "Kalenders: herinnering dozen in
   wanneer: "Een ingesteld aantal dagen vóór de deadline “In de bus tegen” (Kalenders › Verdeling › tandwiel), aan leden die nog dozen in handen hebben.",
   onderwerp: "Nog even doorzetten: de laatste kalenders in de bus",
   body: p("Dag {voornaam}!") + p("Eerst en vooral: <b>bedankt</b> om mee te helpen met de kalenderronde. Dankzij jouw inzet vinden heel wat Aalstenaars onze kalender in hun brievenbus.")
-    + p("Volgens onze lijst heb je nog <b>{dozen}</b> in handen. Op <b>{deadline}</b> willen we alle kalenders in de bus hebben, nog <b>{dagen}</b> dus. Hopelijk lukt het om ook die laatste kalenders tijdig rond te krijgen!")
+    + p("Volgens onze lijst heb je nog <b>{dozen}</b> in handen. Op <b>{deadline}</b> willen we alle kalenders in de bus hebben, nog <b>{dagen}</b> dus. Hopelijk lukt het om ook die laatste kalenders tijdig rond te krijgen!") + "{kaart}"
     + p("Lukt het niet om alles rond te krijgen, of ben je al klaar maar staat dat nog niet in onze lijst? Laat het ons gewoon even weten, dan zoeken we samen een oplossing.")
     + "{als:link_kaart}<p>{knop_kaart}</p>{/als:link_kaart}"
     + p("Nogmaals bedankt en veel succes met de laatste loodjes!"),
-  velden: [["voornaam", "Voornaam"], ["dozen", "Dozen in handen (bv. 2 dozen)"], ["deadline", "In de bus tegen (lang)"], ["dagen", "Nog … dagen (bv. 7 dagen)"], ["jaar", "Jaar"], ["link_kaart", "Persoonlijke link naar de kaart"], ["knop_kaart", "Knop naar de kaart"]],
+  velden: [["voornaam", "Voornaam"], ["dozen", "Dozen in handen (bv. 2 dozen)"], ["deadline", "In de bus tegen (lang)"], ["dagen", "Nog … dagen (bv. 7 dagen)"], ["jaar", "Jaar"], ["link_kaart", "Persoonlijke link naar de kaart"], ["knop_kaart", "Knop naar de kaart"], ["kaart", "Kaartje met al je straten + totaal"], ["totaal_straten", "Totaal straten op je naam"], ["afgewerkt", "Aantal afgewerkte straten"]],
   voorbeeld: { voornaam: "Jan", dozen: "2 dozen", deadline: "donderdag 10 december", dagen: "7 dagen", jaar: "2026", link_kaart: "https://vbha.be/kaart" } });
 
 async function stand(sb) {
@@ -47,7 +48,8 @@ async function stand(sb) {
 async function mailVoor(sb, X, x, vandaag) {
   const rest = Math.max(0, Math.round((Date.parse(X.deadline) - Date.parse(vandaag || vandaagBxl())) / 864e5));
   const link = x.lidId ? site() + `/kaart?k=${encodeURIComponent(x.lidId)}&j=${X.jaar}&t=${tekenRonde(x.lidId, X.jaar)}` : "";
-  const m = await sysMail(sb, "kalender-herinnering", { voornaam: esc(x.voornaam || x.naam), dozen: esc(dozenTekst(x.dozen)), deadline: esc(lang(X.deadline).replace(/ \d{4}$/, "").replace(/^./, c => c.toLowerCase())),
+  const ST = x.lidId ? await rondeStandLid(sb, X.jaar, x.lidId).catch(() => null) : null;
+  const m = await sysMail(sb, "kalender-herinnering", { kaart: kaartBlok(ST), totaal_straten: ST ? ST.totaal : 0, afgewerkt: ST ? ST.afgewerkt : 0, voornaam: esc(x.voornaam || x.naam), dozen: esc(dozenTekst(x.dozen)), deadline: esc(lang(X.deadline).replace(/ \d{4}$/, "").replace(/^./, c => c.toLowerCase())),
     dagen: rest === 1 ? "1 dag" : rest + " dagen", jaar: String(X.jaar), link_kaart: link ? esc(link) : "", knop_kaart: link ? knop("Bekijk jouw straten op de kaart", link) : "" });
   return { onderwerp: m.onderwerp, html: huisstijl(m.html, X.A.vereniging) };
 }

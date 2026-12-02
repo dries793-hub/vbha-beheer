@@ -6,12 +6,13 @@ import { algemeen } from "./publiek.js";
 import { verstuur, smtpConfigured } from "./smtp.js";
 import { tekenRonde } from "./lidlink.js";
 import { registreer, sysMail } from "./sjabloon.js";
+import { rondeStandLid, kaartBlok } from "./open_ronde.js";
 
 registreer({ key: "ronde-reservatie", naam: "Kalenderronde: reservatie bevestigd", wanneer: "Na een reservatie van straten op de openbare kaart. De server wacht 15 minuten na de laatste reservatie, zodat alle straten die het lid kort na elkaar koos in één mail staan.",
   onderwerp: "Je straten voor de kalenderronde zijn gereserveerd",
   body: p("Dag {voornaam}!") + p("Bedankt voor je reservatie voor de kalenderronde. {als:een}Deze straat staat{/als:een}{niet:een}Deze straten staan{/niet:een} nu op jouw naam:")
-    + kaderBlok("Jouw straten", "{straten}") + p("Samen zijn dat <b>± {adressen} adressen</b>. Voorzie <b>{dozen}</b> kalenders.") + p("Bedankt om mee te helpen met de kalenderronde!") + "<p>{knop_kaart}</p>",
-  velden: [["voornaam", "Voornaam"], ["straten", "Lijst met de straten"], ["aantal_straten", "Aantal straten"], ["adressen", "Aantal adressen"], ["dozen", "Aantal dozen (bv. 3 dozen)"], ["link_kaart", "Persoonlijke link naar de kaart"], ["knop_kaart", "Knop naar de kaart"], ["een", "Voorwaarde: één straat"]],
+    + kaderBlok("Jouw straten", "{straten}") + p("Samen zijn dat <b>± {adressen} adressen</b>. Voorzie <b>{dozen}</b> kalenders.") + "{kaart}" + p("Bedankt om mee te helpen met de kalenderronde!") + "<p>{knop_kaart}</p>",
+  velden: [["voornaam", "Voornaam"], ["straten", "Lijst met de straten"], ["aantal_straten", "Aantal straten"], ["adressen", "Aantal adressen"], ["dozen", "Aantal dozen (bv. 3 dozen)"], ["link_kaart", "Persoonlijke link naar de kaart"], ["knop_kaart", "Knop naar de kaart"], ["kaart", "Kaartje met al je straten + totaal"], ["totaal_straten", "Totaal straten op je naam"], ["afgewerkt", "Aantal afgewerkte straten"], ["een", "Voorwaarde: één straat"]],
   voorbeeld: { voornaam: "Jan", aantal_straten: "2", adressen: "170", dozen: "2 dozen", link_kaart: "https://vbha.be/kaart", een: "" } });
 
 /* Reservaties via de openbare kaart (ronde-rijen met "bron", nog zonder "mailOp"): één mail per lid met alle straten,
@@ -38,7 +39,8 @@ export async function reservatieMails(sb) {
     const S = [...per1].map(([naam, x]) => ({ naam: naam + (x.deel ? " (deel)" : ""), a: x.a })).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
     const tot = S.reduce((t, x) => t + x.a, 0), doz = Math.max(1, Math.ceil(tot / per));
     const kaartLink = site() + `/kaart?k=${encodeURIComponent(lidId)}&j=${A.jaar}&t=${tekenRonde(lidId, A.jaar)}`;
-    const m = await sysMail(sb, "ronde-reservatie", { voornaam: esc(lid.voornaam || "lid"), een: S.length === 1, aantal_straten: S.length,
+    const ST = await rondeStandLid(sb, A.jaar, lidId).catch(() => null);
+    const m = await sysMail(sb, "ronde-reservatie", { voornaam: esc(lid.voornaam || "lid"), een: S.length === 1, aantal_straten: S.length, kaart: kaartBlok(ST), totaal_straten: ST ? ST.totaal : S.length, afgewerkt: ST ? ST.afgewerkt : 0,
       straten: S.map(x => p(`<b>${esc(x.naam)}</b> · ${x.a} ${x.a === 1 ? "adres" : "adressen"}`, "margin:0 0 6px")).join(""), adressen: tot, dozen: `${doz} ${doz === 1 ? "doos" : "dozen"}`,
       link_kaart: esc(kaartLink), knop_kaart: knop("Bekijk de kaart", kaartLink) });
     const html = huisstijl(m.html, A.vereniging || "Vriendenkring Brandweer Hoofdpost Aalst");
@@ -68,7 +70,8 @@ export async function rondeMailApi(req, res) {
   const S = (Array.isArray(b.straten) ? b.straten : []).slice(0, 80).map(x => ({ naam: String(x.naam || "").slice(0, 120), a: Math.max(0, Math.round(Number(x.adressen) || 0)) })).filter(x => x.naam);
   const tot = S.reduce((t, x) => t + x.a, 0), doz = Math.max(0, Math.round(Number(b.dozen) || 0)), A = await algemeen(sb).catch(() => ({}));
   const kaartLink = site() + (d.lidId && A.jaar ? `/kaart?k=${encodeURIComponent(d.lidId)}&j=${A.jaar}&t=${tekenRonde(d.lidId, A.jaar)}` : "/kaart");
-  const m = await sysMail(sb, "ronde-reservatie", { voornaam: esc(lid.voornaam || "lid"), een: S.length === 1, aantal_straten: S.length,
+  const ST = d.lidId && A.jaar ? await rondeStandLid(sb, A.jaar, d.lidId).catch(() => null) : null;
+  const m = await sysMail(sb, "ronde-reservatie", { voornaam: esc(lid.voornaam || "lid"), een: S.length === 1, aantal_straten: S.length, kaart: kaartBlok(ST), totaal_straten: ST ? ST.totaal : S.length, afgewerkt: ST ? ST.afgewerkt : 0,
     straten: S.map(x => p(`<b>${esc(x.naam)}</b> · ${x.a} ${x.a === 1 ? "adres" : "adressen"}`, "margin:0 0 6px")).join(""), adressen: tot, dozen: `${doz} ${doz === 1 ? "doos" : "dozen"}`,
     link_kaart: esc(kaartLink), knop_kaart: knop("Bekijk de kaart", kaartLink) });
   const html = huisstijl(m.html, A.vereniging || "Vriendenkring Brandweer Hoofdpost Aalst");

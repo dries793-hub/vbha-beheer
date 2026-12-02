@@ -1,7 +1,10 @@
+import crypto from "node:crypto";
 import { admin, sendError, httpErr } from "./sb.js";
 import { algemeen, actieveLeden, rateLimit, norm } from "./publiek.js";
 import { meldPush } from "./push.js";
-import { kloptRonde } from "./lidlink.js";
+import { kloptRonde, tekenRonde } from "./lidlink.js";
+import { tekenKaart, KLEUR } from "./rondekaart.js";
+import { site } from "./bevestiging.js";
 
 // Openbare stand van de kalenderronde voor de kaart op /kaart: status en datum per straat (zonder namen).
 export default async function handler(req, res) {
@@ -13,6 +16,7 @@ export default async function handler(req, res) {
     if (req.method === "POST") { const bb = typeof req.body === "string" ? (() => { try { return JSON.parse(req.body); } catch { return {}; } })() : (req.body || {}); if (bb.her) return await herReserveer(req, res, bb, true); if (bb.actie === "vrijgeven") return await vrijgeven(req, res, bb); if (bb.actie === "meld" || bb.soort === "d") return await meld(req, res, bb); return await reserveer(req, res, bb); }
     if (req.query && req.query.her) return await herReserveer(req, res, req.query, false);
     if (req.method !== "GET") throw httpErr(405, "Gebruik GET");
+    if (req.query && req.query.beeld != null) return await kaartBeeld(req, res);
     if (req.query && req.query.wie) return await wieReserveerde(req, res);
     if (req.query && req.query.dozen) return await dozenVan(req, res);
     if (req.query && req.query.ik) return await wieBenIk(req, res);
@@ -418,4 +422,55 @@ async function geoJson(req, res) {
     if (data.length < 1000) break;
   }
   res.status(200).json({ type: "FeatureCollection", features: feats });
+}
+
+/* ============ Kaartbeeld met de straten van één lid (voor de mails) ============
+   GET /api/ronde?beeld=1&l=<lidId>&j=<jaar>&t=<handtekening> -> PNG; enkel de straten van dat lid zijn gekleurd.
+   rondeStandLid() geeft de aantallen en het adres van het beeld (met een versie, zodat een gewijzigde stand niet uit de cache komt). */
+async function rijenLid(sb, jaar, lidId) {
+  const { data, error } = await sb.from("ronde").select("data").eq("data->>jaar", String(jaar)).eq("data->>lidId", String(lidId)).limit(2000);
+  if (error) throw error; return (data || []).map(r => r.data || {}).filter(d => d.straat && (d.status === "reserved" || d.status === "done"));
+}
+export async function rondeStandLid(sb, jaar, lidId) {
+  if (!lidId || !jaar) return null;
+  const R = await rijenLid(sb, jaar, lidId), basis = d => String(d.straat).split("~")[0];
+  const af = new Set(R.filter(d => d.status === "done").map(basis)), res = new Set(R.filter(d => d.status === "reserved").map(basis).filter(s => !af.has(s)));
+  const v = crypto.createHash("sha1").update(R.map(d => d.straat + d.status).sort().join("|")).digest("hex").slice(0, 10);
+  const url = R.length ? site() + `/api/ronde?beeld=1&l=${encodeURIComponent(lidId)}&j=${jaar}&t=${tekenRonde(lidId, jaar)}&v=${v}` : "";
+  const link = site() + `/kaart?k=${encodeURIComponent(lidId)}&j=${jaar}&t=${tekenRonde(lidId, jaar)}`;
+  return { gereserveerd: res.size, afgewerkt: af.size, totaal: res.size + af.size, url, link };
+}
+/* HTML-blok voor in de mail: kaartje (klikbaar naar de kaart) + totalen; leeg als het lid geen straten heeft */
+export function kaartBlok(S) {
+  if (!S || !S.totaal) return "";
+  const st = n => n === 1 ? "1 straat" : n + " straten", dot = c => `<span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${c};vertical-align:-1px;margin-right:5px"></span>`;
+  const zin = S.afgewerkt ? `In totaal staan er <b>${st(S.totaal)}</b> op jouw naam: ${dot(KLEUR.reserved)}<b>${S.gereserveerd}</b> gereserveerd en ${dot(KLEUR.done)}<b>${S.afgewerkt}</b> afgewerkt.`
+    : `In totaal heb je <b>${st(S.gereserveerd)}</b> gereserveerd${S.gereserveerd ? ` ${dot(KLEUR.reserved)}` : ""}.`;
+  return `<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin:18px 0 18px;border-collapse:separate"><tr><td style="padding:0">`
+    + `<a href="${S.link}" style="display:block;text-decoration:none"><img src="${S.url}" width="560" alt="Kaart met jouw straten voor de kalenderronde" style="display:block;width:100%;max-width:560px;height:auto;border:1px solid #E4E1DA;border-radius:10px"></a>`
+    + `<p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#18191C">${zin}</p>`
+    + `<p style="margin:4px 0 0;font-size:12px;color:#8A8C91">Klik op de kaart om ze in te zoomen. Kaartgegevens © OpenStreetMap-bijdragers.</p></td></tr></table>`;
+}
+const BEELD = new Map();
+async function kaartBeeld(req, res) {
+  const q = req.query || {}, l = String(q.l || ""), j = String(q.j || "");
+  if (!kloptRonde(l, j, String(q.t || ""))) throw httpErr(403, "Ongeldige link.");
+  const sb = admin(); await rateLimit(sb, req, "rondebeeld", 300, 600, httpErr);
+  const R = await rijenLid(sb, Number(j), l);
+  const sleutelB = R.map(d => d.straat + d.status).sort().join("|");
+  let png = BEELD.get(l + j)?.k === sleutelB ? BEELD.get(l + j).png : null;
+  if (!png) {
+    if (!KRL) KRL = (await import("./kr_lijnen.js")).default;
+    if (!KRD) KRD = (await import("./kr_delen.js")).default;
+    let VB = new Set(); try { const { data: kc } = await sb.from("config").select("data").eq("id", "kaart").maybeSingle(); VB = new Set((kc?.data?.verborgen || []).map(String)); } catch (e) { }
+    const geo = d => { const sid = String(d.straat), id = sid.split("~")[0], L = sid.includes("~") ? KRD[sid] : KRL[id]; return L && L.length ? zonderVerborgen(id, L.map(decodeer), VB) : []; };
+    const lagen = [{ kleur: KLEUR.reserved, lijnen: R.filter(d => d.status === "reserved").flatMap(geo) }, { kleur: KLEUR.done, lijnen: R.filter(d => d.status === "done").flatMap(geo) }];
+    const bg = Object.values(KRL).flatMap(L => L.map(decodeer));
+    let grens = []; try { const KS = (await import("./kalstraten.js")).default; grens = (KS.grens || []).map(r => r.map(([la, lo]) => [lo, la])); } catch (e) { }
+    png = tekenKaart({ lagen, bg, grens });
+    if (!png) throw httpErr(404, "Nog geen straten.");
+    BEELD.set(l + j, { k: sleutelB, png }); if (BEELD.size > 50) BEELD.delete(BEELD.keys().next().value);
+  }
+  res.setHeader("Content-Type", "image/png"); res.setHeader("Cache-Control", "public, max-age=3600, s-maxage=86400"); // het adres bevat een versie: nieuwe stand = nieuw adres
+  res.status(200).end(png);
 }
