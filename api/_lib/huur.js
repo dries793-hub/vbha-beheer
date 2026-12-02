@@ -186,7 +186,7 @@ export async function huurMail(sb, id, soort, extra = {}, basis) {
   if (!smtpConfigured()) return false;
   const { data: r } = await sb.from("huur").select("id,data").eq("id", id).maybeSingle(); if (!r || !r.data.lidId) return false;
   const d = r.data, c = await huurCfg(sb), A = await algemeen(sb), link = huurLink(d.lidId, basis);
-  const V = { voornaam: esc(d.voornaam || d.naam), naam: esc(d.naam), nr: esc(d.nr), periode: esc(periode(d.van, d.tot)), overzicht: overzicht(d), link: esc(link), knop: knop("Naar mijn huurwinkel", link),
+  const V = { voornaam: esc(d.voornaam || d.naam), naam: esc(d.naam), nr: esc(d.nr), periode: esc(periode(d.van, d.tot)), overzicht: overzicht(d), link: esc(link), knop: knop(["tebetalen", "betaalherinnering"].includes(soort) && !d.betaald ? "Betaal met Bancontact" : "Naar mijn huurwinkel", link),
     bedrag: eur(d.teBetalen), tegen: esc(d.betaalTegen ? kortD(d.betaalTegen) : ""), reden: esc(d.reden || ""), afhalen: afhaalTekst(c), betaling: betaalBlokMail(A, d),
     vrij: c.autoVrijgeven && d.betaalTegen ? esc(kortD(plusDagen(d.betaalTegen, c.vrijgevenNa + 1))) : "", ...extra };
   const key = SOORT[soort]; if (!key || !geldig(d.email)) return false;

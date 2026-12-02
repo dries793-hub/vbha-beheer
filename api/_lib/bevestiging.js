@@ -4,7 +4,7 @@ import { socialRij } from "./mailsocial.js";
 import { smtpConfigured, afzender, verstuur } from "./smtp.js";
 import { algemeen, configDoc, inschrijving, DEF_IBAN, lidgeldBoekingen, norm } from "./publiek.js";
 import { controleerBetaling } from "./betaal.js";
-import { teken, ondertekenLinks, reglementPad } from "./lidlink.js";
+import { teken, tekenVul, ondertekenLinks, reglementPad } from "./lidlink.js";
 import { registreer, sysMail } from "./sjabloon.js";
 
 /* Bevestigingsmails voor de inschrijfpagina's.
@@ -99,13 +99,18 @@ function betaalBlok({ betaald, betaling, bedrag, rekeningnummer, begunstigde, me
 }
 const BETAALD = (d, bedrag) => d.betaling && d.betaling.status === "SUCCEEDED" && Number(d.betaling.bedrag) === Number(bedrag);
 
+/* persoonlijke link om een inschrijving te bekijken, aan te passen, (bij) te betalen of te annuleren (zie open_mijn.js) */
+export const mijnLink = (soort, id) => `${site()}/mijn?s=${soort}&i=${encodeURIComponent(id)}&t=${tekenVul("mi", id, soort)}`;
+export const BEHEER_BLOK = "{als:knop_beheer}" + kaderBlok("Iets wijzigen?", p("Tot en met <b>{deadline}</b> kan je je inschrijving zelf aanpassen, het openstaande bedrag betalen of annuleren via je persoonlijke link.", "margin:0 0 14px") + "{knop_beheer}") + "{/als:knop_beheer}";
+const BEHEER_VELDEN = [["deadline", "Inschrijven kan tot"], ["link_beheer", "Persoonlijke link (inschrijving beheren)"], ["knop_beheer", "Knop inschrijving beheren"]];
+function beheerVars(soort, id, ins) { if (!ins || !ins.open) return { deadline: "", link_beheer: "", knop_beheer: "" }; const l = mijnLink(soort, id); return { deadline: esc(ins.totTekst || ""), link_beheer: esc(l), knop_beheer: knop("Mijn inschrijving bekijken of aanpassen", l) }; }
 /* ---------- standaardsjablonen (aanpasbaar in Mail/Sms › Automatische mails) ---------- */
 const AFS = t => p(t);
 registreer({ key: "banket-bevestiging", naam: "Banket: bevestiging inschrijving", wanneer: "Na een inschrijving voor het banket (na de online betaling, of na 20 minuten met de gegevens om over te schrijven).",
   onderwerp: "Bevestiging inschrijving banket {jaar}",
   body: AFS("Dag {voornaam}!") + AFS("Bedankt voor je inschrijving voor ons banket. Hieronder vind je nog eens alle gegevens.") + kaderBlok("Banket {jaar}", "{gegevens}") + "<p>{betaling}</p>"
-    + AFS("{als:betaald}Je inschrijving is volledig in orde.{/als:betaald}{niet:betaald}Zodra je betaling ontvangen is, is je inschrijving definitief.{/niet:betaald} We kijken ernaar uit om samen een gezellige avond te beleven!"),
-  velden: [["voornaam", "Voornaam"], ["naam", "Op naam van"], ["jaar", "Jaar"], ["datum", "Datum banket"], ["uur", "Uur"], ["locatie", "Locatie"], ["bedrag", "Bedrag"], ["gegevens", "Tabel met de inschrijving"], ["betaling", "Blok betaling (ontvangen of over te schrijven)"], ["betaald", "Voorwaarde: al betaald"]],
+    + AFS("{als:betaald}Je inschrijving is volledig in orde.{/als:betaald}{niet:betaald}Zodra je betaling ontvangen is, is je inschrijving definitief.{/niet:betaald} We kijken ernaar uit om samen een gezellige avond te beleven!") + BEHEER_BLOK,
+  velden: [["voornaam", "Voornaam"], ["naam", "Op naam van"], ["jaar", "Jaar"], ["datum", "Datum banket"], ["uur", "Uur"], ["locatie", "Locatie"], ["bedrag", "Bedrag"], ["gegevens", "Tabel met de inschrijving"], ["betaling", "Blok betaling (ontvangen of over te schrijven)"], ["betaald", "Voorwaarde: al betaald"], ...BEHEER_VELDEN],
   voorbeeld: { voornaam: "Jan", naam: "Peeters Jan", jaar: "2026", datum: "Zaterdag 12 december 2026", uur: "19u00", locatie: "Feestzaal De Snip, Moorsel", bedrag: "€65,00", betaald: "" } });
 registreer({ key: "lid-bevestiging", naam: "Nieuw lid: bevestiging inschrijving", wanneer: "Na een inschrijving als nieuw lid via de website.",
   onderwerp: "Bevestiging van je inschrijving als lid",
@@ -124,8 +129,8 @@ registreer({ key: "familiedag-bevestiging", naam: "Familiedag: bevestiging insch
   onderwerp: "Bevestiging inschrijving {titel}",
   body: AFS("Dag {voornaam}!") + AFS("Bedankt voor je inschrijving voor de {titel_klein}. Hieronder vind je nog eens alle gegevens.") + kaderBlok("{titel}", "{gegevens}") + "<p>{betaling}</p>"
     + "{als:gratis}" + kaderBlok("Niets te betalen", p("Deze familiedag is gratis voor leden: de vriendenkring trakteert. Je hoeft niets te betalen.", "margin:0"), "#1a7f45", "#f1faf4") + "{/als:gratis}"
-    + "<p>{info}</p>" + AFS("We kijken ernaar uit om er samen een fijne dag van te maken!"),
-  velden: [["voornaam", "Voornaam"], ["naam", "Op naam van"], ["jaar", "Jaar"], ["titel", "Titel activiteit"], ["titel_klein", "Titel (in een zin)"], ["bedrag", "Totaal"], ["gegevens", "Tabel met de inschrijving"], ["betaling", "Blok betaling"], ["info", "Extra info (instellingen familiedag)"], ["betaald", "Voorwaarde: al betaald"], ["gratis", "Voorwaarde: niets te betalen"]],
+    + "<p>{info}</p>" + AFS("We kijken ernaar uit om er samen een fijne dag van te maken!") + BEHEER_BLOK,
+  velden: [["voornaam", "Voornaam"], ["naam", "Op naam van"], ["jaar", "Jaar"], ["titel", "Titel activiteit"], ["titel_klein", "Titel (in een zin)"], ["bedrag", "Totaal"], ["gegevens", "Tabel met de inschrijving"], ["betaling", "Blok betaling"], ["info", "Extra info (instellingen familiedag)"], ["betaald", "Voorwaarde: al betaald"], ["gratis", "Voorwaarde: niets te betalen"], ...BEHEER_VELDEN],
   voorbeeld: { voornaam: "Jan", naam: "Peeters Jan", jaar: "2026", titel: "Familiedag 2026", titel_klein: "familiedag 2026", bedrag: "€25,00", info: "", betaald: "", gratis: "" } });
 registreer({ key: "betaling-ontvangen", naam: "Betaling ontvangen (lidgeld, banket, familiedag)", wanneer: "Als iemand later toch online betaalt, of een lid via de lidgeldlink betaalt.",
   onderwerp: "Betaling ontvangen voor {wat}",
@@ -146,7 +151,7 @@ export async function mailBanket(sb, row) {
     gegevens: tabel([rij("Wanneer", esc(lang(datum)) + (uur ? " om " + esc(uur) : "")), rij("Waar", esc(locatie)), rij("Op naam van", esc(d.naam)),
       rij("Personen", d.personen === 2 ? "2 (jij en je partner)" : "1"), rij("Menu", d.personen === 2 ? (menuTxt(d.menu1) === menuTxt(d.menu2) ? "2× " + esc(menuTxt(d.menu1)) : "1× " + esc(menuTxt(d.menu1)) + ", 1× " + esc(menuTxt(d.menu2))) : esc(menuTxt(d.menu1))), rij("Opmerking", esc(d.opmerking || "")), rij("Bedrag", eur(bedrag) + (d.korting ? ` <span style="color:#666666">(${esc(String(d.status || "").charAt(0) + String(d.status || "").slice(1).toLowerCase())}: ${d.korting}% korting op ${eur(Number(c.prijs) || 65)} per persoon)</span>` : ""))]),
     betaling: betaalBlok({ betaald, betaling: d.betaling, bedrag, rekeningnummer: A.rekeningnummer || DEF_IBAN, begunstigde: A.vereniging, mededeling: `${d.naam} Banket ${jaar}`, tegen: ins.tot || jaar + "-12-01" }),
-    bedrag: eur(bedrag), datum: esc(lang(datum)), uur: esc(uur), locatie: esc(locatie) });
+    bedrag: eur(bedrag), datum: esc(lang(datum)), uur: esc(uur), locatie: esc(locatie), ...beheerVars("banket", row.id, ins) });
   const html = m.html;
   return { aan, aanNaam: L.voornaam ? L.voornaam + " " + (L.naam || "") : d.naam, onderwerp: m.onderwerp, html: huisstijl(html, A.vereniging, { bovenschrift: "Bevestiging", titel: "Banket " + esc(jaar) }), betaald };
 }
@@ -219,7 +224,7 @@ export async function mailFamiliedag(sb, row) {
     gegevens: tabel([rij("Wanneer", c.datum ? esc(lang(c.datum)) + (c.uur ? " om " + esc(c.uur) : "") : ""), rij("Waar", esc(c.locatie || "")), rij("Op naam van", esc(d.naam)),
       ...(d.lijnen || []).map(l => rij(l.naam, `${l.aantal} &times; ${l.gratis ? "gratis voor leden" : eur(l.prijs)}`)), rij("Opmerking", esc(d.opmerking || "")), rij("Totaal", `<b>${bedrag > 0 ? eur(bedrag) : "gratis"}</b>`)]),
     betaling: bedrag > 0 ? betaalBlok({ betaald, betaling: d.betaling, bedrag, rekeningnummer: A.rekeningnummer || DEF_IBAN, begunstigde: A.vereniging, mededeling: `${d.naam} Familiedag ${jaar}`, tegen: ins.tot }) : "",
-    info: c.info ? esc(c.info).replace(/\n/g, "<br>") : "", bedrag: bedrag > 0 ? eur(bedrag) : "gratis" });
+    info: c.info ? esc(c.info).replace(/\n/g, "<br>") : "", bedrag: bedrag > 0 ? eur(bedrag) : "gratis", ...beheerVars("familiedag", row.id, ins) });
   const html = m.html;
   return { aan, aanNaam: d.naam || "", onderwerp: m.onderwerp, html: huisstijl(html, A.vereniging, { bovenschrift: "Bevestiging", titel: esc(titel) }), betaald: betaald || bedrag === 0 };
 }

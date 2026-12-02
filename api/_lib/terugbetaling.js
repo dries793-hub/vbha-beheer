@@ -285,3 +285,26 @@ async function kasticketMaak(sb, { naam, email, lidId, bedrag, reden, datum, bon
   try { await kasticketKoppel(sb); } catch (e) { console.error("kasticket", e); }
   return id;
 }
+
+/* Terugbetaling na een annulatie of een verlaging van een inschrijving (via de persoonlijke inschrijvingslink, zie open_mijn.js).
+   Met rekeningnummer (doorgegeven of gekend): meteen "goedgekeurd" en als nieuwe melding op het dashboard ("klaar om terug te betalen").
+   Zonder: "aangevraagd" + mail met de link om het rekeningnummer door te geven. */
+export async function terugNaInschrijving(sb, { naam, email, lidId, bedrag, reden, iban }) {
+  bedrag = r2(Number(bedrag) || 0); if (!(bedrag > 0)) return null;
+  const ib0 = String(iban || "").replace(/\s+/g, "").toUpperCase();
+  if (ib0 && !ibanOk(ib0)) throw httpErr(400, "Dit rekeningnummer (IBAN) klopt niet.");
+  const ib = ib0 || await bekendIban(sb, lidId, naam);
+  const id = "tb-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const { error } = await sb.from("terugbetalingen").insert({ id, status: ib ? "goedgekeurd" : "aangevraagd", data: { soort: "terugbetaling", annulatie: true, nieuw: true, ...(ib ? { ibanOp: nu() } : {}), naam, email: mailOk(email) ? email : "", lidId: lidId || "", iban: ib || "", bedrag, reden: String(reden || "").slice(0, 300), op: nu(), door: "inschrijvingslink" } });
+  if (error) throw error;
+  if (ib0 && lidId) await lidIbanZet(sb, lidId, ib0, "annulatie");
+  try { const { meldPush } = await import("./push.js"); await meldPush(sb, "boek", { titel: "Terug te betalen", tekst: `${naam} · € ${bedrag.toFixed(2).replace(".", ",")} · ${String(reden || "").slice(0, 60)}`, url: "/#terug", tag: "tb-" + id }); } catch (e) { console.error("push terug", e); }
+  if (!ib && email && mailOk(email)) { // rekeningnummer opvragen
+    try { const { huisstijl, knop, esc } = await import("./bevestiging.js"); const { algemeen } = await import("./publiek.js"); const A = await algemeen(sb);
+      const m = await sysMail(sb, "terugbetaling-iban", { voornaam: esc(String(naam).split(" ").slice(-1)[0]), bedrag: "€ " + bedrag.toFixed(2).replace(".", ","), reden: esc(reden || ""), link_iban: esc(tbLink(id)), knop_iban: knop("Rekeningnummer doorgeven", tbLink(id)) });
+      await sb.from("mail_wachtrij").insert({ batch: "terug-" + id, data: { aan: email, aanNaam: naam, onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging) } });
+    } catch (e) { console.error("terug iban mail", e); }
+  }
+  return { id, iban: !!ib };
+}
+export async function ibanGekend(sb, lidId, naam) { const ib = await bekendIban(sb, lidId, naam); return ib ? ib.slice(0, 4) + " •••• •••• " + ib.slice(-4) : ""; }

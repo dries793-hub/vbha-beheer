@@ -182,6 +182,10 @@
     {
       "source": "/api/tel",
       "destination": "/api/openbaar?f=tel"
+    },
+    {
+      "source": "/api/mijn",
+      "destination": "/api/openbaar?f=mijn"
     }
   ],
   "regions": [
