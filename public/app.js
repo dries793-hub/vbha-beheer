@@ -2987,7 +2987,7 @@ body:not([data-kft="cad"]) .ds-acties>.kf-act{display:none!important}`,document.
  #body .uni-fbar>.zx-w,#body .uni-fbar>.search,#body .uni-fbar>.search-field{flex:1 1 calc(100% - 120px)!important;max-width:calc(100% - 112px)!important;min-width:0!important;width:auto!important}
  .uni-fbar.uni-open>select,.uni-fbar.uni-open>.select-filter,.uni-fbar.uni-open>label:has(select){flex:1 1 100%!important;width:100%!important;max-width:none!important}}
 .uni-klap>.panel-h{cursor:pointer;user-select:none}
-.uni-pijl{margin-left:auto;color:var(--muted);transition:transform .15s;font-size:14px}
+.uni-pijl{margin-left:auto;flex:none;color:var(--muted);transition:transform .15s;font-size:14px;padding-left:8px}.uni-klap>.panel-h{min-width:0;overflow:hidden}
 .uni-klap.uni-dicht .uni-pijl{transform:rotate(-90deg)}
 .uni-klap.uni-dicht>:not(.panel-h){display:none!important}
 .uni-klap.uni-dicht>.panel-h{border-bottom:0}
