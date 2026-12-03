@@ -245,7 +245,7 @@ function afrekenen(){VIEW="kassa";balk();const L=mandLijst();if(!L.length){winke
    <h3 class="s">Je gegevens</h3><form id="f" novalidate><div class="grid">
     <div><label for="voornaam">Voornaam *</label><input type="text" id="voornaam" name="voornaam" autocomplete="given-name" maxlength="80" value="${esc(vals.voornaam||"")}"></div>
     <div><label for="naam">Naam *</label><input type="text" id="naam" name="naam" autocomplete="family-name" maxlength="80" value="${esc(vals.naam||"")}"></div>
-    <div class="full"><label for="adres">Adres *</label><input type="text" id="adres" name="adres" autocomplete="street-address" placeholder="Straat nr, postcode gemeente" maxlength="200" value="${esc(vals.adres||"")}"></div>
+    <div class="full"><label for="adres">Adres *</label><input type="text" id="adres" name="adres" autocomplete="street-address" maxlength="200" value="${esc(vals.adres||"")}"></div>
     <div><label for="email">E-mail *</label><input type="email" id="email" name="email" autocomplete="email" inputmode="email" maxlength="120" value="${esc(vals.email||"")}"></div>
     <div><label for="telefoon">Telefoon *</label><input type="tel" id="telefoon" name="telefoon" autocomplete="tel" maxlength="40" value="${esc(vals.telefoon||"")}"></div>
     <div class="full"><label for="opmerking">Opmerking <span style="font-weight:400;color:var(--muted)">(optioneel)</span></label><textarea id="opmerking" name="opmerking" maxlength="500" style="min-height:60px">${esc(vals.opmerking||"")}</textarea></div></div>

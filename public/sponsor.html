@@ -185,7 +185,7 @@ function formulier(){const c=CFG;
     <div class="full" id="wBedrijf"><label for="bedrijf">Naam bedrijf / handelszaak *</label><input type="text" id="bedrijf" autocomplete="organization"></div>
     <div><label for="voornaam">Voornaam contactpersoon</label><input type="text" id="voornaam" autocomplete="given-name"></div>
     <div><label for="naam">Naam contactpersoon</label><input type="text" id="naam" autocomplete="family-name"></div>
-    <div class="full"><label for="adres" id="lAdres">Adres *</label><input type="text" id="adres" name="adres" autocomplete="street-address" placeholder="Straat nr, postcode gemeente"></div>
+    <div class="full"><label for="adres" id="lAdres">Adres *</label><input type="text" id="adres" name="adres" autocomplete="street-address"></div>
     <div><label for="btw">Btw-nummer</label><input type="text" id="btw" placeholder="BE0123.456.789"></div>
     <div><label for="email">E-mail *</label><input type="email" id="email" autocomplete="email" inputmode="email"></div>
     <div><label for="telefoon">Telefoon</label><input type="tel" id="telefoon" autocomplete="tel"></div>
@@ -217,7 +217,7 @@ document.addEventListener("click",e=>{if(e.target.id==="lgWeg"){e.preventDefault
 ["dragleave","drop"].forEach(ev=>document.addEventListener(ev,e=>{const z=e.target.closest&&e.target.closest("#lgDrop");if(!z)return;e.preventDefault();if(ev==="dragleave"&&z.contains(e.relatedTarget))return;z.classList.remove("on");if(ev==="drop"&&e.dataTransfer&&e.dataTransfer.files[0])lgKies(e.dataTransfer.files[0])}));
 function zoekVak(){const z=$("#zoek"),el=$('label[for="email"]');if(el)el.textContent=MODE==="bestaand"?"E-mail (leeg = gekend adres)":"E-mail *";const la=$("#lAdres");if(la)la.textContent=MODE==="bestaand"?"Adres (leeg = gekend adres)":"Adres *";if(MODE!=="bestaand"){z.innerHTML="";$("#wBedrijf").style.display="";return}
   $("#wBedrijf").style.display=GEKOZEN?"none":"";
-  z.innerHTML=GEKOZEN?`<div class="gek"><span>✓ ${esc(GEKOZEN.naam)}</span><button type="button" id="anders">Andere kiezen</button></div>`:`<div class="zk"><label for="zq">Zoek uw bedrijf</label><input type="text" id="zq" placeholder="Typ de naam van uw bedrijf" autocomplete="off"><div class="zk-l" id="zl"></div><p class="hint2">Niet gevonden? Kies dan <b>Nieuwe sponsor</b>.</p></div>`}
+  z.innerHTML=GEKOZEN?`<div class="gek"><span>✓ ${esc(GEKOZEN.naam)}</span><button type="button" id="anders">Andere kiezen</button></div>`:`<div class="zk"><label for="zq">Zoek uw bedrijf</label><input type="text" id="zq" autocomplete="off"><div class="zk-l" id="zl"></div><p class="hint2">Niet gevonden? Kies dan <b>Nieuwe sponsor</b>.</p></div>`}
 let zt=0;async function zoek(q){clearTimeout(zt);zt=setTimeout(async()=>{const l=$("#zl");if(!l)return;if(q.trim().length<2){l.innerHTML="";return}
   try{const j=await (await fetch("/api/sponsor?q="+encodeURIComponent(q))).json();l.innerHTML=(j.sponsors||[]).map(s=>`<button type="button" data-sp="${esc(s.id)}" data-n="${esc(s.naam)}">${esc(s.naam)}</button>`).join("")||'<div style="padding:10px 12px;color:var(--muted)">Geen sponsor gevonden.</div>'}catch(x){}},200)}
 function gekozenBedrag(){const r=$('input[name="formule"]:checked');if(!r)return null;if(r.value==="vrij"){const v=Number(String(($("#vb")||{}).value||"").replace(",","."));return v>0?v:null}const f=CFG.formules.find(x=>x.id===r.value);return f?Number(f.bedrag):null}

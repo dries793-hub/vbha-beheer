@@ -201,16 +201,16 @@ async function verklein(file){if(file.type==="application/pdf"){if(file.size>4e6
   let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:"from-image"})}catch(e){bmp=await new Promise((ok,nok)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>nok(new Error("Dit bestand is geen foto of PDF."));i.src=URL.createObjectURL(file)})}
   const s=Math.min(1,2000/Math.max(bmp.width,bmp.height)),cv=document.createElement("canvas");cv.width=Math.round(bmp.width*s);cv.height=Math.round(bmp.height*s);cv.getContext("2d").drawImage(bmp,0,0,cv.width,cv.height);
   return{data:cv.toDataURL("image/jpeg",.82),naam:(file.name||"bon").replace(/\.[^.]+$/,"")+".jpg"}}
-const ON_LEAD={eigen:"Betaald met eigen geld? Vraag hier je onkosten terug met een foto van het kasticket of de factuur. Na goedkeuring storten we het bedrag terug.",kaart:"Betaald met de bankkaart van de Vriendenkring? Bezorg ons hier het kasticket of de factuur, zodat de uitgave bij de juiste betaling in de boekhouding komt."};
-function toonOnkost(){$("#h1").textContent="Onkosten en kastickets";$("#lead").textContent="Betaald met eigen geld? Vraag hier je onkosten terug. Betaald met de kaart van de Vriendenkring? Laad hier het kasticket op.";
+const ON_LEAD={eigen:"Vraag je onkosten terug met een foto van het kasticket of de factuur.",kaart:"Laad het kasticket of de factuur op van een betaling met de kaart van de Vriendenkring."};
+function toonOnkost(){$("#h1").textContent="Onkosten en kastickets";$("#lead").textContent="Vraag je onkosten terug of laad een kasticket op.";
   const vd=new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
   $("#box").innerHTML=`<form class="card" id="f" novalidate><div class="grid">
     <div class="full"><span class="lbl">Betaald met</span><div class="bm" role="radiogroup"><label><input type="radio" name="bm" value="eigen" checked><span>Eigen geld</span></label><label><input type="radio" name="bm" value="kaart"><span>Kaart vriendenkring</span></label></div></div>
     <div><label for="bedrag">Bedrag (€)</label><input class="num" type="text" id="bedrag" inputmode="decimal" placeholder="0,00"></div>
     <div><label for="datum">Datum van de aankoop</label><input type="date" id="datum" value="${vd}" max="${vd}"></div>
-    <div class="full"><label for="reden">Waarvoor?</label><textarea id="reden" maxlength="300" placeholder="bv. drank voor de bestuursvergadering, affiches jaarmarkt"></textarea></div>
+    <div class="full"><label for="reden">Waarvoor?</label><textarea id="reden" maxlength="300"></textarea></div>
     <div class="full"><span class="lbl">Kasticket of factuur</span><label class="up" id="upl"><input type="file" id="bon" accept="image/*,application/pdf"><svg viewBox="0 0 24 24"><path d="M12 16V4m-5 5l5-5 5 5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><span id="bonT">Foto nemen of bestand kiezen</span></label><label class="geen" id="geenW" hidden data-eigen><input type="checkbox" id="geenBon"> Ik heb geen kasticket of factuur</label></div>
-    <div class="full" data-eigen><label for="naam">Je naam</label><div class="lp"><input type="text" id="naam" maxlength="80" autocomplete="off" placeholder="Typ je naam en kies ze uit de lijst"><div class="lp-l" id="naamL" hidden role="listbox"></div></div></div>
+    <div class="full" data-eigen><label for="naam">Je naam</label><div class="lp"><input type="text" id="naam" maxlength="80" autocomplete="off"><div class="lp-l" id="naamL" hidden role="listbox"></div></div></div>
     <div class="full" data-eigen><label for="iban">Rekeningnummer</label><input type="text" id="iban" autocomplete="off" placeholder="BE00 0000 0000 0000" maxlength="42" spellcheck="false"></div>
     <div class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
    </div><p class="err" id="err"></p><button class="btn" type="submit">Terugbetaling aanvragen</button></form>`;

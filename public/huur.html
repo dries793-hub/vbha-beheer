@@ -283,7 +283,7 @@ function toonLogin(melding){
   if(GESLOTEN){$("#box").innerHTML=`<div class="card bevestig"><h2>De huurwinkel is momenteel gesloten</h2><p class="lead2">Binnenkort kan je hier als lid materiaal van de vriendenkring huren. Kom gerust later nog eens kijken.</p></div>`;return}
   $("#box").innerHTML=`<form class="vb-form" id="fl" novalidate><section class="vb-sec"><h2 class="vb-card-t">Aanmelden</h2>${melding?VB.notice(esc(melding)):""}
   <p class="hint" style="margin:0 0 12px">Vul je naam in: we mailen je een persoonlijke link. Daarmee zie je wat je kan huren en aan welke prijs, en reserveer en betaal je meteen.</p>
-  <div class="grid"><div class="full"><label for="naam">Je naam</label><input type="text" id="naam" maxlength="100" placeholder="Typ je naam en kies ze uit de lijst"></div></div></section>
+  <div class="grid"><div class="full"><label for="naam">Je naam</label><input type="text" id="naam" maxlength="100"></div></div></section>
   <div class="hp" aria-hidden="true"><label for="website">Website</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
   <p class="err" id="err" role="alert"></p><div class="vb-checkout"><button class="btn" id="go" type="submit">Stuur mij mijn persoonlijke link</button></div></form>`;
   lidPicker($("#naam"));
@@ -322,7 +322,7 @@ function toonHuren(){
   <section class="vb-sec"><h2 class="vb-card-t">2. Wat wil je huren?</h2><div class="it-l" id="itl"></div></section>
   <section class="vb-sec" id="sOv" hidden><h2 class="vb-card-t">3. Overzicht en betalen</h2><div id="ov"></div>
     <div id="bw" style="margin-top:16px"></div>
-    <div class="grid" style="margin-top:16px"><div class="full"><label for="opm">Opmerking <span style="font-weight:400;color:var(--muted)">(optioneel)</span></label><textarea id="opm" maxlength="600" placeholder="Bv. waarvoor je het materiaal gebruikt of wanneer je het wil afhalen"></textarea></div>
+    <div class="grid" style="margin-top:16px"><div class="full"><label for="opm">Opmerking <span style="font-weight:400;color:var(--muted)">(optioneel)</span></label><textarea id="opm" maxlength="600"></textarea></div>
     <div class="full"><label class="chk"><input type="checkbox" id="akk"><span>Ik ga akkoord met de ${D.voorwaarden?`<button type="button" class="vw-l" id="vwOpen">huurvoorwaarden</button>`:"huurvoorwaarden"}</span></label></div></div></section>
   <p class="err" id="err" role="alert"></p>
   <div class="vb-checkout"><div class="vb-due" id="due" hidden><span>Te betalen</span><b></b></div><button class="btn" id="go" type="submit">Reserveren en betalen</button></div></form>`;
