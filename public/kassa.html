@@ -275,7 +275,7 @@ function fout(e){if(e&&e.status===401){login(e.message);return true}return false
 /* ---------- aanmelden ---------- */
 function login(msg){stop();TOK=null;slaap();const mb=$("#menu");if(mb)mb.hidden=true;try{localStorage.removeItem("vbha_kassa")}catch(x){}$("#hNaam").textContent="Kassa";$("#hTot").textContent="";
   $("#box").innerHTML=`<form class="card" id="fl" novalidate style="margin-top:12px"><h2 style="margin:0 0 6px">Kassa</h2><p class="lead" style="margin:0 0 14px">Geef de kassacode in die je van het bestuur kreeg.</p><label for="kc">Kassacode</label><input type="text" id="kc" class="ks-code" autocomplete="off" autocapitalize="characters" maxlength="12"><p class="err" id="err" role="alert">${esc(msg||"")}</p><button class="btn" id="go" type="submit">Starten</button></form>`;
-  $("#fl").onsubmit=async e=>{e.preventDefault();const b=$("#go");b.disabled=true;try{const j=await post({actie:"login",code:$("#kc").value});TOK=j;try{localStorage.setItem("vbha_kassa",JSON.stringify(j))}catch(x){}await laad();toon()}catch(x){$("#err").textContent=x.message;b.disabled=false}}}
+  $("#fl").onsubmit=async e=>{e.preventDefault();const b=$("#go");b.disabled=true;try{const j=await post({actie:"login",code:$("#kc").value});TOK={...j,code:$("#kc").value.trim().toUpperCase()};try{localStorage.setItem("vbha_kassa",JSON.stringify(TOK))}catch(x){}await laad();toon()}catch(x){$("#err").textContent=x.message;b.disabled=false}}}
 /* scherm wakker houden zolang de kassa open is (Screen Wake Lock; zelf vergrendelen blijft mogelijk) */
 let WL=null;async function wakker(){try{if(!("wakeLock" in navigator)||!TOK||document.visibilityState!=="visible"||WL)return;WL=await navigator.wakeLock.request("screen");WL.addEventListener("release",()=>{WL=null})}catch(e){WL=null}}
 function slaap(){try{if(WL)WL.release()}catch(e){}WL=null}
@@ -394,12 +394,11 @@ function suBewaar(x){try{if(x)localStorage.setItem(SU_K,JSON.stringify(x));else 
 // localStorage: SumUp keert soms terug in een nieuw tabblad (dan is sessionStorage leeg)
 function suLees(){try{return JSON.parse(localStorage.getItem(SU_K)||sessionStorage.getItem(SU_K)||"null")}catch(e){return null}}
 async function kaartBetaal(){const t=mandTot();if(!(t>0))return;const b=$("#kaart");if(b){b.disabled=true;b.textContent="Openen…"}
-  try{const j=await post({actie:"verkoop",items:MAND,betaalwijze:"sumup",bedrag:t});VK=j;suBewaar({id:j.id,bt:j.bt||"",bedrag:j.bedrag,mand:MAND,op:Date.now()});suOpen(j)}
+  try{const j=await post({actie:"verkoop",items:MAND,betaalwijze:"sumup",bedrag:t});VK=j;suBewaar({id:j.id,bedrag:j.bedrag,mand:MAND,op:Date.now()});suOpen(j)}
   catch(e){if(fout(e))return;if(e.status===409){await laad();MAND={};verkoopScherm()}alert(e.message);if(b){b.disabled=false;b.textContent="Kaart"}}}
-/* SumUp keert terug via /kassa-terug: in hetzelfde browsertabblad gaat die meteen door naar de kassa; opende je de kassa als app op het
-   beginscherm (iPhone), dan opent iOS de link in Safari: daar geeft de pagina de uitkomst door aan de server en vraagt ze om terug te keren
-   naar de app, die de uitkomst dan zelf ophaalt (ook na een annulatie). */
-function suOpen(j){const S2=j.sumup||ST.sumup,x0=suLees()||{},terug=s=>location.origin+"/kassa-terug?r="+s+"&id="+encodeURIComponent(j.id)+"&t="+encodeURIComponent(j.bt||x0.bt||""),bedr=Number(j.bedrag).toFixed(2);
+/* Eenvoudig: SumUp opent met het bedrag al ingevuld en keert daarna terug naar de kassa (in de standaardbrowser van het toestel).
+   De terugkeer-link bevat de kassacode, zodat de kassa ook in een andere browser meteen aangemeld is en het resultaat toont. */
+function suOpen(j){const S2=j.sumup||ST.sumup,terug=s=>location.origin+"/kassa?"+(TOK&&TOK.code?"code="+encodeURIComponent(TOK.code)+"&":"")+"sumup="+s+"&id="+encodeURIComponent(j.id),bedr=Number(j.bedrag).toFixed(2);
   const q=new URLSearchParams({"affiliate-key":S2.key,currency:"EUR",title:j.titel||"Kassa","foreign-tx-id":j.id,"skip-screen-success":"true"});
   if(/android/i.test(navigator.userAgent)){q.set("app-id",S2.appId);q.set("total",bedr);q.set("callback",terug("terug"))}
   else{q.set("amount",bedr);q.set("callbacksuccess",terug("ok"));q.set("callbackfail",terug("nok"))}
@@ -457,8 +456,8 @@ async function check(txt){if(S)S.bezig=true;const r=$("#res");
   setTimeout(()=>{if(S)S.bezig=false;const x=$("#res");if(x)x.hidden=true},2000)}
 /* ---------- start ---------- */
 (async()=>{const P=new URLSearchParams(location.search),c=P.get("code");if(c)history.replaceState(null,"",location.pathname);
-  // geopend vanuit de app (met ?code=): altijd met die code aanmelden, ook als er nog een oudere (verlopen) kassatoegang bewaard is
-  if(c){login();$("#kc").value=c;$("#fl").requestSubmit();return}
+  // met ?code= (vanuit de app of terug uit SumUp): met die code aanmelden; daarna gewoon verder (ook het SumUp-resultaat verwerken)
+  if(c&&!(TOK&&TOK.code===c.trim().toUpperCase())){try{const j=await post({actie:"login",code:c});TOK={...j,code:c.trim().toUpperCase()};try{localStorage.setItem("vbha_kassa",JSON.stringify(TOK))}catch(x){}}catch(e){login();$("#kc").value=c;$("#err")&&($("#err").textContent=e.message);return}}
   if(!TOK){login();return}
   $("#box").innerHTML='<div class="card"><p style="margin:0;color:var(--muted)">Kassa laden…</p></div>';
   try{await laad();toon();
