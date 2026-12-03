@@ -30,11 +30,14 @@ export default async function handler(req, res) {
     let verborgen = [], reserveerStop = false;
     try { const { data: kc } = await sb.from("config").select("data").eq("id", "kaart").maybeSingle(); if (kc?.data?.aan === false) return res.status(200).json({ gesloten: true }); reserveerStop = kc?.data?.reserveerStop === true; verborgen = Array.isArray(kc?.data?.verborgen) ? kc.data.verborgen.map(String).slice(0, 2000) : []; } catch (e) { /* geen config */ }
     const A = await algemeen(sb);
+    // persoonlijke link: eigen straten markeren (ik: 1), zodat de kaart die van anderen gedempt kan tonen
+    const q0 = req.query || {}, ikId = q0.l && q0.t && Number(q0.j) === Number(A.jaar) && kloptRonde(String(q0.l), Number(q0.j), String(q0.t)) ? String(q0.l) : null;
+    if (ikId) res.setHeader("Cache-Control", "private, no-store");
     const out = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await sb.from("ronde").select("data").eq("data->>jaar", String(A.jaar)).range(from, from + 999);
       if (error) throw error;
-      for (const r of data) { const d = r.data || {}; if (d.straat) out.push({ s: d.straat, st: d.status === "reserved" ? "r" : "d", at: d.at || "" }); }
+      for (const r of data) { const d = r.data || {}; if (d.straat) out.push({ s: d.straat, st: d.status === "reserved" ? "r" : "d", at: d.at || "", ...(ikId && d.lidId === ikId ? { ik: 1 } : {}) }); }
       if (data.length < 1000) break;
     }
     const { data: pd } = await sb.from("jaren").select("data").eq("id", String(A.jaar)).maybeSingle();
@@ -42,12 +45,12 @@ export default async function handler(req, res) {
     let teller = null;
     try { teller = await tellerVan(sb, A.jaar, pd); } catch (e) { /* geen teller */ }
     // meldingen die het bestuur nog moet nakijken (zonder namen): oranje stippellijn op de kaart
-    const open = {};
+    const open = {}, ikOpen = new Set();
     try {
       const { data: M } = await sb.from("rondemeldingen").select("data").eq("data->>jaar", String(A.jaar)).eq("data->>stand", "open").limit(500);
-      for (const r of M || []) { const d = r.data || {}; for (const s of d.straten || []) if (open[s] !== "d") open[s] = d.soort === "done" ? "d" : "r"; }
+      for (const r of M || []) { const d = r.data || {}; for (const s of d.straten || []) { if (open[s] !== "d") open[s] = d.soort === "done" ? "d" : "r"; if (ikId && d.lidId === ikId) ikOpen.add(s); } }
     } catch (e) { /* tabel niet bereikbaar: geen meldingen tonen */ }
-    res.status(200).json({ jaar: A.jaar, perDoos: Number(pd?.data?.perDoos) || 100, straten: out, verborgen, reserveerStop, teller, open: Object.entries(open).map(([s, st]) => ({ s, st })), nu: new Date().toISOString() });
+    res.status(200).json({ jaar: A.jaar, perDoos: Number(pd?.data?.perDoos) || 100, straten: out, verborgen, reserveerStop, teller, open: Object.entries(open).map(([s, st]) => ({ s, st, ...(ikOpen.has(s) ? { ik: 1 } : {}) })), ...(ikId ? { persoonlijk: true } : {}), nu: new Date().toISOString() });
   } catch (e) { sendError(res, e); }
 }
 
@@ -473,14 +476,17 @@ async function kaartBeeld(req, res) {
   if (!kloptRonde(l, j, String(q.t || ""))) throw httpErr(403, "Ongeldige link.");
   const sb = admin(); await rateLimit(sb, req, "rondebeeld", 300, 600, httpErr);
   const R = await rijenLid(sb, Number(j), l);
-  const sleutelB = R.map(d => d.straat + d.status).sort().join("|");
+  // straten van anderen: gedempt op de achtergrond (zelfde kleuren), jouw straten in volle kleur erboven
+  const AN = (await rondeRijen(sb, Number(j))).filter(d => d.lidId !== l);
+  const sleutelB = R.map(d => d.straat + d.status).sort().join("|") + "#" + crypto.createHash("sha1").update(AN.map(d => d.straat + d.status).sort().join("|")).digest("hex");
   let png = BEELD.get(l + j)?.k === sleutelB ? BEELD.get(l + j).png : null;
   if (!png) {
     if (!KRL) KRL = (await import("./kr_lijnen.js")).default;
     if (!KRD) KRD = (await import("./kr_delen.js")).default;
     let VB = new Set(); try { const { data: kc } = await sb.from("config").select("data").eq("id", "kaart").maybeSingle(); VB = new Set((kc?.data?.verborgen || []).map(String)); } catch (e) { }
     const geo = d => { const sid = String(d.straat), id = sid.split("~")[0], L = sid.includes("~") ? KRD[sid] : KRL[id]; return L && L.length ? zonderVerborgen(id, L.map(decodeer), VB) : []; };
-    const lagen = [{ kleur: KLEUR.reserved, lijnen: R.filter(d => d.status === "reserved").flatMap(geo) }, { kleur: KLEUR.done, lijnen: R.filter(d => d.status === "done").flatMap(geo) }];
+    const lagen = [{ kleur: KLEUR.reserved, demp: .3, achter: true, lijnen: AN.filter(d => d.status === "reserved").flatMap(geo) }, { kleur: KLEUR.done, demp: .3, achter: true, lijnen: AN.filter(d => d.status === "done").flatMap(geo) },
+      { kleur: KLEUR.reserved, lijnen: R.filter(d => d.status === "reserved").flatMap(geo) }, { kleur: KLEUR.done, lijnen: R.filter(d => d.status === "done").flatMap(geo) }];
     const bg = Object.values(KRL).flatMap(L => L.map(decodeer));
     let grens = []; try { const KS = (await import("./kalstraten.js")).default; grens = (KS.grens || []).map(r => r.map(([la, lo]) => [lo, la])); } catch (e) { }
     png = tekenKaart({ lagen, bg, grens });

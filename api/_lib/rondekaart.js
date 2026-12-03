@@ -9,7 +9,8 @@ const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 /* lijnen: arrays van [lng, lat]; bg: idem (alle straten); geeft een Buffer (PNG) terug */
 export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
-  const alle = lagen.flatMap(l => l.lijnen).flat();
+  // lagen met achter: true (straten van anderen, gedempt) tellen niet mee voor het kader: het kaartje toont jouw straten
+  const alle = lagen.filter(l => !l.achter).flatMap(l => l.lijnen).flat();
   if (!alle.length) return null;
   let lo0 = Infinity, lo1 = -Infinity, la0 = Infinity, la1 = -Infinity;
   for (const [lo, la] of alle) { if (lo < lo0) lo0 = lo; if (lo > lo1) lo1 = lo; if (la < la0) la0 = la; if (la > la1) la1 = la; }
@@ -46,7 +47,7 @@ export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
     if (on && st.length > 1) out.push(st); return out; };
   for (const l of grens || []) { const q = l.map(P); if (zichtbaar(q)) for (const s of streep(q)) lijn(gr, s, 2.5); }
   const rand = laag(), kleur = lagen.map(() => laag());
-  lagen.forEach((L, i) => { for (const l of L.lijnen) { const q = l.map(P); lijn(rand, q, 9); lijn(kleur[i], q, 5); } });
+  lagen.forEach((L, i) => { for (const l of L.lijnen) { const q = l.map(P); if (!zichtbaar(q)) continue; if (!L.achter) lijn(rand, q, 9); lijn(kleur[i], q, 5); } });
   // samenstellen
   const BG = hex("#F3F1EC"), GR = hex("#CFCAC1"), GZ = hex("#9C958A"), WI = [255, 255, 255], K = lagen.map(l => hex(l.kleur));
   const raw = Buffer.alloc((W * 3 + 1) * H);
@@ -55,7 +56,7 @@ export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
     for (let x = 0; x < W; x++) {
       const k = y * W + x; let c = BG;
       const mix = (c, d, a) => a <= 0 ? c : [c[0] + (d[0] - c[0]) * a, c[1] + (d[1] - c[1]) * a, c[2] + (d[2] - c[2]) * a];
-      c = mix(c, GR, ondergrond[k]); c = mix(c, GZ, gr[k]); c = mix(c, WI, rand[k]); for (let i = 0; i < K.length; i++) c = mix(c, K[i], kleur[i][k]);
+      c = mix(c, GR, ondergrond[k]); c = mix(c, GZ, gr[k]); c = mix(c, WI, rand[k]); for (let i = 0; i < K.length; i++) c = mix(c, K[i], kleur[i][k] * (lagen[i].demp || 1));
       const o = y * (W * 3 + 1) + 1 + x * 3; raw[o] = c[0] + 0.5; raw[o + 1] = c[1] + 0.5; raw[o + 2] = c[2] + 0.5;
     }
   }

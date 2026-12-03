@@ -2946,9 +2946,10 @@ function krBgStyle(stil){if(!KR.bg)return;
 
 function krStyleAll(){const todo=krVar("--kr-todo"),sel=krVar("--kr-sel")||"#18191C";const w=krDikte(KR.map?KR.map.getZoom():15);
   const dn=krVar("--good"),rs=krVar("--info");
-  for(const [id,line] of KR.lines){const s=KR.ss.has(id),m=KR_STAND[id];line.setStyle({color:s?sel:m==="d"?dn:m==="r"?rs:todo,weight:s?w[1]:m?w[1]:w[0],opacity:1})}
-  for(const [id,line] of KR.lines){const p=KR_PEND[id];if(p&&!KR.ss.has(id)&&KR_STAND[id]!=="d"){line.setStyle({color:"#f59e0b",weight:w[1],dashArray:"7 6"});line.bringToFront()}else if(line.options.dashArray)line.setStyle({dashArray:null})}
+  for(const [id,line] of KR.lines){const s=KR.ss.has(id),m=KR_STAND[id];line.setStyle({color:s?sel:m==="d"?dn:m==="r"?rs:todo,weight:s?w[1]:m?w[1]:w[0],opacity:!s&&m&&krDemp(id)?KR_DEMP:1})}
+  for(const [id,line] of KR.lines){const p=KR_PEND[id];if(p&&!KR.ss.has(id)&&KR_STAND[id]!=="d"){line.setStyle({color:"#f59e0b",weight:w[1],dashArray:"7 6",opacity:krDemp(id)?KR_DEMP:1});line.bringToFront()}else if(line.options.dashArray)line.setStyle({dashArray:null})}
   for(const id in KR_STAND){const l=KR.lines.get(id);if(l)l.bringToFront()}
+  if(KR_MIJN)for(const id of KR_MIJN){const l=KR.lines.get(id);if(l&&!KR.ss.has(id))l.bringToFront()}
   /* tijdelijke selectie: antraciet met witte halo (geen statuskleur) */
   if(KR.map){if(!KR.haloL)KR.haloL=L.layerGroup().addTo(KR.map);KR.haloL.clearLayers();for(const id of KR.ss){const l=KR.lines.get(id);if(l)L.polyline(l.getLatLngs(),{renderer:KR.renderer,interactive:false,color:krVar("--kr-selhalo")||"#fff",weight:w[2]+5,opacity:.95,lineCap:"round",lineJoin:"round"}).addTo(KR.haloL)}}
   for(const id of KR.ss){const l=KR.lines.get(id);if(l)l.bringToFront()}
@@ -2956,10 +2957,10 @@ function krStyleAll(){const todo=krVar("--kr-todo"),sel=krVar("--kr-sel")||"#181
   if(!KR.segLayer)KR.segLayer=L.layerGroup().addTo(KR.map);KR.segLayer.clearLayers();
   const ST=Object.assign(krNulStand(KR_STAND),KR_STAND);if(KR_VERB&&KR_VERB.size)for(const k in ST)if(KR_VERB.has(k))delete ST[k];
   for(const id in ST){const x=KR_DEEL.get(id);if(!x||KR_STAND[x.sid]||KR.ss.has(x.sid))continue;
-    L.polyline(krDeelLijn(x),{renderer:KR.renderer,interactive:false,weight:w[1],color:ST[id]==="r"?rs:dn,lineCap:"round",opacity:1}).addTo(KR.segLayer)}
+    L.polyline(krDeelLijn(x),{renderer:KR.renderer,interactive:false,weight:w[1],color:ST[id]==="r"?rs:dn,lineCap:"round",opacity:krDemp(id)?KR_DEMP:1}).addTo(KR.segLayer)}
   {const sids=new Set();for(const id in ST){const x=KR_DEEL.get(id);if(x&&!KR_STAND[x.sid]&&!KR.ss.has(x.sid))sids.add(x.sid)}
     for(const sid of sids)for(const t of krGaten(sid)){const sa=t.a.map(i=>ST[i]).find(Boolean),sb=t.b.map(i=>ST[i]).find(Boolean),k=t.a.length&&t.b.length?(sa&&sb?(sa==="r"||sb==="r"?"r":"d"):""):(sa||sb);if(!k)continue;
-      L.polyline(t.g,{renderer:KR.renderer,interactive:false,weight:w[1],color:k==="r"?rs:dn,lineCap:"round",opacity:1}).addTo(KR.segLayer)}}}
+      L.polyline(t.g,{renderer:KR.renderer,interactive:false,weight:w[1],color:k==="r"?rs:dn,lineCap:"round",opacity:[...t.a,...t.b].some(i=>ST[i]&&!krDemp(i))?1:KR_MIJN?KR_DEMP:1}).addTo(KR.segLayer)}}}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const krDeelTekst=sid=>{const t=krDeelStand(sid);return t.d||t.r?"deels: "+[t.d?t.d+" van "+t.n+" stukken bedeeld":"",t.r?t.r+" gereserveerd":""].filter(Boolean).join(", "):""};
 const krWie=id=>KR_STAND[id]!=="d"&&KR_PEND[id]?"melding in behandeling":(KR_STAND[id]==="d"?"al bedeeld":"gereserveerd")+(KR_OP[id]?" · "+KR_OP[id]:"");
@@ -3049,10 +3050,15 @@ $("#krStand").textContent="Stand laden…";
 krLive().finally(()=>{if(!KR.map)krInit()});
 /* Live stand uit VBHA Beheer (via /api/ronde), elke 30 seconden vernieuwd. */
 const krDag=t=>{const d=new Date(t);if(isNaN(d))return /^\d{1,2}\/\d{1,2}\/\d{4}/.test(t)?t.split(" ")[0]:"";const p=new Intl.DateTimeFormat("nl-BE",{timeZone:"Europe/Brussels",day:"numeric",month:"numeric",year:"numeric"}).formatToParts(d),g=k=>p.find(x=>x.type===k).value;return g("day")+"/"+g("month")+"/"+g("year")};
-async function krLive(){try{const r=await fetch("/api/ronde",{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
+/* persoonlijke link (?l=&j=&t= of ?k=): de server markeert jouw straten (ik), de straten van anderen worden gedempt getoond */
+function krPL(){const Q=new URLSearchParams(location.search),l=Q.get("l")||Q.get("k"),j=Q.get("j"),t=Q.get("t");return l&&j&&t?`?l=${encodeURIComponent(l)}&j=${encodeURIComponent(j)}&t=${encodeURIComponent(t)}`:""}
+var KR_MIJN=null,KR_DEMP=.3;
+function krDemp(id){return !!KR_MIJN&&!KR_MIJN.has(id)&&!KR_MIJN.has(String(id).split("~")[0])}
+async function krLive(){try{const r=await fetch("/api/ronde"+krPL(),{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
   {let o=document.getElementById("krDicht");if(j.gesloten){if(!o){o=document.createElement("div");o.id="krDicht";o.innerHTML='<div><b>De kalenderkaart is momenteel niet actief.</b><span>Vragen? Neem contact op met het bestuur.</span></div>';document.body.appendChild(o)}return}else if(o)o.remove()}
   window.KR_RES_STOP=j.reserveerStop===true;if(!KR_VERB_OK){KR_VERB_OK=true;try{krVerbergToepassen(j.verborgen)}catch(e){console.warn(e)}}
   const st={},dr={},op={};for(const x of j.straten||[]){st[x.s]=x.st;const d=x.at?krDag(x.at):"";if(d)op[x.s]=d}
+  KR_MIJN=j.persoonlijk?new Set([...(j.straten||[]),...(j.open||[])].filter(x=>x.ik).map(x=>x.s)):null;
   KR_STAND=st;KR_DOOR=dr;KR_OP=op;KR_PEND={};for(const x of j.open||[])if(st[x.s]!=="d")KR_PEND[x.s]=x.st;PER_DOOS=Number(j.perDoos)||100;
   if(j.jaar){document.title="Kalenders "+j.jaar+" VBHA";document.querySelectorAll("[data-krjaar]").forEach(e=>e.textContent="Kalenders "+j.jaar);document.querySelectorAll("[data-krj]").forEach(e=>e.textContent=j.jaar)}
   const n=new Date(j.nu||Date.now());KR_STAND_OP=krDag(n)+" "+n.toLocaleTimeString("nl-BE",{timeZone:"Europe/Brussels",hour:"2-digit",minute:"2-digit"});
