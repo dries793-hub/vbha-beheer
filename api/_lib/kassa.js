@@ -101,10 +101,7 @@ export default async function kassaPubliek(req, res) {
       const exp = String(codeTot(K.code)); // toegang zolang de kassacode geldig is
       return res.status(200).json({ ok: true, token: exp + "." + sig(exp, code), tot: Number(exp) });
     }
-    /* terugkeerpagina na SumUp (/kassa-terug): kan in een ander tabblad of in Safari openen dan de kassa zelf (app op het beginscherm),
-       dus zonder kassatoegang, maar met het geheime betaaltoken van precies deze verkoop. Een "gelukt" wordt zoals bij de kassa nagekeken bij SumUp. */
-    const terug = b.actie === "terug";
-    if (!terug && !tokenOk(K, b.token)) throw httpErr(401, "Je kassatoegang is verlopen. Geef een geldige kassacode in.");
+    if (!tokenOk(K, b.token)) throw httpErr(401, "Je kassatoegang is verlopen. Geef een geldige kassacode in.");
     await rateLimit(sb, req, "kassa", 900, 600, httpErr);
     if (b.actie === "stand") {
       let fuif = null;
@@ -126,22 +123,15 @@ export default async function kassaPubliek(req, res) {
       if (!cash && !kaart && !onlineConfigured()) throw httpErr(501, "Bancontact is niet ingesteld.");
       const { error } = await sb.from("kassa").insert(row); if (error) throw error;
       if (cash) return res.status(200).json({ ok: true, id, bedrag, status: "SUCCEEDED" });
-      if (kaart) return res.status(200).json({ ok: true, id, bedrag, bt: token, sumup: K.sumup, titel: (K.naam || "Kassa").slice(0, 40) });
+      if (kaart) return res.status(200).json({ ok: true, id, bedrag, sumup: K.sumup, titel: (K.naam || "Kassa").slice(0, 40) });
       const { startBetaling } = await import("./betaal.js");
       let bt; try { bt = await startBetaling(sb, req, "kassa", row, { bedrag, jaar: K.jaar, terug: "/betaald" }); }
       catch (e) { console.error("kassa betaling", e); await sb.from("kassa").delete().eq("id", id); throw httpErr(502, "De betaling kon niet gestart worden. Probeer opnieuw."); }
       return res.status(200).json({ ok: true, id, bedrag, deeplink: bt.deeplink, qrcode: bt.qrcode, checkout: bt.checkout, verlooptOp: bt.verlooptOp });
     }
     const row = await haal(sb, b.id); if (!row) throw httpErr(404, "Verkoop niet gevonden.");
-    if (terug) {
-      const t1 = Buffer.from(String(row.data.betaalToken || "")), t2 = Buffer.from(String(b.t || ""));
-      if (!t1.length || t1.length !== t2.length || !crypto.timingSafeEqual(t1, t2) || row.data.betaalwijze !== "sumup") throw httpErr(403, "Ongeldige link.");
-      b.actie = "sumup";
-    }
     if (b.actie === "status") {
       if (row.data.status === "betaald") return res.status(200).json({ ok: true, status: "SUCCEEDED" });
-      // al afgesloten via de terugkeerpagina (geannuleerd/mislukt): meteen melden, ook als SumUp geen transactie heeft
-      if (row.data.betaalwijze === "sumup" && row.data.status === "verlopen" && row.data.sumupFout) return res.status(200).json({ ok: true, status: "FAILED" });
       if (row.data.betaalwijze === "sumup") { const st = await suNakijken(sb, row); return res.status(200).json({ ok: true, status: st }); }
       const { controleerBetaling } = await import("./betaal.js"); const st = await controleerBetaling(sb, "kassa", row);
       return res.status(200).json({ ok: true, status: st && st.status });
