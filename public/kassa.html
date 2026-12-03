@@ -341,7 +341,7 @@ document.addEventListener("click",e=>{if(e.target.closest("[data-min]")){const k
   if(id==="naarApp"){$("#menuL").hidden=true;location.href="/#dashboard";return}
   if(id==="afmeld"){$("#menuL").hidden=true;login();return}
   if(id==="wgUit"){zetWG(false);cashBevestig();return}
-  if(id==="leeg"){MAND={};verkoopScherm()}else if(id==="kaart")kaartBetaal();else if(id==="suOk")suAfronden(true);else if(id==="suNee")suAfronden(false);else if(id==="suOpnieuw")suOpnieuw();else if(id==="suCash")suNaarCash();else if(id==="suQr"){suBewaar(null);bancontact()}else if(id==="afr")bancontact();else if(id==="cash"){if(!mandTot())gratisVerkoop();else cashScherm()}
+  if(id==="leeg"){MAND={};verkoopScherm()}else if(id==="kaart")kaartBetaal();else if(id==="suOk"||id==="suNee"){document.querySelectorAll("#suOk,#suNee").forEach(b=>b.disabled=true);const b=$("#"+id);if(b)b.textContent="Even geduld…";suAfronden(id==="suOk","",true)}else if(id==="suOpnieuw")suOpnieuw();else if(id==="suCash")suNaarCash();else if(id==="suQr"){suBewaar(null);bancontact()}else if(id==="afr")bancontact();else if(id==="cash"){if(!mandTot())gratisVerkoop();else cashScherm()}
   else if(id==="vkStop"){if(VK)post({actie:"stop",id:VK.id}).catch(()=>{});VK=null;clearTimeout(vkT);verkoopScherm()}
   else if(id==="vkNieuw")nieuweQr();else if(id==="vkVolgende"||id==="okVolgende")volgende();else if(id==="cashTerug")verkoopScherm();
   else if(id==="cashOk")cashBevestig();else if(e.target.closest("[data-wg]")){const v=e.target.closest("[data-wg]").dataset.wg;cashOntv=v==="gepast"?mandTot():Number(v);cashTeken()}});
@@ -413,8 +413,8 @@ function suWacht(bedrag){$("#box").innerHTML=tabs()+`<div class="card bq"><div c
   window.suT=setInterval(window.suKijk,4000)}
 /* terug in de app (na Safari of de SumUp-app): meteen de uitkomst ophalen */
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&window.suKijk&&document.getElementById("suOk"))window.suKijk()});
-async function suAfronden(ok,tx){const x=suLees();if(!x){volgende();return}
-  try{const j=await post({actie:"sumup",id:x.id,status:ok?"success":"failed",tx:tx||"",info:SU_INFO||""});if(!(Number(x.bedrag)>0)&&j.bedrag)x.bedrag=j.bedrag;
+async function suAfronden(ok,tx,manueel){const x=suLees();if(!x){volgende();return}
+  try{const j=await post({actie:"sumup",id:x.id,status:ok?"success":"failed",tx:tx||"",info:SU_INFO||"",...(manueel?{manueel:true}:{})});if(!(Number(x.bedrag)>0)&&j.bedrag)x.bedrag=j.bedrag;
     if(j.status==="SUCCEEDED"){suBewaar(null);VK={bedrag:j.bedrag};MAND=x.mand||{};geluktKaart(j.bedrag);return}if(j.status==="PENDING"){suWacht(x.bedrag);return}
     MAND=x.mand||{};$("#box").innerHTML=tabs()+`<div class="card bq nok"><div class="bedrag">${eur(x.bedrag)}</div><p style="margin:6px 0 14px;font-size:17px;color:var(--ink)"><b>De kaartbetaling is niet gelukt</b></p>
       <div class="ks-acts" style="grid-template-columns:repeat(2,1fr)"><button class="btn" id="suOpnieuw">Opnieuw (kaart)</button>${ST.online?`<button class="btn sec" id="suQr">QR</button>`:""}<button class="btn sec" id="suCash">Cash</button><button class="btn sec" id="vkVolgende">Annuleren</button></div></div>`}

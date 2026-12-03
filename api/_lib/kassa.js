@@ -145,8 +145,13 @@ export default async function kassaPubliek(req, res) {
         await sb.from("kassa").update({ data: { ...row.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupTx: tx || (api && api.code) || null, ...(api && api.ok ? { sumupCode: api.code, sumupOk: true } : {}) } }).eq("id", row.id).in("data->>status", ["wacht", "verlopen"]);
         return res.status(200).json({ ok: true, status: "SUCCEEDED", bedrag: row.data.bedrag });
       }
-      // SumUp is nog bezig (PENDING): niet afsluiten, de kassa blijft wachten en vraagt verder na
-      if (api && api.gevonden && !/FAILED|CANCELLED/.test(api.status || "")) return res.status(200).json({ ok: true, status: "PENDING", bedrag: row.data.bedrag });
+      // manueel aangeduid door de verkoper ("✓ Betaald"): boeken, tenzij SumUp de betaling uitdrukkelijk als mislukt kent
+      if (b.manueel && ok && !(api && api.gevonden && /FAILED|CANCELLED/.test(api.status || ""))) {
+        await sb.from("kassa").update({ data: { ...row.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupManueel: true, sumupTx: tx || (api && api.code) || null } }).eq("id", row.id).in("data->>status", ["wacht", "verlopen"]);
+        return res.status(200).json({ ok: true, status: "SUCCEEDED", bedrag: row.data.bedrag });
+      }
+      // SumUp is nog bezig (PENDING): niet afsluiten, de kassa blijft wachten en vraagt verder na (niet als de verkoper zelf "Niet gelukt" koos)
+      if (!b.manueel && api && api.gevonden && !/FAILED|CANCELLED/.test(api.status || "")) return res.status(200).json({ ok: true, status: "PENDING", bedrag: row.data.bedrag });
       await sb.from("kassa").update({ data: { ...row.data, status: "verlopen", sumupFout: String((api && api.gevonden && api.status) || b.status || "mislukt").slice(0, 40), sumupInfo: String(b.info || "").replace(/[^\w=&.:%+ -]/g, "").slice(0, 300), gestopt: new Date().toISOString() } }).eq("id", row.id).eq("data->>status", "wacht");
       return res.status(200).json({ ok: true, status: "FAILED", bedrag: row.data.bedrag, items: row.data.items });
     }
