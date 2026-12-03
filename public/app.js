@@ -2980,7 +2980,10 @@ body:not([data-kft="cad"]) .ds-acties>.kf-act{display:none!important}`,document.
 @media(max-width:760px){.uni-fbar{display:flex!important;flex-wrap:wrap;gap:8px}
  .uni-fbar>.zx-w,.uni-fbar>.search,.uni-fbar>.search-field{flex:1 1 0!important;min-width:0!important;width:auto!important}
  .uni-fbar:not(.uni-open)>select,.uni-fbar:not(.uni-open)>.select-filter,.uni-fbar:not(.uni-open)>label:has(select){display:none!important}
- .uni-fbar>.seg,.uni-fbar>.segmented-filter{flex:1 1 100%}}
+ .uni-fbar>.seg,.uni-fbar>.segmented-filter{flex:1 1 100%}
+ .uni-fbar{flex-direction:row!important;align-items:center!important}
+ .uni-fbar>.zx-w,.uni-fbar>.search,.uni-fbar>.search-field{flex:1 1 calc(100% - 120px)!important;max-width:calc(100% - 112px)!important}
+ .uni-fbar.uni-open>select,.uni-fbar.uni-open>.select-filter,.uni-fbar.uni-open>label:has(select){flex:1 1 100%!important;width:100%!important;max-width:none!important}}
 .uni-klap>.panel-h{cursor:pointer;user-select:none}
 .uni-pijl{margin-left:auto;color:var(--muted);transition:transform .15s;font-size:14px}
 .uni-klap.uni-dicht .uni-pijl{transform:rotate(-90deg)}
