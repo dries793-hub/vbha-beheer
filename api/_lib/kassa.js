@@ -206,7 +206,7 @@ async function suNakijken(sb, row) {
   let t = null; try { t = await sumupTx(row.id); } catch (e) { console.error("sumup tx", e.message); }
   if (t && t.ok) { await sb.from("kassa").update({ data: { ...row.data, status: "betaald", betaaldOp: new Date().toISOString(), sumupCode: t.code, sumupTx: row.data.sumupTx || t.code, sumupOk: true } }).eq("id", row.id).in("data->>status", ["wacht", "verlopen"]); return "SUCCEEDED"; }
   if (t && t.gevonden && /FAILED|CANCELLED/.test(t.status)) return "FAILED";
-  return t && !t.gevonden ? "NONE" : "PENDING"; // NONE: SumUp kent (nog) geen betaling met deze verkoop (bv. verworpen in de SumUp-app)
+  return "PENDING";
 }
 // app (admin): POST /api/mail?f=kassa {actie:"wis", id}
 /* Elk profiel (ook lezen): op de dag van een activiteit met een kassa de openbare kassa openen.

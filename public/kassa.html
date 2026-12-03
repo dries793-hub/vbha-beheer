@@ -390,7 +390,6 @@ function volgende(){clearTimeout(naT);MAND={};VK=null;verkoopScherm()}
    terug naar deze pagina (?sumup=…&smp-status=success|failed). Komt er geen terugkeer (app manueel gesloten), dan vraagt de kassa
    of de betaling gelukt is. */
 const SU_K="vbha_kassa_sumup";let SU_INFO="";
-const SU_APP=/iphone|ipad|ipod/i.test(navigator.userAgent)&&(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches);
 function suBewaar(x){try{if(x)localStorage.setItem(SU_K,JSON.stringify(x));else localStorage.removeItem(SU_K)}catch(e){}}
 // localStorage: SumUp keert soms terug in een nieuw tabblad (dan is sessionStorage leeg)
 function suLees(){try{return JSON.parse(localStorage.getItem(SU_K)||sessionStorage.getItem(SU_K)||"null")}catch(e){return null}}
@@ -403,24 +402,18 @@ async function kaartBetaal(){const t=mandTot();if(!(t>0))return;const b=$("#kaar
 function suOpen(j){const S2=j.sumup||ST.sumup,x0=suLees()||{},terug=s=>location.origin+"/kassa-terug?r="+s+"&id="+encodeURIComponent(j.id)+"&t="+encodeURIComponent(j.bt||x0.bt||""),bedr=Number(j.bedrag).toFixed(2);
   const q=new URLSearchParams({"affiliate-key":S2.key,currency:"EUR",title:j.titel||"Kassa","foreign-tx-id":j.id,"skip-screen-success":"true"});
   if(/android/i.test(navigator.userAgent)){q.set("app-id",S2.appId);q.set("total",bedr);q.set("callback",terug("terug"))}
-  else{q.set("amount",bedr);
-    // app op het beginscherm (iPhone): geen terugkeer-link (iOS zou die in Safari openen); terug via "◀ VBHA" linksboven in de SumUp-app
-    if(SU_APP)q.set("skip-screen-success","false");else{q.set("callbacksuccess",terug("ok"));q.set("callbackfail",terug("nok"))}}
-  window.suTerugOp=0;
+  else{q.set("amount",bedr);q.set("callbacksuccess",terug("ok"));q.set("callbackfail",terug("nok"))}
   suWacht(j.bedrag);location.href="sumupmerchant://pay/1.0?"+q.toString()}
 function suWacht(bedrag){$("#box").innerHTML=tabs()+`<div class="card bq"><div class="bedrag">${eur(bedrag)}</div><p style="margin:6px 0 0;color:var(--ink);font-size:17px"><b>Betaal met de kaartlezer</b></p>
-   <p class="hint" style="margin:6px 0 14px">${SU_APP?"Betaal in de SumUp-app en tik daarna linksboven op <b>◀ VBHA</b>, ook als je de betaling verwerpt. De kassa ziet zelf of ze gelukt is.":"De SumUp-app is geopend. Is de betaling klaar maar kom je niet vanzelf terug? Duid dan hieronder aan wat er gebeurde."}</p>
+   <p class="hint" style="margin:6px 0 14px">De SumUp-app is geopend. Is de betaling klaar maar kom je niet vanzelf terug? Duid dan hieronder aan wat er gebeurde.</p>
    <div class="ks-acts" style="grid-template-columns:1fr 1fr"><button class="btn" id="suOk">✓ Betaald</button><button class="btn sec" id="suNee">Niet gelukt</button></div></div>`
   // bij SumUp navragen of de betaling al binnen is (werkt als de API-sleutel ingesteld is; anders blijft het "PENDING")
   clearInterval(window.suT);let n=0;window.suKijk=async()=>{const x=suLees();if(!x||!document.getElementById("suOk")||++n>150){clearInterval(window.suT);return}
     if(document.hidden)return;try{const j=await post({actie:"status",id:x.id});if(j.status==="SUCCEEDED"&&document.getElementById("suOk")){clearInterval(window.suT);suBewaar(null);VK={bedrag:x.bedrag};MAND=x.mand||{};geluktKaart(x.bedrag)}
-      else if(j.status==="FAILED"&&document.getElementById("suOk")){clearInterval(window.suT);suAfronden(false)}
-      // terug in de app maar SumUp kent na enkele seconden geen betaling: verworpen of afgebroken
-      else if(j.status==="NONE"&&SU_APP&&window.suTerugOp&&Date.now()-window.suTerugOp>=7000&&document.getElementById("suOk")){clearInterval(window.suT);suAfronden(false)}}catch(e){}};
+      else if(j.status==="FAILED"&&document.getElementById("suOk")){clearInterval(window.suT);suAfronden(false)}}catch(e){}};
   window.suT=setInterval(window.suKijk,4000)}
 /* terug in de app (na Safari of de SumUp-app): meteen de uitkomst ophalen */
-document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="visible"||!window.suKijk||!document.getElementById("suOk"))return;
-  window.suTerugOp=Date.now();window.suKijk();clearTimeout(window.suT2);window.suT2=setTimeout(()=>{if(document.getElementById("suOk"))window.suKijk()},7600)});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&window.suKijk&&document.getElementById("suOk"))window.suKijk()});
 async function suAfronden(ok,tx){const x=suLees();if(!x){volgende();return}
   try{const j=await post({actie:"sumup",id:x.id,status:ok?"success":"failed",tx:tx||"",info:SU_INFO||""});if(!(Number(x.bedrag)>0)&&j.bedrag)x.bedrag=j.bedrag;
     if(j.status==="SUCCEEDED"){suBewaar(null);VK={bedrag:j.bedrag};MAND=x.mand||{};geluktKaart(j.bedrag);return}if(j.status==="PENDING"){suWacht(x.bedrag);return}
@@ -470,7 +463,7 @@ async function check(txt){if(S)S.bezig=true;const r=$("#res");
   try{await laad();toon();
     const su=P.get("sumup");if(su){SU_INFO=[...P.entries()].filter(([k])=>/^smp-/.test(k)).map(([k,v])=>k+"="+v).join("&").slice(0,300);history.replaceState(null,"",location.pathname);const st=(P.get("smp-status")||(su==="ok"?"success":su==="nok"?"failed":"")).toLowerCase();
       const x=suLees()||{id:P.get("id")||P.get("foreign-tx-id"),bedrag:0};if(x&&x.id){suBewaar(x);if(st)await suAfronden(st==="success",P.get("smp-tx-code")||"");else suWacht(x.bedrag)}}
-    else{const x=suLees();if(x&&Date.now()-x.op<30*60000){MAND=x.mand||{};suWacht(x.bedrag);window.suTerugOp=Date.now();clearTimeout(window.suT2);window.suT2=setTimeout(()=>{if(window.suKijk&&document.getElementById("suOk"))window.suKijk()},7600)}else if(x)suBewaar(null)}}
+    else{const x=suLees();if(x&&Date.now()-x.op<30*60000){MAND=x.mand||{};suWacht(x.bedrag)}else if(x)suBewaar(null)}}
   catch(e){if(!fout(e))$("#box").innerHTML=`<div class="card"><p style="margin:0">${esc(e.message)}</p><button class="btn" onclick="location.reload()">Opnieuw</button></div>`}})();
 </script>
 </body>
