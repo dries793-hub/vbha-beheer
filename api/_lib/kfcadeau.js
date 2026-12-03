@@ -30,6 +30,14 @@ registreer({ key: "kinderfeest-voorraad", naam: "Kinderfeest: gekozen cadeau nie
   velden: [["voornaam", "Voornaam"], ["kind", "Naam kind"], ["artikel", "Artikel"], ["winkel", "Winkel"], ["tot", "Kiezen tot en met"], ["link_cadeau", "Link cadeaupagina"], ["knop_cadeau", "Knop ander artikel kiezen"]],
   voorbeeld: { voornaam: "Jan", kind: "Lotte", artikel: "LEGO City brandweerwagen", winkel: "bol.com", tot: "woensdag 9 december 2026", link_cadeau: "https://vbha.be/cadeau" } });
 
+registreer({ key: "kinderfeest-cadeau-herinnering", naam: "Kinderfeest: herinnering cadeau kiezen", wanneer: "Automatisch, een instelbaar aantal dagen (standaard 7) voor het einde van de keuzetermijn, aan de ingeschreven ouders die nog niet voor elk kind een cadeau kozen.",
+  onderwerp: "Herinnering: kies het cadeau voor het kinderfeest {jaar}",
+  body: KP("Dag {voornaam}!") + KP("Je koos nog geen cadeau voor:") + "<p>{kinderen}</p>"
+    + KP("Kies het cadeau <b>tot en met {tot}</b> via de knop hieronder. Kies je niets tegen die datum, dan voorzien we voor het bedrag hierboven een waardebon van bol.com.")
+    + "<p>{knop_cadeau}</p>" + KP("Tot op het kinderfeest!"),
+  velden: [["voornaam", "Voornaam"], ["jaar", "Jaar"], ["tot", "Kiezen tot en met"], ["kinderen", "Kinderen zonder keuze, met budget"], ["link_cadeau", "Link cadeaupagina"], ["knop_cadeau", "Knop cadeau kiezen"]],
+  voorbeeld: { voornaam: "Jan", jaar: "2026", tot: "woensdag 9 december 2026", link_cadeau: "https://vbha.be/cadeau" } });
+
 const sleutel = () => String(process.env.BETAAL_GEHEIM || process.env.SUPABASE_SERVICE_ROLE_KEY || "");
 export const kfcToken = id => crypto.createHmac("sha256", sleutel()).update(`vbha-kfcadeau|${id}`).digest("base64url").slice(0, 22);
 export function kfcKlopt(id, t) {
@@ -616,6 +624,47 @@ export async function kfBonCron(sb) {
         ok = true; uit.kinderen++; return { ...k, cadeau: { bon: true, auto: true, op: new Date().toISOString(), door: "automatisch (geen keuze voor de deadline)" } };
       });
       if (ok) { const { error: e2 } = await sb.from("kinderfeest").update({ data: { ...d, kinderen: K } }).eq("id", r.id); if (e2) throw e2; }
+    }
+  }
+  return uit;
+}
+
+/* ---------- herinnering: X dagen (standaard 7) voor het einde van de keuzetermijn ----------
+   Eén keer per inschrijving (data.cadeauHerinnering), vanaf 10u, enkel voor ingeschreven kinderen binnen de leeftijdsgrens
+   met een budget en zonder keuze. Aan/uit en het aantal dagen: Kinderfeest › tandwiel (mail.herinnering, mail.herinnerDagen). */
+const geenKeuze = (k, M, c) => {
+  if (!k || (k.cadeau && (k.cadeau.bon || (k.cadeau.items || []).length))) return false;
+  if (k.geb && c.leeftijd != null && Number(String(k.geb).slice(0, 4)) < Number(M.datum.slice(0, 4)) - Number(c.leeftijd)) return false;
+  const B = budgetVan(k.geb, M, k); return B.budget > 0;
+};
+export async function kfHerinnerCron(sb) {
+  const uur = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Brussels", hour: "2-digit", hour12: false })) % 24;
+  if (uur < 10) return { wacht: true };
+  const { algemeen: alg } = await import("./publiek.js"), A = await alg(sb), nu = vandaagISO(), uit = { mails: 0 };
+  for (const jaar of [Number(A.jaar), Number(A.jaar) + 1]) {
+    const c = await configDoc(sb, "kf_" + jaar); if (!c || !Object.keys(c).length) continue;
+    const M = kfcInstellingen(c, jaar); if (M.cadeau === false || M.keuze !== true || M.herinnering === false) continue;
+    const dagen = Math.max(1, Math.min(30, Math.round(Number(M.herinnerDagen)) || 7));
+    const t = new Date(M.tot + "T12:00:00Z"); t.setUTCDate(t.getUTCDate() - dagen); const vanaf = t.toISOString().slice(0, 10);
+    if (nu < vanaf || nu > M.tot) continue;
+    const { data: R, error } = await sb.from("kinderfeest").select("id,data").eq("data->>jaar", String(jaar)); if (error) throw error;
+    const L = (R || []).filter(r => { const d = r.data || {}; return !d.geannuleerd && d.status !== "geannuleerd" && !d.cadeauHerinnering && Array.isArray(d.kinderen)
+      && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(String(d.email || "").trim()) && d.kinderen.some(k => geenKeuze(k, M, c)); });
+    if (!L.length) continue;
+    const { huisstijl } = await import("./bevestiging.js");
+    const e = x => String(x ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+    const eu = n => "€" + Number(n || 0).toLocaleString("nl-BE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const knop = u => `<table role="presentation" border="0" cellspacing="0" cellpadding="0" style="margin:0 0 18px"><tr><td bgcolor="#C0161F" style="border-radius:8px"><a href="${e(u)}" style="display:inline-block;padding:12px 22px;font-family:Arial,sans-serif;font-size:15px;font-weight:bold;color:#ffffff;text-decoration:none;border-radius:8px">Cadeau kiezen</a></td></tr></table>`;
+    const batch = "kfherinner-" + jaar + "-" + Date.now(), op = new Date().toISOString();
+    for (const r of L) {
+      const d = r.data; let vn = String(d.lid || "").split(" ").slice(-1)[0];
+      if (d.lidId) { const { data: l } = await sb.from("leden").select("data").eq("id", d.lidId).maybeSingle(); if (l && l.data && l.data.voornaam) vn = l.data.voornaam; }
+      const kids = d.kinderen.filter(k => geenKeuze(k, M, c)).map(k => `<li style="margin:0 0 4px"><b>${e(k.naam)}</b>: cadeau ter waarde van <b>${eu(budgetVan(k.geb, M, k).budget)}</b></li>`).join("");
+      const m = await sysMail(sb, "kinderfeest-cadeau-herinnering", { voornaam: e(vn), jaar, tot: e(lang(M.tot)), kinderen: `<ul style="margin:0 0 15px;padding-left:22px">${kids}</ul>`, link_cadeau: e(kfcLink(r.id)), knop_cadeau: knop(kfcLink(r.id)) });
+      const { error: e1 } = await sb.from("mail_wachtrij").insert({ batch, data: { aan: String(d.email).trim(), aanNaam: d.lid || "", onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging), antwoordAan: "info@vbha.be" } }); if (e1) throw e1;
+      const { data: vers } = await sb.from("kinderfeest").select("data").eq("id", r.id).maybeSingle();
+      await sb.from("kinderfeest").update({ data: { ...((vers && vers.data) || d), cadeauHerinnering: { op, dagen } } }).eq("id", r.id);
+      uit.mails++;
     }
   }
   return uit;

@@ -11,6 +11,7 @@ export const KOP = {
   "kinderfeest-bevestiging": ["Bevestiging", "Kinderfeest {jaar}"],
   "kinderfeest-cadeaukeuze": ["Kinderfeest {jaar}", "Cadeaukeuze ontvangen"],
   "kinderfeest-cadeau-online": ["Kinderfeest {jaar}", "Kies het cadeau"],
+  "kinderfeest-cadeau-herinnering": ["Kinderfeest {jaar}", "Herinnering: kies het cadeau"],
   "kinderfeest-voorraad": ["Kinderfeest", "Cadeau niet meer op voorraad"],
   "kinderfeest-invullink": ["Kinderfeest {jaar}", "Inschrijving"],
   "familiedag-bevestiging": ["Bevestiging", "{titel}"],
