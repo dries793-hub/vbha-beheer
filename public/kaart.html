@@ -256,6 +256,7 @@ html.kr-vol-aan,html.kr-vol-aan body{overflow:hidden}
 </div></div>
 <section class="kr-sp" id="krSp" hidden role="dialog" aria-modal="true" aria-label="Zoek een straat"><div class="kr-sp-bar"><button type="button" id="krSpBack" aria-label="Terug naar de kaart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><input id="krSpIn" type="search" placeholder="Zoeken" autocomplete="off" enterkeyhint="go" aria-label="Zoek een straat"></div><p class="empty" id="krSpEmpty" hidden>Geen straat gevonden.</p><ul id="krSpList"></ul></section>
 <script src="/lib/leaflet.min.js" integrity="sha512-puJW3E/qXDqYp9IfhAI54BJEaWIfloJ7JWs7OeD5i6ruC9JZL1gERT1wjtwXFlh7CjE7ZJ+/vcRZRkIYIb6p4g==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="/api/ronde?telling=js"></script>
 <script type="text/plain" id="krGrens">
 Aalst }vzuH}~~WpDr[hCEpDjX?xDdIfZvEjYzG~p@y@rAvClFXTVhJjBLz@jEsGpC`AbCLbBkEbC?tHtAbIbDxL~BMt@nGkETeDfB}CvCsGbQpBnRl@eBx@P`EzEsG~HdClGyAzApCdGy@vBpCR[dCDFmEjU~GxB{AnKx@nDzFnCfLHzGvF~DlCC|NyCjFQxBgAq@gAn@sBnBaAzAwAt@cCDoAbA}BlAyBxCuCnCwCz@sD`DoBZ{@hBo\oNe@vJGhIbBpJV~Kq@zLgBhOmDjEeItHu@|BP`G`AdK`DxKBnBu@jDf@tH_@b@WKqHnAoBjAXvE}@v@aA`BwE{LyA|FOtBHLS`AuA|EKB}CrIiGgFS]E_AWwBkCwBoCqDgAmCgAmBHc@y@qCyEwJUeBJ_Bm@yAm@_@iCgEsAK_@g@c@eDWaEn@iBmBoCYu@OeARmC}CuCe@d@gAEoGzGsJ`Gw@hBWZ[Hs@UaBx@kGdEQw@@kBU}@~BeBb@aA}A_E[_Dg@kBQ{HJw@Wu@Xm@XcEnAmCVeAh@SD_ASoATw@lAc@dAIdCdCfBqAzBeCi@q@HaBb@y@k@oAjBsDkFsH_A_DJoBkAy@HeAe@{@EmBOcANgA~@uAxBG`AgDz@wAdAOFoBrFyBz@}Bo@qBQcMcASDm@K_AyAmDs@mGyBHCkAwD^O}G_BsI}MeBqLqCeJ_FoFqEeFwIeCaMiQcZXiAn@y@nAeGxAqAtEIVf@bAkCjEwFr@_Ex@mG|ByDhBqAVk@hFoH~B{JbB\Lk@v@yPzC{_@]iACmO`AsA_@}@~Cg[hJgDe@iBxE{D`AlEzFaHlRaNlFZfFaI~Fr@jDnBk@dB|AnAhByBj@GLv@d@^b@s@lNQEkAoEeI?w@fDClF{DxEaHLsArDgFhHeGpJoA`Mqd@
 Gijzegem gkbvHa{vW_bAcmAsAwA{GaFu@fBWHGNOfBY`@q@O{@}Bw@Q{AJuA`@uA~AC~@BXJNlBj@b@^XxBCj@yBzBq@ZMXRZF^_DzHq@x@uFrEaBnIcAfH_AxB{D~C{BhAwElD}B|Bc@n@c@R}BOg@j@[bD|A`F@z@Px@Zp@t@d@Fl@LR~@l@d@Ch@ZH\TNZp@e@fCC~@PPIz@@vASbBQp@u@`Bi@vC@hA[\O|@k@Wi@b@?r@HfAL^KrCB~@z@~Cf@b@h@dAHrAVbBx@r@dBhCFt@d@dB?x@s@f@OVQhABPzCnGbGtHXL|AfDx@hC~B~EOVZh@lAfBZu@VTZl@m@lBtAnAe@fD@pADf@l@b@h@jAV`A^|Gg@t@JrBgBnLlAhA^rALfCTf@@`@GzBUzCeCxEWrKr@BnAdFpApHz@Jz@n@|@v@l@|@bAv@hABNLrAR`Ar@tFcFt@gAj@yAJc@?kCb@sG@aAfAkGCY_BeEB_Ef@eDfCmH~@eEl@mDh@}HzDcK|AcK`BoH}EgFfBsN}CaBwAuBp@sFv@yAtC]lAb@|AWz@{FYc@b@mCZkAjA\jCoMt@}Br@kM}@?BaC`B]z@lAZC\[d@oBbCqCAkCOqCtB}D\@xA}FE_AlBmDdBr@r@tBNi@n@aAZmAZe@`AK^gA
@@ -2653,7 +2654,7 @@ const KR_ALLE=(()=>{const el=document.getElementById("krData");if(!el)return[];
     const id=w==="Centrum"?krSlug(n):krSlug(n)+"--"+krSlug(w),g=m[4].trim().split(" ").map(krDecode).filter(part=>part.filter(krBinnen).length*2>=part.length);
     const s=per.get(id);if(s){s.g.push(...g);s.pg.push(...g.map(()=>gen));s.a+=+m[3];continue}
     const x={id,n,w,a:+m[3],gen,g,pg:g.map(()=>gen)};per.set(id,x);uit.push(x)}
-  return uit.filter(s=>s.g.length)})();
+  return krTelStraat(uit.filter(s=>s.g.length))})();
 const KR_VERBORGEN=["Den Haring","Villalaan","Frans Blanckaertdreef","Utopiaplein","Hoveniersplein","Apostelstraat"];
 const KR_STREETS=KR_ALLE.filter(s=>!KR_VERBORGEN.includes(s.n));
 let PER_DOOS=100;
@@ -2667,6 +2668,10 @@ const KR={ss:new Set(),map:null,lines:new Map(),labels:null,labelAt:null,sel:nul
    Stabiele ids: elk stuk lijn heeft een generatie (#gen in krData). Lijnen worden enkel opgedeeld door lijnen van dezelfde of een
    oudere generatie, en een straat wordt per generatie apart opgedeeld en genummerd (oudste eerst). Zo veranderen de stukken van
    bestaande straten niet als er later straten of stukken straat bijkomen. */
+/* Officiële telling (Adressenregister, op de server gesynchroniseerd): <script src="/api/ronde?telling=js"> zet window.KR_TELLING={op,seg,str}.
+   Dan is a het officiële aantal adressen (stuk; straat = som van haar stukken) en sch de vroegere schatting, enkel ter info. Zonder telling: de ingebouwde cijfers. */
+function krTel(){return typeof window!=="undefined"&&window.KR_TELLING&&window.KR_TELLING.seg?window.KR_TELLING:null}
+function krTelStraat(L){const T=krTel();if(T)for(const s of L){if(s.sch==null)s.sch=s.a;s.a=+T.str[s.id]||0}return L}
 /* Aantal adressen per stuk uit het Adressenregister (<script id="krAdr">: "stuk-id aantal"); anders volgens de lengte van het stuk. */
 const KR_ADR=(()=>{const m=new Map(),el=typeof document!=="undefined"&&document.getElementById("krAdr");if(el)for(const l of el.textContent.trim().split("\n")){const x=l.trim().split(" ");if(x.length===2)m.set(x[0],+x[1])}return m})();
 const KR_KNIP=new Set(["alfred-nichelsstraat"]);
@@ -2700,7 +2705,7 @@ function krMaakDelen(streets){const key=p=>p[0].toFixed(5)+","+p[1].toFixed(5),c
       const pts=s.g.flat(),q0=pts[0],ver=pts.reduce((b,p)=>dist(q0,p)>dist(q0,b)?p:b,q0),ax=[ver[0]-q0[0],ver[1]-q0[1]],pr=gs=>{const m=gs.flat(),c=m[Math.floor(m.length/2)];return (c[0]-q0[0])*ax[0]+(c[1]-q0[1])*ax[1]};
       alle.length=0;for(const gs of [...M.values()].sort((a,b)=>pr(a)-pr(b))){const e=gs.flat();alle.push({g:gs,k:[e[0],e[e.length-1]]})}}
     const len=alle.map(gr=>gr.g.reduce((x,g)=>x+lengte(g),0)),L=len.reduce((a,b)=>a+b,0)||1;
-    out.set(s.id,alle.map((gr,i)=>({id:s.id+"~"+i,sid:s.id,nr:i+1,g:gr.g,k:gr.k,len:len[i],a:KR_ADR.has(s.id+"~"+i)?KR_ADR.get(s.id+"~"+i):Math.max(alle.length>1?1:0,Math.round(s.a*len[i]/L))})))}
+    out.set(s.id,alle.map((gr,i)=>({id:s.id+"~"+i,sid:s.id,nr:i+1,g:gr.g,k:gr.k,len:len[i],sch:KR_ADR.has(s.id+"~"+i)?KR_ADR.get(s.id+"~"+i):Math.max(alle.length>1?1:0,Math.round((s.sch??s.a)*len[i]/L))})).map(d=>(d.a=krTel()?+krTel().seg[d.id]||0:d.sch,d)))}
   return out}
 const KR_DELEN=krMaakDelen(KR_ALLE),KR_DEEL=new Map([...KR_DELEN.values()].flat().map(d=>[d.id,d]));
 const krDeelStand=sid=>{const L=KR_DELEN.get(sid)||[];let d=0,r=0;for(const x of L){if(KR_STAND[x.id]==="d")d++;else if(KR_STAND[x.id]==="r")r++}return{n:L.length,d,r}};

@@ -21,6 +21,9 @@ export default async function handler(req, res) {
     if (req.query && req.query.dozen) return await dozenVan(req, res);
     if (req.query && req.query.ik) return await wieBenIk(req, res);
     if (req.query && req.query.mijn != null) return await mijnStraten(req, res);
+    if (req.query && req.query.telling != null) { const T = await (await import("./adressen.js")).tellingPubliek(admin()).catch(() => null);
+      res.setHeader("Cache-Control", "public, max-age=60, s-maxage=300"); res.setHeader("Content-Type", "application/javascript; charset=utf-8");
+      return res.status(200).send("window.KR_TELLING=" + JSON.stringify(T) + ";"); }
     if (req.query && req.query.kalenders != null) { res.setHeader("Cache-Control", "public, max-age=3600"); const ids = schoonStraten(String(req.query.kalenders).split(",")); const a = await adressenVan(ids); return res.status(200).json({ kalenders: a.reduce((t, x) => t + (x || 0), 0), per: Object.fromEntries(ids.map((id, i) => [id, a[i] ?? null])) }); }
     if (req.query && req.query.geojson != null) return await geoJson(req, res);
     const sb = admin();
@@ -52,8 +55,9 @@ export default async function handler(req, res) {
    Wie: persoonlijke link (l, j, t: handtekening klopt) -> bron "personal_link"; anders een gekozen naam uit de ledenlijst
    (lidId) -> bron "manual_member_selection". Dat is identificatie, geen aanmelding: het geeft nooit toegang tot beheer of gegevens.
    De databasefuncties (supabase/ronde-controle.sql) doen alles in één transactie, na elkaar per jaar (geen dubbele reservaties). */
-let KRA = null; // aantal adressen per straat en per stuk (gegenereerd uit de kaart)
-const adressenVan = async straten => { if (!KRA) KRA = (await import("./kr_adressen.js")).default; return straten.map(s => KRA[s]); };
+// aantal adressen per straat en per stuk: officiële telling uit het Adressenregister (adressen.js), anders de cijfers van de kaart
+const krA = async () => (await import("./adressen.js")).krTelling(admin());
+const adressenVan = async straten => { const KRA = await krA(); return straten.map(s => KRA[s]); };
 const schoonStraten = x => [...new Set((Array.isArray(x) ? x : []).map(String).filter(s => /^[\w.~-]{1,80}$/.test(s)))].slice(0, 60);
 const toonVan = l => l.voornaam && l.an ? `${l.voornaam} ${l.an}` : l.naam;
 async function wie(sb, A, b) {
@@ -94,7 +98,7 @@ function conflictFout(C, straten) {
 /* Een hele straat kiezen terwijl een collega al een stuk ervan reserveerde of bedeelde: in plaats van alles te weigeren,
    neemt de server enkel de stukken die nog vrij zijn (bij melden ook de stukken die al op jouw naam staan). */
 async function vrijeStukken(sb, jaar, straten, lidId, melden) {
-  if (!KRA) KRA = (await import("./kr_adressen.js")).default;
+  const KRA = await krA();
   const uit = [], weg = [];
   for (const s of straten) {
     if (s.includes("~")) { uit.push(s); continue; }
@@ -218,7 +222,7 @@ async function meld(req, res, b) {
     if (!m || m.id === lid.id) throw httpErr(400, "Kies met wie je de bedeling deed uit de lijst.");
     dozen.samenId = m.id; dozen.samen = toonVan(m); }
   // stukken van een straat die als geheel op jouw naam staat: de server splitst de reservatie eerst op (alle stukken van die straat)
-  if (!KRA) KRA = (await import("./kr_adressen.js")).default;
+  const KRA = await krA();
   const delen = {}; for (const s of straten) if (s.includes("~")) { const sid = s.split("~")[0]; if (!delen[sid]) delen[sid] = Object.keys(KRA).filter(k => k.startsWith(sid + "~")); }
   const { data: r, error } = await sb.rpc("ronde_meld", { p_id: key, p_jaar: Number(A.jaar), p_straten: straten, p_lid: lid.id, p_naam: lid.naam, p_toon: toonVan(lid),
     p_by: [lid.voornaam, lid.an].filter(Boolean).join(" ") || lid.naam, p_bron: bron, p_gemeld: aantal, p_adressen: adressen, p_dozen: dozen, p_delen: delen });

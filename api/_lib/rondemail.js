@@ -33,7 +33,7 @@ export async function reservatieMails(sb) {
   if (error) throw error;
   const G = new Map(); for (const r of R || []) { const d = r.data || {}; if (!d.lidId) continue; if (!G.has(d.lidId)) G.set(d.lidId, []); G.get(d.lidId).push(r); }
   const nu = Date.now(), uit = [];
-  const ADR = (await import("./kr_adressen.js")).default, NM = (await import("./kr_namen.js")).default;
+  const ADR = await (await import("./adressen.js")).krTelling(sb), NM = (await import("./kr_namen.js")).default;
   const { data: J } = await sb.from("jaren").select("data").eq("id", String(A.jaar)).maybeSingle(); const per = Number(J?.data?.perDoos) || 100;
   for (const [lidId, rs] of G) {
     const laatst = Math.max(...rs.map(r => Date.parse(r.data.at || "") || 0)); if (nu - laatst < WACHT) continue; // nog even wachten: misschien reserveert het lid nog straten
