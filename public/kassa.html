@@ -457,7 +457,8 @@ async function check(txt){if(S)S.bezig=true;const r=$("#res");
   setTimeout(()=>{if(S)S.bezig=false;const x=$("#res");if(x)x.hidden=true},2000)}
 /* ---------- start ---------- */
 (async()=>{const P=new URLSearchParams(location.search),c=P.get("code");if(c)history.replaceState(null,"",location.pathname);
-  if(c&&(!TOK)){login();$("#kc").value=c;$("#fl").requestSubmit();return}
+  // geopend vanuit de app (met ?code=): altijd met die code aanmelden, ook als er nog een oudere (verlopen) kassatoegang bewaard is
+  if(c){login();$("#kc").value=c;$("#fl").requestSubmit();return}
   if(!TOK){login();return}
   $("#box").innerHTML='<div class="card"><p style="margin:0;color:var(--muted)">Kassa laden…</p></div>';
   try{await laad();toon();
