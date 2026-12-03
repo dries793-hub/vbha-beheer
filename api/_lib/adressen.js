@@ -154,13 +154,13 @@ export async function tellingPubliek(sb) {
    GET  ?straat=<kaartstraat>          adressen van die straat (binnen én buiten het gebied), voor het straatdetail
    GET  ?bbox=zuid,west,noord,oost     adressen in dat gebied (laag "Adrespunten"), max. 4000
    GET  ?sync=1                        stand van de synchronisatie
-   POST {actie:"start"|"pagina"|"afronden"}  synchroniseren (administrator), of als geplande taak (alles na elkaar, tot ±50 s per oproep) */
+   POST {actie:"start"|"pagina"|"afronden"}  synchroniseren (administrator), of als geplande taak: één keer per jaar op 1 september (alles na elkaar, tot ±50 s per oproep) */
 export async function adressenApi(req, res) {
   const { admin, requireUser, isDbCron, httpErr } = await import("./sb.js");
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "POST" && await isDbCron(req)) { const sb = admin(), t0 = Date.now();
     let S = (await cfgLees(sb, "adressync")) || {};
-    if (!S.run) { const vorig = S.laatste && Date.parse(S.laatste.op); if (vorig && Date.now() - vorig < 25 * 864e5) return res.status(200).json({ wacht: true, laatste: S.laatste }); await syncStart(sb) }
+    if (!S.run) { const vorig = S.laatste && Date.parse(S.laatste.op); if (vorig && Date.now() - vorig < 300 * 864e5) return res.status(200).json({ wacht: true, laatste: S.laatste }); await syncStart(sb) }
     let r; do { r = await syncPagina(sb) } while (!r.klaar && Date.now() - t0 < 40000);
     if (r.klaar) return res.status(200).json({ klaar: true, laatste: await syncAfronden(sb) });
     return res.status(200).json({ bezig: true, run: r.run }) }
