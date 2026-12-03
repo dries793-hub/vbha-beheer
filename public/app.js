@@ -2937,4 +2937,10 @@ body:not([data-kft="cad"]) .ds-acties>.kf-act{display:none!important}`,document.
  .inst-tabs button{padding:10px 10px 9px;font-size:13.5px}
  .inst-meteen{font-size:12px}
  .inst .spi-st-r{flex-wrap:wrap;gap:10px}
-}`,document.head.appendChild(e)}
+}`,document.head.appendChild(e)}{const e=document.createElement("style");e.textContent=`
+.inst .inst-sub,.inst .help,.inst .pi-note,.inst span.help,.inst .fld>small.muted,.inst .fld>.muted.small,
+.inst label.inst-rij small,.inst label.inst-rij .muted,.inst label.inst-open small,.inst label.sp-nat small,.inst .bj-sw>.muted,
+.inst .inst-k>p,.inst p.inst-k,.inst form>p.muted,.inst form>p.full,.inst .pi-sec>p,.inst .ka-qr-b>span.muted,
+.inst .modal-b p.muted.small,.inst .modal-b div.muted.small:not(:has(*)),.inst .modal-b>.note.info,.inst form>.note.info,
+.inst .hu-sub,.inst .fu-ex,.inst .spi-st>p,.inst .spi-st>small{display:none!important}
+.ver-p .panel-b>p.muted{display:none}`,document.head.appendChild(e)}
