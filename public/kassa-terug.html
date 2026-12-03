@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kaartbetaling · VBHA</title>
+<link rel="icon" href="/favicon.png">
+<link rel="stylesheet" href="/fonts/inter.css">
+<style>
+:root{--bg:#F5F5F6;--surface:#FFFFFF;--ink:#1A1B1E;--muted:#686B71;--line:#E5E6E8;--accent:#C0161F;--good:#18794A;--good-soft:#E3F4EA;--bad-soft:#FCEBEC;--f:"Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+@media (prefers-color-scheme:dark){:root{--bg:#111214;--surface:#1A1B1E;--ink:#ECEDEF;--muted:#9B9EA5;--line:#2A2C30;--good-soft:#12301F;--bad-soft:#3A1416}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px}
+.card{width:100%;max-width:420px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:30px 24px;text-align:center}
+.ic{width:72px;height:72px;border-radius:50%;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;font-size:36px;font-weight:700;background:var(--line);color:var(--muted)}
+.ok .ic{background:var(--good-soft);color:var(--good)}.nok .ic{background:var(--bad-soft);color:var(--accent)}
+.bedrag{font-size:34px;font-weight:700;letter-spacing:-.01em;margin:0}
+h1{font-size:20px;margin:4px 0 18px}
+.terug{background:var(--bg);border-radius:12px;padding:16px;font-size:15px;text-align:left}
+.terug b{display:block;font-size:16px;margin-bottom:4px}
+.terug ol{margin:6px 0 0;padding-left:20px;color:var(--muted)}
+.klein{font-size:13px;color:var(--muted);margin:14px 0 0}
+.spin{width:28px;height:28px;border:3px solid var(--line);border-top-color:var(--accent);border-radius:50%;margin:10px auto;animation:d .8s linear infinite}@keyframes d{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div class="card" id="box"><div class="spin"></div><p style="margin:0;color:var(--muted)">Betaling nakijken…</p></div>
+<script>
+/* Terugkeer na een kaartbetaling in de SumUp-app.
+   - Zelfde browser als de kassa (de verkoop staat in deze browser bewaard): meteen door naar de kassa, die verder afrondt.
+   - Anders (kassa als app op het beginscherm: iOS opent deze link in Safari): de uitkomst doorgeven aan de server
+     (een "gelukt" kijkt de server na bij SumUp) en vragen om terug te keren naar de VBHA-app; die haalt de uitkomst zelf op. */
+(async()=>{
+  const P=new URLSearchParams(location.search),id=P.get("id")||P.get("foreign-tx-id")||"",t=P.get("t")||"",r=P.get("r")||"";
+  const smp=[...P.entries()].filter(([k])=>/^smp-/.test(k)),st=(P.get("smp-status")||(r==="ok"?"success":r==="nok"?"failed":"")).toLowerCase();
+  let x=null;try{x=JSON.parse(localStorage.getItem("vbha_kassa_sumup")||"null")}catch(e){}
+  if(x&&x.id===id){const q=new URLSearchParams([["sumup",r||"terug"],["id",id],...smp]);location.replace("/kassa?"+q.toString());return}
+  const box=document.getElementById("box"),eur=n=>"€ "+Number(n||0).toFixed(2).replace(".",",");
+  const toon=(cls,ic,titel,bedrag,extra)=>{box.className="card "+cls;box.innerHTML=`<div class="ic">${ic}</div>${bedrag!=null?`<p class="bedrag">${eur(bedrag)}</p>`:""}<h1>${titel}</h1>
+    <div class="terug"><b>Ga nu terug naar de VBHA-kassa</b>De kassa toont daar zelf het resultaat.<ol><li>Veeg onderaan omhoog en houd even vast (of druk twee keer op de thuisknop).</li><li>Kies de <b style="display:inline">VBHA</b>-app.</li></ol></div>${extra||""}`};
+  if(!id||!t){toon("nok","!","Onvolledige link",null,'<p class="klein">Kijk in de kassa of de betaling gelukt is.</p>');return}
+  try{const res=await fetch("/api/kassa",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({actie:"terug",id,t,status:st||"failed",tx:P.get("smp-tx-code")||"",info:smp.map(([k,v])=>k+"="+v).join("&").slice(0,300)})});
+    const j=await res.json().catch(()=>({}));if(!res.ok)throw new Error(j.error||"Fout");
+    if(j.status==="SUCCEEDED")toon("ok","✓","Betaald met kaart",j.bedrag);
+    else if(j.status==="PENDING")toon("","…","Betaling nog bezig",j.bedrag,'<p class="klein">SumUp verwerkt de betaling nog; de kassa volgt ze verder op.</p>');
+    else toon("nok","✕",st==="success"?"Betaling niet bevestigd":"Betaling geannuleerd of mislukt",j.bedrag,'<p class="klein">In de kassa kan je opnieuw proberen of cash afrekenen.</p>')}
+  catch(e){toon("nok","!","Kon de betaling niet nakijken",null,'<p class="klein">Kijk in de kassa of de betaling gelukt is.</p>')}
+})();
+</script>
+</body>
+</html>
