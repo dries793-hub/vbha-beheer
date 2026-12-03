@@ -2945,4 +2945,5 @@ body:not([data-kft="cad"]) .ds-acties>.kf-act{display:none!important}`,document.
 .inst .inst-k>p,.inst p.inst-k,.inst form>p.muted,.inst form>p.full,.inst .pi-sec>p,.inst .ka-qr-b>span.muted,
 .inst .modal-b p.muted.small,.inst .modal-b div.muted.small:not(:has(*)),.inst .modal-b>.note.info,.inst form>.note.info,
 .inst .hu-sub,.inst .fu-ex,.inst .spi-st>p,.inst .spi-st>small{display:none!important}
-.ver-p .panel-b>p.muted{display:none}`,document.head.appendChild(e)}
+.ver-p .panel-b>p.muted{display:none}
+#modal .inst [hidden]{display:none!important}`,document.head.appendChild(e)}
