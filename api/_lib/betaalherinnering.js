@@ -270,7 +270,7 @@ export async function betaalHerinneringCron(sb) {
   if (!smtpConfigured()) return { mail: "niet ingesteld" };
   const cfg = await bhConfig(sb), nu = vandaagBxl();
   if (!cfg.banket.aan && !cfg.lidgeld.aan && !cfg.inschrijven.aan) return { uit: true };
-  if (cfg.laatsteDag === nu || uurBxl() < Number(cfg.uur ?? 10)) return { wacht: true };
+  if (cfg.laatsteDag === nu || uurBxl() !== Number(cfg.uur ?? 10)) return { wacht: true };
   // eerst de dag vastleggen: een tweede aanroep (of een fout halverwege) mag nooit dubbel mailen
   const { data: cur } = await sb.from("config").select("data").eq("id", "betaalherinnering").maybeSingle();
   await sb.from("config").upsert({ id: "betaalherinnering", data: { ...((cur && cur.data) || {}), laatsteDag: nu } });

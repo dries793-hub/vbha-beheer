@@ -639,7 +639,7 @@ const geenKeuze = (k, M, c) => {
 };
 export async function kfHerinnerCron(sb) {
   const uur = Number(new Date().toLocaleString("en-GB", { timeZone: "Europe/Brussels", hour: "2-digit", hour12: false })) % 24;
-  if (uur < 10) return { wacht: true };
+  if (uur !== 10) return { wacht: true }; // alle automatische herinneringen vertrekken om 10u
   const { algemeen: alg } = await import("./publiek.js"), A = await alg(sb), nu = vandaagISO(), uit = { mails: 0 };
   for (const jaar of [Number(A.jaar), Number(A.jaar) + 1]) {
     const c = await configDoc(sb, "kf_" + jaar); if (!c || !Object.keys(c).length) continue;

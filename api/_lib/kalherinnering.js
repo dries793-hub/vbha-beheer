@@ -64,7 +64,7 @@ export async function kalHerinneringCron(sb) {
   }
   const X = await stand(sb); if (!X.aan) return { uit: true };
   const nu = vandaagBxl();
-  if (!X.deadline || nu < X.op || nu > X.deadline || uurBxl() < 10) return { wacht: X.op || null };
+  if (!X.deadline || nu < X.op || nu > X.deadline || uurBxl() !== 10) return { wacht: X.op || null };
   if (X.vorige) return { al: X.vorige.op };
   if (!smtpConfigured()) return { geenSmtp: true };
   const doel = X.lijst.filter(x => geldig(x.aan)), berichten = [];

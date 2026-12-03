@@ -516,7 +516,7 @@ export async function factuurOnlineBetaald(sb, id) {
 const uurBrussel = () => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Brussels", hour: "2-digit", hour12: false }).format(new Date()));
 export async function factuurCron(sb) {
   const cfg = await fcConfig(sb), H = cfg.herinnering, dag = vandaag();
-  if (!H.aan || !smtpConfigured() || uurBrussel() < (Number(H.uur) || 10) || cfg.herinneringDag === dag) return [];
+  if (!H.aan || !smtpConfigured() || uurBrussel() !== (Number(H.uur) || 10) || cfg.herinneringDag === dag) return [];
   const { data: rij0 } = await sb.from("config").select("data").eq("id", "facturen").maybeSingle();
   await sb.from("config").upsert({ id: "facturen", data: { ...((rij0 && rij0.data) || {}), herinneringDag: dag } });
   const { data: rows, error } = await sb.from("facturen").select("id,data").eq("data->>status", "open").eq("data->>type", "factuur").lt("data->>vervaldatum", plusDagen(dag, -(Number(H.dagenNaVerval) || 0) + 1)).limit(200);

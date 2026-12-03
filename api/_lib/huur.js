@@ -344,9 +344,9 @@ export async function huurCron(sb) {
           try { await meldPush(sb, "iedereen", { titel: "Huur vrijgegeven", tekst: `${r.nr} · ${r.naam}: niet betaald, automatisch geannuleerd`, url: "/#huur", tag: "huur-" + id }); } catch (e) {}
           continue;
         }
-        if (uur >= 10 && smtpConfigured() && r.betaalTegen && r.betaalTegen <= vandaag && !(r.mail && r.mail.betaalherinnering)) { if (await huurMail(sb, id, "betaalherinnering")) uit.betaalherinnering++; }
+        if (uur === 10 && smtpConfigured() && r.betaalTegen && r.betaalTegen <= vandaag && !(r.mail && r.mail.betaalherinnering)) { if (await huurMail(sb, id, "betaalherinnering")) uit.betaalherinnering++; }
       }
-      if (uur >= 10 && smtpConfigured() && r.staat === "betaald" && !(r.mail && r.mail.herinnering) && plusDagen(r.van, -1) <= vandaag && r.van >= vandaag) { if (await huurMail(sb, id, "herinnering")) uit.herinnering++; }
+      if (uur === 10 && smtpConfigured() && r.staat === "betaald" && !(r.mail && r.mail.herinnering) && plusDagen(r.van, -1) <= vandaag && r.van >= vandaag) { if (await huurMail(sb, id, "herinnering")) uit.herinnering++; }
     } catch (e) { console.error("huur cron", e); }
   }
   return uit;

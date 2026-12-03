@@ -18,6 +18,7 @@ const van = d => (d.inkomend && (d.inkomend.leverancier || d.inkomend.vanNaam ||
 export async function betaalWachtCron(sb) {
   const { data: cfgRow } = await sb.from("config").select("data").eq("id", "betaalWacht").maybeSingle();
   const C = (cfgRow && cfgRow.data) || {}; if (C.aan === false) return { uit: true };
+  if (Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Brussels", hour: "2-digit", hour12: false }).format(new Date())) % 24 !== 10) return { wacht: true }; // om 10u
   DAGEN = Math.max(1, Math.min(60, Number(C.dagen) || 10)); AAN = /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(String(C.mail || "").trim()) ? String(C.mail).trim() : "";
   const grens = Date.now() - DAGEN * 864e5, gemeld = C.gemeld || {};
   const { data: docs } = await sb.from("documenten").select("id,data").eq("data->>map", MAP).limit(2000);
