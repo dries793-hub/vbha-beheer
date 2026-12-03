@@ -194,14 +194,20 @@ async function meld(req, res, b) {
   const adressen = adr.reduce((t, a) => t + a, 0);
   // we werken met dozen: het lid geeft het aantal gebruikte dozen (per kwart doos), of (oude kaart) de antwoorden over de dozen
   const opBij = await opVan(sb, A.jaar, lid.id);
-  if (!(opBij > 0)) throw httpErr(400, "Volgens onze lijst heb je geen dozen meer in handen. Neem contact op met het bestuur.");
   let aantal, dozen;
-  if (typeof b.dozen === "number" || (typeof b.dozen === "string" && b.dozen.trim() !== "")) {
-    aantal = Math.round(Number(b.dozen) * 4) / 4;
+  // per melding: hoeveel dozen voor deze straten (met een voorstel op basis van de adressen). Nooit blokkeren:
+  // meer dan volgens de lijst (min. de nog niet nagekeken meldingen) wordt gemarkeerd voor de controle door het bestuur.
+  const gebr = b.dozen && typeof b.dozen === "object" && b.dozen.gebruikt != null ? b.dozen.gebruikt : (typeof b.dozen === "number" || (typeof b.dozen === "string" && b.dozen.trim() !== "")) ? b.dozen : null;
+  if (gebr != null) {
+    aantal = Math.round(Number(gebr) * 4) / 4;
     if (!(aantal > 0) || aantal > 200) throw httpErr(400, "Geef het aantal dozen dat je gebruikte.");
-    if (aantal > opBij) throw httpErr(400, `Volgens onze lijst heb je ${opBij} ${opBij === 1 ? "doos" : "dozen"} in handen. Kijk het aantal na of neem contact op met het bestuur.`);
-    dozen = { opBij, gebruikt: aantal };
+    const vrij = Math.max(0, opBij - await nogTeKeurenVan(sb, A.jaar, lid.id));
+    dozen = { opBij, vrij, gebruikt: aantal };
+    if (aantal > vrij + 1e-9) dozen.boven = true;
+    const o = b.dozen && typeof b.dozen === "object" ? b.dozen : {};
+    if (o.nodig === true) { dozen.nodig = true; const n = Math.round(Number(o.nodigN) || 0); if (n > 0 && n <= 50) dozen.nodigN = n; } else if (o.nodig === false) dozen.nodig = false;
   } else {
+    if (!(opBij > 0)) throw httpErr(400, "Volgens onze lijst heb je geen dozen meer in handen. Neem contact op met het bestuur.");
     dozen = schoonDozen(b.dozen);
     if (!dozen) throw httpErr(400, "Beantwoord de vragen over je dozen.");
     dozen.opBij = opBij;
@@ -329,6 +335,11 @@ async function opVan(sb, jaar, lidId) {
   const { data } = await sb.from("jaarleden").select("data").eq("data->>lidId", lidId).eq("data->>jaar", String(jaar)).limit(1);
   const d = data && data[0] && data[0].data; return Math.max(0, Math.round((Number(d && d.kalOpgehaald) || 0) * 4) / 4);
 }
+/* dozen van meldingen van dit lid die het bestuur nog niet nakeek (nog niet afgeboekt in de verdeling) */
+async function nogTeKeurenVan(sb, jaar, lidId) {
+  try { const { data } = await sb.from("rondemeldingen").select("data").eq("data->>lidId", lidId).eq("data->>jaar", String(jaar)).eq("data->>stand", "open").limit(200);
+    return Math.round((data || []).reduce((t, r) => t + (r.data && r.data.soort === "done" ? Number(r.data.gemeld) || 0 : 0), 0) * 4) / 4; } catch (e) { return 0; }
+}
 /* GET /api/ronde?dozen=<lidId>: hoeveel dozen dit lid volgens de verdeling nog in handen heeft (voor de vragen bij "bedeeld") */
 async function dozenVan(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -342,7 +353,8 @@ async function dozenVan(req, res) {
     const { data: M } = await sb.from("rondemeldingen").select("data").eq("data->>lidId", id).eq("data->>stand", "open").gte("data->>op", new Date(Date.now() - 12 * 3600e3).toISOString()).order("data->>op", { ascending: false }).limit(1);
     const dz = M && M[0] && M[0].data && M[0].data.dozen; if (dz && dz.over === true && Number(dz.rest) > 0) vorige = { rest: Number(dz.rest), op: M[0].data.op };
   } catch (e) { }
-  return res.status(200).json({ op: await opVan(sb, A.jaar, id), vorige });
+  const hand = await opVan(sb, A.jaar, id), wacht = await nogTeKeurenVan(sb, A.jaar, id);
+  return res.status(200).json({ op: hand, vrij: Math.max(0, Math.round((hand - wacht) * 4) / 4), vorige });
 }
 /* antwoorden nakijken: kwarten van een doos, binnen redelijke grenzen */
 function schoonDozen(x) {
