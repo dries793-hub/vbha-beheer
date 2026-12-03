@@ -207,7 +207,7 @@ export default async function fuifPubliek(req, res) {
     const { error } = await sb.from("tickets").insert(row); if (error) throw error;
     const { startBetaling } = await import("./betaal.js");
     let bt;
-    try { bt = await startBetaling(sb, req, "tickets", row, { bedrag, jaar: c.jaar, terug: "/fuif?betaling=terug" }); }
+    try { bt = await startBetaling(sb, req, "tickets", row, { bedrag, jaar: c.jaar, terug: "/invierenvlam?betaling=terug" }); }
     catch (e) { console.error("fuif betaling", e); await sb.from("tickets").delete().eq("id", id); throw httpErr(502, "De betaling kon niet gestart worden. Probeer het zo meteen opnieuw."); }
     res.status(200).json({ ok: true, id, token, bedrag, aantal, drank, korting, voornaam: d.voornaam, online: { t: "tickets", id, token, deeplink: bt.deeplink, qrcode: bt.qrcode, checkout: bt.checkout, verlooptOp: bt.verlooptOp, provider: bt.provider || null } });
   } catch (e) { sendError(res, e); }

@@ -3,7 +3,7 @@
 // - statsApi (/api/mail?f=stats): overzicht voor de app.
 import { admin, requireUser, httpErr, isAdminRol, isDbCron } from "./sb.js";
 
-const PADEN = ["/", "/shop", "/steun", "/kalender", "/fuif", "/familiedag", "/kinderfeest", "/banket", "/album", "/albums", "/inschrijven", "/sponsor", "/privacy", "/reglement", "/lidgeld"];
+const PADEN = ["/", "/shop", "/steun", "/kalender", "/invierenvlam", "/fuif", "/familiedag", "/kinderfeest", "/banket", "/album", "/albums", "/inschrijven", "/sponsor", "/privacy", "/reglement", "/lidgeld"];
 const BOT = /bot|crawl|spider|slurp|facebookexternalhit|preview|headless|lighthouse|pingdom|uptime|monitor|curl|wget|python|axios|node-fetch/i;
 
 function bronVan(ref, q) {

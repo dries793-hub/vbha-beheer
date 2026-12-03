@@ -35,7 +35,7 @@ export default async function handler(req, res) {
     if (!row || !row.data?.betaalToken || row.data.betaalToken !== token) throw httpErr(404, "Niet gevonden");
     if (req.method === "POST") {
       const cur = row.data.betaling || {};
-      const bt = await startBetaling(sb, req, tabel, row, { bedrag: cur.bedrag || row.data.teBetalen || row.data.lidgeldBedrag || row.data.bedrag || row.data.totaal, jaar: cur.jaar || row.data.jaar || row.data.lidSinds, ...(tabel === "tickets" ? { terug: "/fuif?betaling=terug" } : tabel === "shop_orders" ? { terug: "/shop?betaling=terug" } : tabel === "huur" ? { terug: "/huur?betaling=terug" } : {}) });
+      const bt = await startBetaling(sb, req, tabel, row, { bedrag: cur.bedrag || row.data.teBetalen || row.data.lidgeldBedrag || row.data.bedrag || row.data.totaal, jaar: cur.jaar || row.data.jaar || row.data.lidSinds, ...(tabel === "tickets" ? { terug: "/invierenvlam?betaling=terug" } : tabel === "shop_orders" ? { terug: "/shop?betaling=terug" } : tabel === "huur" ? { terug: "/huur?betaling=terug" } : {}) });
       return res.status(200).json(publiek(bt));
     }
     if (req.method !== "GET") throw httpErr(405, "Gebruik GET of POST");

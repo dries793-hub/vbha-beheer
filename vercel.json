@@ -72,6 +72,9 @@
     }
   ],
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/fuif", "destination": "/invierenvlam", "permanent": true }
+  ],
   "rewrites": [
     {
       "source": "/onkosten",
