@@ -399,14 +399,19 @@ async function kaartBetaal(){const t=mandTot();if(!(t>0))return;const b=$("#kaar
 function suOpen(j){const S2=j.sumup||ST.sumup,terug=s=>location.origin+location.pathname+"?sumup="+s+"&id="+encodeURIComponent(j.id),bedr=Number(j.bedrag).toFixed(2);
   const q=new URLSearchParams({"affiliate-key":S2.key,currency:"EUR",title:j.titel||"Kassa","foreign-tx-id":j.id,"skip-screen-success":"true"});
   if(/android/i.test(navigator.userAgent)){q.set("app-id",S2.appId);q.set("total",bedr);q.set("callback",terug("terug"))}
-  else{q.set("amount",bedr);q.set("callbacksuccess",terug("ok"));q.set("callbackfail",terug("nok"))}
+  else{q.set("amount",bedr);
+    // vanuit de app op het beginscherm (iPhone): geen terugkeer-links, want iOS opent die altijd in Safari (nieuw tabblad).
+    // Na het betalen tik je linksboven op "◀ VBHA"; de kassa vraagt de uitkomst zelf op bij SumUp.
+    if(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches)q.set("skip-screen-success","false");
+    else{q.set("callbacksuccess",terug("ok"));q.set("callbackfail",terug("nok"))}}
   suWacht(j.bedrag);location.href="sumupmerchant://pay/1.0?"+q.toString()}
 function suWacht(bedrag){$("#box").innerHTML=tabs()+`<div class="card bq"><div class="bedrag">${eur(bedrag)}</div><p style="margin:6px 0 0;color:var(--ink);font-size:17px"><b>Betaal met de kaartlezer</b></p>
-   <p class="hint" style="margin:6px 0 14px">De SumUp-app is geopend. Is de betaling klaar maar kom je niet vanzelf terug? Duid dan hieronder aan wat er gebeurde.</p>
+   <p class="hint" style="margin:6px 0 14px">${navigator.standalone===true||matchMedia("(display-mode: standalone)").matches?"Betaal in de SumUp-app en tik daarna linksboven op <b>◀ VBHA</b> om terug te keren; de kassa ziet zelf of de betaling gelukt is.":"De SumUp-app is geopend. Is de betaling klaar maar kom je niet vanzelf terug? Duid dan hieronder aan wat er gebeurde."}</p>
    <div class="ks-acts" style="grid-template-columns:1fr 1fr"><button class="btn" id="suOk">✓ Betaald</button><button class="btn sec" id="suNee">Niet gelukt</button></div></div>`
   // bij SumUp navragen of de betaling al binnen is (werkt als de API-sleutel ingesteld is; anders blijft het "PENDING")
   clearInterval(window.suT);let n=0;window.suT=setInterval(async()=>{const x=suLees();if(!x||!document.getElementById("suOk")||++n>150){clearInterval(window.suT);return}
-    if(document.hidden)return;try{const j=await post({actie:"status",id:x.id});if(j.status==="SUCCEEDED"&&document.getElementById("suOk")){clearInterval(window.suT);suBewaar(null);VK={bedrag:x.bedrag};MAND=x.mand||{};geluktKaart(x.bedrag)}}catch(e){}},4000)}
+    if(document.hidden)return;try{const j=await post({actie:"status",id:x.id});if(j.status==="SUCCEEDED"&&document.getElementById("suOk")){clearInterval(window.suT);suBewaar(null);VK={bedrag:x.bedrag};MAND=x.mand||{};geluktKaart(x.bedrag)}
+      else if(j.status==="FAILED"&&document.getElementById("suOk")){clearInterval(window.suT);suAfronden(false)}}catch(e){}},4000)}
 async function suAfronden(ok,tx){const x=suLees();if(!x){volgende();return}
   try{const j=await post({actie:"sumup",id:x.id,status:ok?"success":"failed",tx:tx||"",info:SU_INFO||""});if(!(Number(x.bedrag)>0)&&j.bedrag)x.bedrag=j.bedrag;
     if(j.status==="SUCCEEDED"){suBewaar(null);VK={bedrag:j.bedrag};MAND=x.mand||{};geluktKaart(j.bedrag);return}if(j.status==="PENDING"){suWacht(x.bedrag);return}
