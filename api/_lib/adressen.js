@@ -138,6 +138,9 @@ async function verdwenenMarkeren(sb, R) {
 const FASEN = ["adressen", "eenheden", "gebouwen", "koppelingen", "osm", "analyse"];
 export async function stap(sb, t0, gebruiker) {
   let S = (await cfgLees(sb, "adressync")) || {}; let R = S.run; if (!R) throw new Error("Geen synchronisatie bezig.");
+  // nooit twee stappen tegelijk (geplande taak en knop, of twee klikken): slot van max. 58 s
+  if (R.slot && Date.parse(R.slot) > Date.now()) return { klaar: false, bezig: true, run: R };
+  R.slot = new Date(Date.now() + 58000).toISOString(); S.run = R; await cfgZet(sb, "adressync", S);
   const K = await import("./adreskwaliteit.js"); R.fase = R.fase || "adressen";
   try {
     if (R.fase === "adressen") { const r = await syncPagina(sb); S = (await cfgLees(sb, "adressync")) || {}; R = S.run;
@@ -152,8 +155,8 @@ export async function stap(sb, t0, gebruiker) {
         verdwenen: R.verdwenen || 0, dataset: a.dataset, punten: a.telling.puntenTotaal };
       S.laatste = L; S.geschiedenis = [L, ...(S.geschiedenis || [])].slice(0, 24); S.run = null; S.fout = null; await cfgZet(sb, "adressync", S); return { klaar: true, laatste: L } }
     R.fout = null;
-  } catch (e) { R.fout = String(e.message || e).slice(0, 300); R.fouten = (R.fouten || 0) + 1; R.bij = new Date().toISOString(); S.run = R; await cfgZet(sb, "adressync", S); throw e }
-  R.bij = new Date().toISOString(); R.stap = FASEN.indexOf(R.fase) + 1; S.run = R; await cfgZet(sb, "adressync", S); return { klaar: false, run: R };
+  } catch (e) { R.slot = null; R.fout = String(e.message || e).slice(0, 300); R.fouten = (R.fouten || 0) + 1; R.bij = new Date().toISOString(); S.run = R; await cfgZet(sb, "adressync", S); throw e }
+  R.slot = null; R.bij = new Date().toISOString(); R.stap = FASEN.indexOf(R.fase) + 1; S.run = R; await cfgZet(sb, "adressync", S); return { klaar: false, run: R };
 }
 
 export async function tellingBerekenen(sb, volledig) {
@@ -191,7 +194,8 @@ export async function adressenApi(req, res) {
   res.setHeader("Cache-Control", "no-store");
   if (req.method === "POST" && await isDbCron(req)) { const sb = admin(), t0 = Date.now();
     let S = (await cfgLees(sb, "adressync")) || {};
-    if (!S.run) { const vorig = S.laatste && Date.parse(S.laatste.op); if (vorig && Date.now() - vorig < 300 * 864e5) return res.status(200).json({ wacht: true, laatste: S.laatste }); await syncStart(sb) }
+    const { count: nDs } = await sb.from("adres_datasets").select("id", { count: "exact", head: true });
+    if (!S.run) { const vorig = S.laatste && Date.parse(S.laatste.op); if (nDs && vorig && Date.now() - vorig < 300 * 864e5) return res.status(200).json({ wacht: true, laatste: S.laatste }); await syncStart(sb) }
     // één stap per oproep (het register antwoordt traag: ±40 s per 5000 adressen), zo blijft elke oproep binnen de tijdslimiet
     return res.status(200).json(await stap(sb, t0, "geplande taak")) }
   let b = req.body || {}; if (typeof b === "string") { try { b = JSON.parse(b) } catch { b = {} } }
