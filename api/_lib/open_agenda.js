@@ -8,7 +8,6 @@ import { tekenVul, kloptVul } from "./lidlink.js";
    - bestuur: /api/agenda?b=<gebruiker>&t=<teken "agb">       -> idem + de bestuursvergaderingen
    Met &ics=1 een agendabestand (text/calendar) dat Google Agenda, iPhone en Outlook regelmatig opnieuw ophalen;
    zonder: JSON voor de pagina /agenda (lijst + knoppen om te abonneren). */
-export const agendaTeken = lidId => tekenVul("ag", lidId, 0);
 export const agendaTekenBestuur = uid => tekenVul("agb", uid, 0);
 
 const DAG = 864e5;

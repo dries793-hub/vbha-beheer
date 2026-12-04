@@ -1,6 +1,6 @@
 import { FACTUUR_ADRES } from "./smtp.js";
 import crypto from "node:crypto";
-import { admin, requireUser, httpErr } from "./sb.js";
+import { requireUser, httpErr } from "./sb.js";
 import { Imap, leesMail, kopTekst, adres, koppen } from "./imap.js";
 import { meldPush } from "./push.js";
 

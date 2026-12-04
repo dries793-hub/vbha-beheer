@@ -174,7 +174,6 @@ const todayISO = () => {
     kalenderStock: 200,
     perDoos: 100,
   },
-  JUBILEA = [10, 20, 25, 30, 40, 50, 60],
   COLS = [
     "leden",
     "boekingen",
@@ -1927,13 +1926,7 @@ function ledenTable() {
 function lgPill(e) {
   return e.lg.ok ? '<span class="pill ok" title="' + esc(e.lg.bron) + '">✓ Betaald</span>' : '<span class="pill nok">Niet betaald</span>';
 }
-const BOEK_TABS = [
-    ["boekhouding", "Overzicht"],
-    ["boekingen", "Transacties"],
-    ["verwerken", "Te verwerken"],
-    ["historiek", "Historiek"],
-  ],
-  INST_TABS = [
+const INST_TABS = [
     ["instellingen", "Algemeen"],
     ["herinneringen", "Herinneringen"],
     ["regels", "Automatische regels"],
@@ -2811,7 +2804,6 @@ function kalNaam(e) {
 const KAL_OPEN = new Set(),
   KR_WIJKEN = ["Centrum", "Gijzegem", "Hofstade", "Nieuwerkerken"],
   KR_LABEL_ZOOM = 16,
-  KR_START = { at: [50.9413, 4.0341], zoom: 14 },
   KR_DIKTE = { 12: [1, 1.5, 4], 13: [1.2, 2, 4.5], 14: [1.6, 2.5, 5], 15: [2, 3, 6], 16: [2.8, 4, 7], 17: [3.5, 5, 8], 18: [4, 6, 9] },
   krDikte = (e) => KR_DIKTE[Math.max(12, Math.min(18, Math.round(e)))],
   KR_CHECK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -5136,89 +5128,8 @@ function bankOntkoppel(e) {
     }
   });
 }
-const textToHtml = (e) =>
-    '<div style="font-family:Arial,Helvetica,sans-serif;font-size:14px;line-height:1.5;color:#111">' +
-    String(e)
-      .split(/\n{2,}/)
-      .map((t) => "<p>" + esc(t).replace(/\n/g, "<br>") + "</p>")
-      .join("") +
-    "</div>",
-  htmlToText = (e) => {
-    const t = new DOMParser().parseFromString(e, "text/html");
-    return (
-      t.querySelectorAll("br").forEach((n) =>
-        n.replaceWith(`
-`),
-      ),
-      t.querySelectorAll("p,div,tr,h1,h2,h3,li").forEach((n) =>
-        n.append(`
-`),
-      ),
-      (t.body.textContent || "")
-        .replace(
-          /\n{3,}/g,
-          `
 
-`,
-        )
-        .trim()
-    );
-  };
 let MAIL = null;
-((VIEWS.mails = () => ({
-  title: "Mails aan leden",
-  sub: "Gepersonaliseerde mails voor een doelgroep",
-  body() {
-    const e = mailState(),
-      t = groepen(),
-      n = t.find((l) => l.id === UI.mailGroep) || t[0],
-      a = [...S.templates.values()].sort((l, r) => (l.naam || "").localeCompare(r.naam || "", "nl")),
-      i = n.list.filter((l) => l.email),
-      s = n.list.filter((l) => !l.email);
-    return `<div class="grid g2" style="align-items:start">
-  <div class="panel"><div class="panel-h"><h2>1 · Doelgroep</h2></div><div class="panel-b" style="display:flex;flex-direction:column;gap:10px">
-    <select class="sel" id="mailGroep" data-change="mailGroep">${t.map((l) => `<option value="${esc(l.id)}"${l.id === n.id ? " selected" : ""}>${esc(l.label)} (${l.list.filter((r) => r.email).length})</option>`).join("")}</select>
-    <div style="font-size:14px;color:var(--muted)">${i.length} ontvangers met e-mailadres${s.length ? `, ${s.length} zonder: ${s.map((l) => esc(l.label)).join(", ")}` : ""}.</div>
-  </div>
-  <div class="panel-h" style="border-top:1px solid var(--line)"><h2>2 · Bericht</h2><span class="grow"></span>
-    <select class="sel" id="mailTpl" data-change="mailTpl" aria-label="Sjabloon"><option value="">Nieuw sjabloon…</option>${a.map((l) => `<option value="${esc(l.id)}"${l.id === e.tplId ? " selected" : ""}>${esc(l.naam)}</option>`).join("")}</select></div>
-  <div class="panel-b"><div class="form">
-    <div class="fld"><label for="mNaam">Naam sjabloon</label><input id="mNaam" data-live data-mail="naam" value="${esc(e.naam)}" placeholder="bv. Uitnodiging banket"></div>
-    <div class="fld"><label for="mOnd">Onderwerp</label><input id="mOnd" data-live data-mail="onderwerp" value="${esc(e.onderwerp)}"></div>
-    <div class="fld full"><label for="mBody">Tekst ${e.isHtml ? '<span class="pill neutral">HTML-sjabloon</span>' : ""}</label>
-      <div class="chips" style="margin-bottom:4px">${["voornaam", "naam", "bedrag", "jaar", "mededeling", "rekeningnummer", "bedrijf"].map((l) => `<button class="chip" data-act="mailChip" data-v="{${l}}">{${l}}</button>`).join("")}</div>
-      <textarea id="mBody" data-live data-mail="body" spellcheck="true">${esc(e.body)}</textarea>
-      <span class="help">Velden tussen accolades worden per persoon ingevuld. Oude HTML-bestanden met <span class="kbd">xnaamx</span> en <span class="kbd">xx euro</span> werken ook.</span></div>
-    <div class="full bar"><button class="btn" data-w data-act="mailSave">Sjabloon bewaren</button><label class="btn ghost" for="mailFile" style="cursor:pointer">${ic("upload")}HTML-bestand laden</label><input type="file" id="mailFile" accept=".html,.htm,text/html" hidden>
-      ${e.tplId ? '<button class="btn ghost danger" data-w data-act="mailDel">Sjabloon verwijderen</button>' : ""}${e.isHtml ? '<button class="btn ghost" data-act="mailToText">Omzetten naar gewone tekst</button>' : ""}</div>
-  </div></div></div>
-  <div style="display:flex;flex-direction:column;gap:16px;min-width:0">
-  <div class="panel"><div class="panel-h"><h2>Voorbeeld</h2><span class="grow"></span><button class="btn sm" data-act="mailPrev" aria-label="Vorige">‹</button><span id="mIdx" style="font-size:13px;color:var(--muted)"></span><button class="btn sm" data-act="mailNext" aria-label="Volgende">›</button></div>
-    <div class="panel-b" style="display:flex;flex-direction:column;gap:10px"><div class="mailhead" id="mHead"></div><div class="preview" id="mPrev"></div></div></div>
-  <div class="panel"><div class="panel-h"><h2>3 · Versturen</h2></div><div class="panel-b" style="display:flex;flex-direction:column;gap:12px">
-    ${
-      MAILSMTP === null
-        ? (mailSmtpLaad(), '<span class="laad k" role="status" aria-label="Laden"><span class="lader-c"></span></span>')
-        : MAILSMTP.ingesteld
-          ? `<button class="btn primary" data-w data-act="mailSend"${i.length ? "" : " disabled"}>${ic("mails")}${i.length} ${i.length === 1 ? "mail" : "mails"} versturen</button>
-    <button class="btn" data-w data-act="mailTest"${i.length ? "" : " disabled"}>Testmail naar mezelf (${esc(ME ? ME.email : "")})</button>
-    <div style="font-size:13.5px;color:var(--muted)">Elke ontvanger krijgt een eigen mail met de juiste naam en het juiste bedrag, verstuurd vanaf <b>${esc(MAILSMTP.van.email)}</b>.</div><div id="mailProg"></div>`
-          : '<div class="note">Rechtstreeks versturen is nog niet ingesteld. Vul in Vercel <span class="kbd">SMTP_HOST</span>, <span class="kbd">SMTP_PORT</span>, <span class="kbd">SMTP_USER</span> en <span class="kbd">SMTP_PASS</span> in.</div>'
-    }
-    <details><summary style="cursor:pointer;font-weight:600">Andere manieren</summary><div style="display:flex;flex-direction:column;gap:10px;margin-top:10px">
-    <button class="btn" data-act="mailZip"${i.length ? "" : " disabled"}>${ic("download")}${i.length} mails downloaden als concepten (.zip)</button>
-    <div style="font-size:13.5px;color:var(--muted)">Pak het zip-bestand uit en dubbelklik een mail: ze opent in Outlook als klaar-te-versturen concept, met de juiste naam en het juiste bedrag.</div>
-    <button class="btn" data-act="mailCopy"${i.length ? "" : " disabled"}>${ic("copy")}Alle adressen kopiëren (voor BCC)</button>
-    <div style="font-size:13.5px;color:var(--muted)">Voor één algemene mail: plak de adressen in het BCC-veld. Velden zoals {voornaam} worden dan niet ingevuld.</div>
-    <details><summary style="cursor:pointer;font-weight:600">Eén voor één openen in je mailprogramma</summary><div class="list" style="margin-top:6px;max-height:320px;overflow:auto">
-      ${i.map((l, r) => `<div class="li"><span class="grow trunc">${esc(l.label)} <span style="color:var(--muted)">${esc(l.email)}</span></span><a class="btn sm" href="${esc(mailto(l, e))}" target="_blank" rel="noopener">Open</a></div>`).join("")}
-    </div></details></div></details>
-  </div></div></div></div>`;
-  },
-})),
-  (VIEWS.mails.after = () => {
-    mailPreview();
-  }));
 let MAILSMTP = null,
   MAILBUSY = !1;
 async function mailSmtpLaad() {
@@ -5228,12 +5139,6 @@ async function mailSmtpLaad() {
     MAILSMTP = { ingesteld: !1, van: {} };
   }
   route() === "mails" && render(!0);
-}
-function mailto(e, t) {
-  const n = t.isHtml ? htmlToText(vul(t.body, e)) : vul(t.body, e);
-  let a =
-    "mailto:" + encodeURIComponent(e.email) + "?subject=" + encodeURIComponent(vul(t.onderwerp, e)) + "&body=" + encodeURIComponent(n);
-  return a.length > 1900 ? "mailto:" + encodeURIComponent(e.email) + "?subject=" + encodeURIComponent(vul(t.onderwerp, e)) : a;
 }
 function b64(e) {
   const t = new TextEncoder().encode(e);
@@ -7061,46 +6966,6 @@ async function runImport(e) {
     case "kalKlaar":
       kalKlaarForm(a);
       break;
-    case "mailChip": {
-      const i = $("#mBody"),
-        s = t.dataset.v,
-        l = i.selectionStart ?? i.value.length;
-      ((i.value = i.value.slice(0, l) + s + i.value.slice(i.selectionEnd ?? l)),
-        i.focus(),
-        (i.selectionStart = i.selectionEnd = l + s.length),
-        (MAIL.body = i.value),
-        (MAIL.touched = !0),
-        mailPreview());
-      break;
-    }
-    case "mailPrev":
-      (MAIL.idx--, mailPreview());
-      break;
-    case "mailNext":
-      (MAIL.idx++, mailPreview());
-      break;
-    case "mailToText":
-      ((MAIL.body = htmlToText(MAIL.body)), (MAIL.isHtml = !1), render());
-      break;
-    case "mailSave": {
-      const i = MAIL;
-      if (!i.naam.trim()) {
-        (toast("Geef het sjabloon eerst een naam.", !0), $("#mNaam").focus());
-        break;
-      }
-      const s = i.tplId || newId("templates");
-      (await write("templates", s, { naam: i.naam.trim(), onderwerp: i.onderwerp, body: i.body, isHtml: i.isHtml, groep: UI.mailGroep }),
-        (i.tplId = s),
-        (UI.mailTpl = s),
-        saveUI(),
-        toast("Sjabloon bewaard."));
-      break;
-    }
-    case "mailDel":
-      confirmBox("Sjabloon <b>" + esc(MAIL.naam) + "</b> verwijderen?", "Verwijderen", async () => {
-        (await write("templates", MAIL.tplId, null, { del: !0 }), (MAIL = null), (UI.mailTpl = ""), saveUI(), render());
-      });
-      break;
     case "mailCopy": {
       const i = mailRecips()
         .map((s) => s.email)
@@ -7118,38 +6983,6 @@ async function runImport(e) {
             l && l.select();
           }, 50));
       }
-      break;
-    }
-    case "mailTest": {
-      const i = mailRecips();
-      if (!i.length || !ME) break;
-      await mailVerstuur(
-        [{ ...mailBericht(i[0], MAIL, ME.email), onderwerp: "[TEST] " + vul(MAIL.onderwerp, i[0]) }],
-        "testmail naar " + ME.email,
-      );
-      break;
-    }
-    case "mailSend": {
-      const i = mailRecips();
-      if (!i.length) break;
-      const s = i.length,
-        l = s === 1 ? "mail" : "mails";
-      (modal(
-        "Mails versturen",
-        `<div class="stack" style="gap:12px"><p style="margin:0">Je staat op het punt om <b>${s} ${l}</b> te versturen. Dit kan niet ongedaan gemaakt worden.</p>
-       <dl class="kv"><dt>Van</dt><dd>${esc((MAILSMTP && MAILSMTP.van.naam ? MAILSMTP.van.naam + " " : "") + "<" + ((MAILSMTP && MAILSMTP.van.email) || "") + ">")}</dd><dt>Onderwerp</dt><dd>${esc(vul(MAIL.onderwerp, i[0]))}</dd><dt>Eerste ontvangers</dt><dd>${i
-         .slice(0, 3)
-         .map((r) => esc(r.label || r.email))
-         .join(", ")}${s > 3 ? " en nog " + (s - 3) : ""}</dd></dl>
-       <label class="sp-nat"><input type="checkbox" id="msOk"><span><b>Ja, verstuur ${s} ${l}</b><small>Stuur bij twijfel eerst een testmail naar jezelf.</small></span></label></div>`,
-        '<button class="btn" data-act="closeModal">Annuleren</button><button class="btn primary" id="msGo" disabled>Versturen</button>',
-      ),
-        ($("#msOk").onchange = (r) => {
-          $("#msGo").disabled = !r.target.checked;
-        }),
-        ($("#msGo").onclick = () => {
-          $("#msOk").checked && (closeModal(), mailVerstuur(i.map((r) => mailBericht(r, MAIL))));
-        }));
       break;
     }
     case "mailZip": {
@@ -7234,19 +7067,11 @@ async function runImport(e) {
           }, 250)));
       }
     }
-    (t.dataset.mail && ((MAIL[t.dataset.mail] = t.value), (MAIL.touched = !0), mailPreview()), t.dataset.rf !== void 0 && regelPreview());
+    (t.dataset.rf !== void 0 && regelPreview());
   }));
 const input = {};
 (document.addEventListener("change", async (e) => {
   const t = e.target;
-  if (t.id === "mailFile" && t.files[0]) {
-    const a = new FileReader();
-    ((a.onload = () => {
-      ((MAIL.body = String(a.result)), (MAIL.isHtml = !0), MAIL.naam || (MAIL.naam = t.files[0].name.replace(/\.html?$/i, "")), render());
-    }),
-      a.readAsText(t.files[0]));
-    return;
-  }
   if (t.id === "bankFile" && t.files[0]) {
     readBankFile(t.files[0]);
     return;
@@ -7366,29 +7191,6 @@ const input = {};
     }
     if (n === "boekMaand") {
       ((UI.boekMaand = t.value), (UI.boekPage = 0), saveUI(), renderBody());
-      return;
-    }
-    if (n === "mailGroep") {
-      ((UI.mailGroep = t.value), saveUI(), (MAIL.idx = 0), renderBody());
-      return;
-    }
-    if (n === "mailTpl") {
-      ((UI.mailTpl = t.value), saveUI());
-      const a = S.templates.get(t.value);
-      ((MAIL = a
-        ? { tplId: a.id, naam: a.naam, onderwerp: a.onderwerp, body: a.body, isHtml: !!a.isHtml, idx: 0 }
-        : {
-            tplId: "",
-            naam: "",
-            onderwerp: "Nieuws van de vriendenkring",
-            body: `Dag {voornaam}!
-
-`,
-            isHtml: !1,
-            idx: 0,
-          }),
-        a && a.groep && ((UI.mailGroep = a.groep), saveUI()),
-        renderBody());
       return;
     }
   }
@@ -8956,12 +8758,7 @@ function docEdit(e) {
           (await write("documenten", e.id, null, { del: !0 }), toast("Document verwijderd."));
         })));
 }
-const DOC_ROLLEN = [
-    ["", "Niet gekoppeld"],
-    ["sponsordossier", "Knop Sponsordossier (Sponsors)"],
-    ["reglement", "Knop Reglement (Puntensysteem)"],
-  ],
-  DOC_ROL_ZOEK = { sponsordossier: /sponsor\s*dossier|sponsordossier/i, reglement: /reglement/i };
+const DOC_ROL_ZOEK = { sponsordossier: /sponsor\s*dossier|sponsordossier/i, reglement: /reglement/i };
 function docVoorRol(e) {
   const t = [...S.documenten.values()].sort((n, a) => String(a.op || "").localeCompare(String(n.op || "")));
   return t.find((n) => n.rol === e) || t.find((n) => !n.rol && DOC_ROL_ZOEK[e] && DOC_ROL_ZOEK[e].test(n.naam || "")) || null;
@@ -9366,7 +9163,6 @@ const mlGsm = () => (UI.mlDev ? UI.mlDev === "gsm" : innerWidth < 760);
   }
 }
 const ML_CATS = ["Lidgeld", "Activiteiten", "Kalenders", "Banket", "Kinderfeest", "Sponsors", "Algemeen"],
-  ML_LOGO = "https://impro.usercontent.one/appid/oneComWsb/domain/vbha.be/media/vbha.be/onewebmedia/logo%20VBHA%201.png",
   ML_FONT = "font-family:'Inter','Segoe UI',-apple-system,BlinkMacSystemFont,Roboto,Helvetica,Arial,sans-serif;",
   ML_VELDEN = [
     [

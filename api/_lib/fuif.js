@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { admin, httpErr, sendError, requireUser } from "./sb.js";
-import { clean, body, norm, algemeen, configDoc, spamCheck, rateLimit, zoekLeden, vandaagISO } from "./publiek.js";
+import { clean, body, norm, algemeen, configDoc, spamCheck, rateLimit, zoekLeden } from "./publiek.js";
 import { adresVolledig, ADRES_FOUT } from "./adrescheck.js";
 import { onlineConfigured } from "./betaalprovider.js";
 import { smtpConfigured, afzender, verstuur } from "./smtp.js";

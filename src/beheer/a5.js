@@ -783,7 +783,7 @@ document.addEventListener("keydown", (e) => {
   ((e.textContent = "@media (prefers-color-scheme:dark){.ik-b.on{color:var(--bg-page)!important}.fc-chip.on{color:var(--bg-page)}}"),
     document.head.appendChild(e));
 }
-function dsLeeg() {}
+
 {
   const e = render;
   render = function () {
@@ -2844,7 +2844,7 @@ try {
 @media (prefers-color-scheme:dark){.pt-st-goud{background:#3a2f10;color:#F0D98F;border-color:#5a4a1c}.pt-st-zilver{background:#2a2e34;color:#C9D0D8;border-color:#3d434b}.pt-st-brons{background:#3a2516;color:#E7B58F;border-color:#5a3a22}}`),
     document.head.appendChild(e));
 }
-const UITN_FUNC = { banket: "banket", kinderfeest: "kinderfeest", familiedag: "familiedag", pontoise: "pontoise" };
+
 async function uitnod(e) {
   const t = { soort: e, doel: "actief", overslaan: !0, erewacht: !1 },
     n = (u) => api("/api/mail?f=uitnodiging", { method: "POST", body: JSON.stringify({ ...u, actie: "aantal" }) });

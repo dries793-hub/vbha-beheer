@@ -1,7 +1,7 @@
 import { admin, sendError, httpErr, requireUser } from "./_lib/sb.js";
 import { onlineConfigured, providerNaam } from "./_lib/betaalprovider.js";
 import { testSleutel, verken } from "./_lib/bancontact.js";
-import { startBetaling, controleerBetaling, BETAALTABELLEN } from "./_lib/betaal.js";
+import { startBetaling, controleerBetaling } from "./_lib/betaal.js";
 import { klopt, kloptVul } from "./_lib/lidlink.js";
 import { algemeen } from "./_lib/publiek.js";
 import { epcPayload, qrSvg } from "./_lib/epc.js";

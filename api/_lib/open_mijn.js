@@ -16,7 +16,7 @@ import { onlineConfigured } from "./betaalprovider.js";
 import { startBetaling, controleerBetaling } from "./betaal.js";
 import { fdInfo, fdBereken } from "./open_familiedag.js";
 import { registreer, sysMail } from "./sjabloon.js";
-import { huisstijl, kaderBlok, tabel, rij, p, esc, eur, lang, mailBanket, mailFamiliedag } from "./bevestiging.js";
+import { huisstijl, kaderBlok, tabel, p, esc, eur, lang, mailBanket, mailFamiliedag } from "./bevestiging.js";
 import { meldPush } from "./push.js";
 
 const SOORTEN = { banket: { tabel: "banket", naam: "het banket", titel: "Banket", cat: "Banket" }, familiedag: { tabel: "familiedag", naam: "de familiedag", titel: "Familiedag", cat: "Familiedag" } };

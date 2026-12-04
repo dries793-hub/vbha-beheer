@@ -32,7 +32,6 @@ export const STRATEN = new Map(KR.straten.map(s => [s.id, s]));
 const SEGS = new Map(); // kaartstraat -> [{id, lijnen}]
 for (const s of KR.segs) { if (!SEGS.has(s.sid)) SEGS.set(s.sid, []); SEGS.get(s.sid).push({ id: s.id, sid: s.sid, l: s.g.map(dec) }) }
 export const segmentenVan = sid => SEGS.get(sid) || [];
-export const alleSegmenten = () => KR.segs.map(s => s.id);
 // afstand (m) van een punt tot een lijnstuk, in een lokaal vlak (voldoende nauwkeurig op deze schaal)
 function afstand(p, a, b) { const k = Math.cos(p[0] * Math.PI / 180) * 111320, m = 111320;
   const ax = (a[1] - p[1]) * k, ay = (a[0] - p[0]) * m, bx = (b[1] - p[1]) * k, by = (b[0] - p[0]) * m, dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy;

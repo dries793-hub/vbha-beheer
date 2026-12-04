@@ -3784,7 +3784,7 @@ function kaSzGrenzen(e) {
   const t = kalSz();
   return { van: e + "-" + t.van, tot: (t.tot < t.van ? e + 1 : e) + "-" + t.tot };
 }
-const kaIsBc = (e) => /bancontact|payconiq|worldline|segregated account|banksys|ccv/i.test((e.partij || "") + " " + (e.mededeling || ""));
+
 async function kaBetalingen(e) {
   const { van: t, tot: n } = kaSzGrenzen(e),
     a = [],
@@ -10224,8 +10224,7 @@ function r27TegoedGebruikt(e, t) {
   for (const r of Array.isArray(a.tegoedCorr) ? a.tegoedCorr : []) n += Number(r.bedrag) || 0;
   return Math.round(n * 100) / 100;
 }
-const stNaam = (e) =>
-  e === "GEEN" ? (jaarCfg(JAAR - 1).nieuw || jaarCfg(JAAR).nieuw ? "Basis" : "Geen status") : e.charAt(0) + e.slice(1).toLowerCase();
+
 function r27Panel() {
   if (ROL !== "admin") return "";
   const e = r27Aan(),

@@ -27,7 +27,6 @@ export function sendError(res, e) {
 
 // Rollen: admin (alles), boekhouder (enkel de boekhouding wijzigen), lezer (alleen lezen). "bewerker" is de oude naam voor admin.
 export const isAdminRol = r => r === "admin" || r === "bewerker";
-export const isBoekRol = r => isAdminRol(r) || r === "boekhouder";
 
 // Controleert het Supabase-token uit de Authorization-header en de rol in 'bestuur'.
 // write: enkel admin. boek: admin of boekhouder.

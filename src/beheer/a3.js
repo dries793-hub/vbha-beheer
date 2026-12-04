@@ -3436,12 +3436,7 @@ document.addEventListener("click", async (e) => {
 @media (min-width:900px){.ws-save{position:sticky;bottom:12px;z-index:5;box-shadow:0 6px 24px rgba(0,0,0,.08)}}`),
     document.head.appendChild(e));
 }
-const WS_PLAATS = [
-    ["boven", "Bovenaan"],
-    ["midden", "Na de kalenders"],
-    ["onder", "Onderaan"],
-  ],
-  wsUrlOk = (e) =>
+const wsUrlOk = (e) =>
     /^(https?:\/\/[^\s"'<>]+|\/[^\s"'<>]*|mailto:[^\s"'<>]+|tel:[+\d\s()-]+)$/i.test(String(e || "").trim()) &&
     !/^\/\//.test(String(e).trim());
 function wsKnoppen(e, t, a) {

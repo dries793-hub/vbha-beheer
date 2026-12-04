@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
-import { admin, requireUser, isDbCron, httpErr } from "./sb.js";
+import { admin, requireUser, httpErr } from "./sb.js";
 import { smtpConfigured, factuurAfzender, FACTUUR_ADRES, verstuur } from "./smtp.js";
 import { algemeen, configDoc, DEF_IBAN } from "./publiek.js";
-import { Pdf, afbreken, breedte } from "./pdf.js";
+import { Pdf, afbreken } from "./pdf.js";
 import { LOGO, WATERMERK } from "./logo_pdf.js";
 import { epcPayload, qrSvg, qrMatrix } from "./epc.js";
 import { huisstijl, kaderBlok, knop, tabel, rij, p, esc, eur, lang, kort, vandaag, plusDagen, site } from "./bevestiging.js";
@@ -42,7 +42,6 @@ export function ogmVan(jaar, seq) {
   return basis + String(c).padStart(2, "0");
 }
 export const ogmFmt = d => d && d.length === 12 ? `+++${d.slice(0, 3)}/${d.slice(3, 7)}/${d.slice(7)}+++` : "";
-export const ogmGeldig = d => /^\d{12}$/.test(d) && (Number(BigInt(d.slice(0, 10)) % 97n) || 97) === Number(d.slice(10));
 const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
 export function totalen(d) {
   const per = {}; let excl = 0;

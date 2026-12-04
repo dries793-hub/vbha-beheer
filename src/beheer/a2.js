@@ -81,9 +81,7 @@ const gbAdmVink = (e) =>
     `<label class="sp-nat full" for="gbAdm"><input type="checkbox" id="gbAdm"${e ? " checked" : ""}><span><b>Administrator</b><small>Alles bekijken en wijzigen, ook gebruikers beheren.</small></span></label>`,
   gbBoekVink = (e, t) =>
     `<label class="sp-nat full" for="gbBoek" id="gbBoekW"${t ? " hidden" : ""}><input type="checkbox" id="gbBoek"${e ? " checked" : ""}><span><b>Boekhouder</b><small>Krijgt de financiële meldingen op het dashboard en via pushberichten.</small></span></label>`,
-  gbRol = () => ($("#gbAdm").checked ? "admin" : $("#gbBoek") && $("#gbBoek").checked ? "boekhouder" : "lezer"),
-  gbRolSel = (e, t) =>
-    `<div class="gb-rkeus" role="radiogroup" aria-label="Rechten">${["admin", "boekhouder", "lezer"].map((n) => `<label class="sp-nat"><input type="radio" name="${e}" value="${n}"${n === t ? " checked" : ""}><span><b>${ROL_LBL[n]}</b><small>${ROL_UITLEG[n]}</small></span></label>`).join("")}</div>`;
+  gbRol = () => ($("#gbAdm").checked ? "admin" : $("#gbBoek") && $("#gbBoek").checked ? "boekhouder" : "lezer");
 function gbToonWw(e, t, n) {
   (modal(
     e,
@@ -3063,10 +3061,7 @@ function spPakket(e) {
   const t = num(e);
   return (t > 0 && (spiCfg().formules || []).find((a) => Math.abs(num(a.bedrag) - t) < 0.005)) || null;
 }
-const spPakketPil = (e) => {
-  const t = spPakket(e.bedrag);
-  return t ? `<span class="sp-pak" title="${esc(t.omschrijving || "")}">${esc(t.naam)}</span>` : "";
-};
+
 function spPakketBlok(e) {
   const t = spPakket(e);
   return t

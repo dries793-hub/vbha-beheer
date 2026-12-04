@@ -55,7 +55,6 @@ async function items(sb) {
     .sort((a, b) => (Number(a.volgorde) || 0) - (Number(b.volgorde) || 0) || String(a.naam).localeCompare(String(b.naam), "nl"));
 }
 const pubItem = i => ({ id: i.id, naam: i.naam, prijs: Number(i.prijs), beschrijving: i.beschrijving || "", gewicht: Number(i.gewicht) || 0, hoofd: i.hoofd || (i.afbeeldingen || [])[0] || null, afbeeldingen: i.afbeeldingen || [], uitverkocht: i.voorraad !== "" && i.voorraad != null && Number(i.voorraad) <= 0, voorraad: i.voorraad !== "" && i.voorraad != null ? Number(i.voorraad) : null });
-const imgUrl = id => `${site()}/api/shop?img=${encodeURIComponent(id)}`;
 const orderUrl = (id, t) => `${site()}/shop?b=${encodeURIComponent(id)}&t=${encodeURIComponent(t)}`;
 const mededeling = d => `Webshop ${d.nr} ${d.klant.naam}`.slice(0, 140);
 async function volgNr(sb, jaar) {

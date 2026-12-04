@@ -1,4 +1,4 @@
-import { admin, requireUser, httpErr } from "./sb.js";
+import { requireUser, httpErr } from "./sb.js";
 import { smtpConfigured } from "./smtp.js";
 import { algemeen, configDoc, norm, DEF_IBAN, lidgeldBoekingen } from "./publiek.js";
 import { teken, tekenVul } from "./lidlink.js";

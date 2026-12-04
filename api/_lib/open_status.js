@@ -1,7 +1,5 @@
 import { admin, sendError, httpErr } from "./sb.js";
-import { smtpConfigured, afzender, verstuur } from "./smtp.js";
-import { huisstijl, kaderBlok, knop, tabel, rij, p, esc, site } from "./bevestiging.js";
-import { algemeen, body, masker, rateLimit } from "./publiek.js";
+import { algemeen, body, rateLimit } from "./publiek.js";
 import { kloptStatus } from "./lidlink.js";
 import { reglement27Html } from "./reglement27.js";
 import { lidStatus, jaarCfg, puntenVan, aantalAct, dozenNaDeadline, tegoedSaldo, REG27 } from "./status.js";
@@ -12,7 +10,6 @@ const extraRijen = J => { const L = Array.isArray(J.extras) ? J.extras.filter(x 
 /* /api/reglement (GET): de cijfers van het reglement (openbaar).
    /api/status (POST {l, j, t}): persoonlijke pagina via de ondertekende link uit de mail: status van het huidige werkjaar
    en de punten die dit werkjaar per onderdeel verzameld werden (en wat dat betekent voor volgend jaar). */
-const KLEUR = { GEEN: "#9aa0a6", BRONS: "#a5703f", ZILVER: "#8d959e", GOUD: "#c19a2e" };
 // tekst van het reglement (staat niet meer in de openbare pagina: enkel wie toegang heeft, krijgt hem)
 const medal = s => `<span class="medal ${s}">${s === "GEEN" ? "GEEN STATUS" : s}</span>`;
 function reglementHtml(c) { const w = c.gewichten, dr = c.drempels, k = c.korting;
@@ -37,14 +34,6 @@ export async function reglement(req, res) {
   if (!ok) { await rateLimit(sb, req, "reglement", 30, 3600, httpErr); return res.status(403).json({ error: "Het reglement is enkel te bekijken via de persoonlijke link uit je mail of via je statuspagina." }); }
   const A = await algemeen(sb), j = A.jaar, c = await jaarCfg(sb, j);
   return res.status(200).json({ jaar: j, vereniging: A.vereniging, html: c.r27 ? reglement27Html(c) : reglementHtml(c), versie: c.r27 ? 2027 : 2026 });
-}
-export function statusHtml(L, S, j) {
-  const badge = `<span style="display:inline-block;padding:4px 12px;border-radius:999px;background:${KLEUR[S.status]};color:#ffffff;font-weight:bold;letter-spacing:.5px">${esc(S.status === "GEEN" ? (S.basis ? "BASIS" : "GEEN STATUS") : S.status)}</span>`;
-  return p(`Dag ${esc(L.voornaam || L.naam || "")}!`) + p(`Je vroeg je status op voor het werkjaar <b>${j}</b>.`)
-    + kaderBlok("Jouw status " + j, tabel([rij("Status", badge), rij("Korting", `<b>${S.korting}%</b> op de kostprijs van betalende activiteiten (bv. het banket)`), S.tegoed ? rij("Goudtegoed", `<b>€ ${S.tegoed.toFixed(2).replace(".", ",")}</b> (geldig tot en met 31/12/${j})`) : ""]))
-    + p(S.ere ? "Als lid van de erewacht geniet je steeds de maximale korting." : S.vrij ? `Omdat je in ${S.puntenJaar} vrijgesteld was van het puntensysteem, krijg je de goudstatus.` : S.start ? `Het puntensysteem startte pas in ${S.puntenJaar + 1}. Daarom krijgt iedereen dit jaar de goudstatus.` : `Je status is gebaseerd op de punten die je in ${S.puntenJaar} verdiende met je inzet voor de vereniging.`)
-    + p("Hoe je punten verdient en wat elke status betekent, lees je in het reglement:") + knop("Reglement puntensysteem bekijken", site() + "/reglement")
-    + p("Klopt er volgens jou iets niet? Antwoord dan gewoon op deze mail.", "margin:0 0 15px;font-size:13.5px;color:#666666");
 }
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");

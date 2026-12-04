@@ -129,7 +129,7 @@ function fuStats() {
     const n = a.target.closest("[data-fualles]");
     n && ((FU.alles = n.dataset.fualles === "1"), renderBody());
   }));
-const fuKassaTot = (a) => (a.kassa && a.kassa.code ? (Date.parse(a.kassa.sinds || "") || 0) + 864e5 : 0);
+
 function fuGebruik(a) {
   const n = () => ({ t: 0, ts: 0, d: 0, ds: 0, dw: 0, dwo: 0 }),
     s = n(),

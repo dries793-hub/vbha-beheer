@@ -2,7 +2,7 @@ import { admin, requireUser, sendError, httpErr } from "./sb.js";
 import { algemeen, actieveLeden } from "./publiek.js";
 import { albumsLink } from "./open_albums.js";
 import { registreer, sysMail } from "./sjabloon.js";
-import { huisstijl, knop, p, esc, lang, site } from "./bevestiging.js";
+import { huisstijl, knop, p, esc, lang } from "./bevestiging.js";
 import { smtpConfigured } from "./smtp.js";
 
 /* ============ Fotoalbums: mail "nieuw fotoalbum" naar de leden ============
