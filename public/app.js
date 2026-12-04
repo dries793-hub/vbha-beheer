@@ -3006,4 +3006,4 @@ body:not([data-kft="cad"]) .ds-acties>.kf-act{display:none!important}`,document.
 .ap-pop{display:grid;grid-template-columns:auto auto;gap:2px 10px;font-size:12px}.ap-pop .ap-k{color:#666;font-weight:600}
 #modal .ap-sync .ap-r{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid var(--line,#eee);font-size:14px;align-items:center}
 #modal .ap-sync .ap-knop{margin-top:10px}#modal .ap-sync details{margin-top:10px}#modal .ap-sync summary{cursor:pointer;font-weight:600;font-size:14px}
-#modal .ap-sync .ap-kp{display:flex;gap:6px}#modal .ap-sync .ap-kp input{width:180px;max-width:45vw}`,document.head.appendChild(e)}
+#modal .ap-sync .ap-kp{display:flex;gap:6px}#modal .ap-sync .ap-kp input{width:180px;max-width:45vw}`,document.head.appendChild(e)}try{const e=t=>{if(!Array.isArray(t))return;const n=t.findIndex(i=>i[0]==="kalenders"),a=t.findIndex(i=>i[0]==="ronde");if(n>=0&&a>n){const i=t.splice(a,1)[0];t.splice(n,0,i)}};e(typeof KAL_TABS<"u"?KAL_TABS:null),typeof RTAB<"u"&&e(RTAB.kalenders)}catch{}
