@@ -179,6 +179,8 @@ async function vrijgeven(req, res, b) {
   res.setHeader("Cache-Control", "no-store");
   const sb = admin(); await rateLimit(sb, req, "rondevrij", 60, 3600, httpErr);
   const straten = schoonStraten(b.straten); if (!straten.length) throw httpErr(400, "Kies minstens één straat.");
+  // annuleren enkel via de persoonlijke link (anders zou iedereen andermans reservatie kunnen vrijgeven)
+  if (!(b.l && b.t)) throw httpErr(400, "Een reservatie annuleren kan enkel via je persoonlijke link.");
   const A = await algemeen(sb), { lid } = await wie(sb, A, b);
   const { data: r, error } = await sb.rpc("ronde_vrijgeven", { p_jaar: Number(A.jaar), p_straten: straten, p_lid: lid.id });
   if (error) throw error;

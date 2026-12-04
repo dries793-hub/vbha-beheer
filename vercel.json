@@ -73,7 +73,11 @@
   ],
   "cleanUrls": true,
   "redirects": [
-    { "source": "/fuif", "destination": "/invierenvlam", "permanent": true }
+    {
+      "source": "/fuif",
+      "destination": "/invierenvlam",
+      "permanent": true
+    }
   ],
   "rewrites": [
     {
@@ -193,5 +197,10 @@
   ],
   "regions": [
     "dub1"
-  ]
+  ],
+  "functions": {
+    "api/openbaar.js": {
+      "includeFiles": "public/kaart.json"
+    }
+  }
 }

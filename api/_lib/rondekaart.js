@@ -1,4 +1,34 @@
 import zlib from "node:zlib";
+import fs from "node:fs";
+import path from "node:path";
+
+/* Ondergrond zoals op de kaart (GRB van Digitaal Vlaanderen, public/kaart.json): groen, water, wegen, spoor en gebouwen als vlakken.
+   Eén keer ingelezen per functie-instantie; lukt dat niet, dan blijft enkel het stratennet als achtergrond. */
+let GRB = null;
+function grb() {
+  if (GRB !== null) return GRB;
+  try {
+    const d = JSON.parse(fs.readFileSync(path.join(process.cwd(), "public", "kaart.json"), "utf8")), L = {};
+    const dec = s => { const pts = []; let i = 0, la = 0, lo = 0; while (i < s.length) { for (let k = 0; k < 2; k++) { let r = 0, sh = 0, b; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); const v = r & 1 ? ~(r >> 1) : r >> 1; if (k) lo += v; else la += v; } pts.push([lo / 1e5, la / 1e5]); } return pts; };
+    for (const k of ["green", "water", "road", "rail", "bld"]) L[k] = ((d.L && d.L[k]) || []).map(it => { const R = (Array.isArray(it) ? it : [it]).map(dec); let a = 180, b = 90, c = -180, e = -90;
+      for (const [lo, la] of R[0] || []) { if (lo < a) a = lo; if (lo > c) c = lo; if (la < b) b = la; if (la > e) e = la; } return { b: [a, b, c, e], R }; });
+    GRB = L;
+  } catch (e) { GRB = false; }
+  return GRB;
+}
+/* vlakken vullen (even-oneven per vlak, 4 deellijnen per pixel voor zachte randen); dekking 0..1 per pixel */
+function vul(buf, W, H, ringen) {
+  const SUB = 4; let y0 = Infinity, y1 = -Infinity; const E = [];
+  for (const q of ringen) for (let i = 0; i < q.length; i++) { const a = q[i], b = q[(i + 1) % q.length]; if (a[1] === b[1]) continue; E.push(a[1] < b[1] ? [a[0], a[1], b[0], b[1]] : [b[0], b[1], a[0], a[1]]); if (a[1] < y0) y0 = a[1]; if (a[1] > y1) y1 = a[1]; }
+  const ys = Math.max(0, Math.floor(y0 * SUB)), ye = Math.min(H * SUB - 1, Math.ceil(y1 * SUB));
+  for (let sy = ys; sy <= ye; sy++) { const y = (sy + .5) / SUB, X = [];
+    for (const e of E) if (y >= e[1] && y < e[3]) X.push(e[0] + (y - e[1]) * (e[2] - e[0]) / (e[3] - e[1]));
+    if (X.length < 2) continue; X.sort((a, b) => a - b); const row = Math.floor(sy / SUB) * W;
+    for (let i = 0; i + 1 < X.length; i += 2) { let xa = Math.max(0, X[i]), xb = Math.min(W, X[i + 1]); if (xb <= xa) continue;
+      const ia = Math.floor(xa), ib = Math.floor(xb);
+      if (ia === ib) { if (ia < W) buf[row + ia] += (xb - xa) / SUB; continue; }
+      buf[row + ia] += (ia + 1 - xa) / SUB; for (let x = ia + 1; x < ib; x++) buf[row + x] += 1 / SUB; if (ib < W) buf[row + ib] += (xb - ib) / SUB; } }
+}
 
 /* Kaartbeeld (PNG) met de straten van één lid voor de kalenderronde, om in een mail te tonen.
    Zonder extra pakketten: de lijnen worden hier zelf getekend (anti-aliased, ronde uiteinden) en als PNG gecodeerd.
@@ -37,8 +67,14 @@ export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
     }
   }
   const zichtbaar = pts => pts.some(([x, y]) => x > -50 && x < W + 50 && y > -50 && y < H + 50);
+  // ondergrond (GRB-vlakken) binnen het beeld; gebouwen enkel als er genoeg ingezoomd is
+  const G = grb(), vlak = {}, mpp = 1 / sc;
+  if (G) { const [b0, b1] = [[cx - W / 2 / (kx * sc), cy - H / 2 / (ky * sc)], [cx + W / 2 / (kx * sc), cy + H / 2 / (ky * sc)]];
+    for (const k of ["green", "water", "road", "rail", "bld"]) { if (k === "bld" && mpp > 4) continue; const buf = laag();
+      for (const it of G[k]) { const q = it.b; if (q[2] < b0[0] || q[0] > b1[0] || q[3] < b0[1] || q[1] > b1[1]) continue; vul(buf, W, H, it.R.map(r => r.map(P))); }
+      vlak[k] = buf; } }
   const ondergrond = laag();
-  for (const l of bg || []) { const q = l.map(P); if (zichtbaar(q)) lijn(ondergrond, q, 2.2); }
+  for (const l of bg || []) { const q = l.map(P); if (zichtbaar(q)) lijn(ondergrond, q, G ? 1.4 : 2.2); }
   // grens van de verdeelregio: dunne streepjeslijn
   const gr = laag(), streep = (q, aan = 14, uit = 9) => { let st = [q[0]], rest = aan, on = true; const out = [];
     for (let i = 1; i < q.length; i++) { let [ax, ay] = q[i - 1]; const [bx, by] = q[i]; let l = Math.hypot(bx - ax, by - ay);
@@ -49,13 +85,16 @@ export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
   const rand = laag(), kleur = lagen.map(() => laag());
   lagen.forEach((L, i) => { for (const l of L.lijnen) { const q = l.map(P); if (!zichtbaar(q)) continue; if (!L.achter) lijn(rand, q, 9); lijn(kleur[i], q, 5); } });
   // samenstellen
-  const BG = hex("#F3F1EC"), GR = hex("#CFCAC1"), GZ = hex("#9C958A"), WI = [255, 255, 255], K = lagen.map(l => hex(l.kleur));
+  // kleuren zoals de kaart op vbha.be/kaart (lichte stijl)
+  const VK = { green: hex("#DCEAD5"), water: hex("#C6DCEF"), road: [255, 255, 255], rail: hex("#D2D5DA"), bld: hex("#DDE0E5") };
+  const BG = G ? hex("#EEF0F3") : hex("#F3F1EC"), GR = G ? hex("#D3D7DD") : hex("#CFCAC1"), GZ = hex("#9C958A"), WI = [255, 255, 255], K = lagen.map(l => hex(l.kleur));
   const raw = Buffer.alloc((W * 3 + 1) * H);
   for (let y = 0; y < H; y++) {
     raw[y * (W * 3 + 1)] = 0;
     for (let x = 0; x < W; x++) {
       const k = y * W + x; let c = BG;
       const mix = (c, d, a) => a <= 0 ? c : [c[0] + (d[0] - c[0]) * a, c[1] + (d[1] - c[1]) * a, c[2] + (d[2] - c[2]) * a];
+      for (const v in vlak) c = mix(c, VK[v], Math.min(1, vlak[v][k]));
       c = mix(c, GR, ondergrond[k]); c = mix(c, GZ, gr[k]); c = mix(c, WI, rand[k]); for (let i = 0; i < K.length; i++) c = mix(c, K[i], kleur[i][k] * (lagen[i].demp || 1));
       const o = y * (W * 3 + 1) + 1 + x * 3; raw[o] = c[0] + 0.5; raw[o + 1] = c[1] + 0.5; raw[o + 2] = c[2] + 0.5;
     }
