@@ -55,8 +55,9 @@ export async function requireUser(req, { write = false, boek = false, functie = 
 }
 
 export function isCron(req) {
-  const s = process.env.CRON_SECRET;
-  return !!s && req.headers.authorization === `Bearer ${s}`;
+  const s = process.env.CRON_SECRET, h = String(req.headers.authorization || "");
+  if (!s) return false; const a = Buffer.from(h), b = Buffer.from(`Bearer ${s}`);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 // Geplande taak vanuit Supabase (pg_cron, 9u/13u/17u): stuurt de sleutel uit de afgeschermde tabel cron_geheim mee.
@@ -65,7 +66,7 @@ export async function isDbCron(req) {
   if (h.length < 32) return false;
   const { data } = await admin().from("cron_geheim").select("sleutel").eq("id", 1).maybeSingle();
   const k = String(data?.sleutel || "");
-  return k.length === h.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(h));
+  const a = Buffer.from(k), b = Buffer.from(h); return k.length > 0 && a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 // Leest alle rijen van een tabel (per 1000).
