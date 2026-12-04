@@ -470,16 +470,16 @@ export async function rondeStandLid(sb, jaar, lidId) {
   const link = site() + `/kaart?k=${encodeURIComponent(lidId)}&j=${jaar}&t=${tekenRonde(lidId, jaar)}`;
   return { gereserveerd: res.size, afgewerkt: af.size, totaal: res.size + af.size, url, link };
 }
-/* HTML-blok voor in de mail: kaartje (klikbaar naar de kaart) + totalen; leeg als het lid geen straten heeft */
+/* HTML-blok voor in de mail: kaartje + totalen (de knop in de mail opent de kaart); leeg als het lid geen straten heeft */
 export function kaartBlok(S) {
   if (!S || !S.totaal) return "";
   const st = n => n === 1 ? "1 straat" : n + " straten", dot = c => `<span style="display:inline-block;width:10px;height:10px;border-radius:5px;background:${c};vertical-align:-1px;margin-right:5px"></span>`;
   const zin = S.afgewerkt ? `In totaal staan er <b>${st(S.totaal)}</b> op jouw naam: ${dot(KLEUR.reserved)}<b>${S.gereserveerd}</b> gereserveerd en ${dot(KLEUR.done)}<b>${S.afgewerkt}</b> afgewerkt.`
-    : `In totaal heb je <b>${st(S.gereserveerd)}</b> gereserveerd${S.gereserveerd ? ` ${dot(KLEUR.reserved)}` : ""}.`;
+    : `In totaal heb je ${S.gereserveerd ? dot(KLEUR.reserved) : ""}<b>${st(S.gereserveerd)}</b> gereserveerd.`;
   return `<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin:18px 0 18px;border-collapse:separate"><tr><td style="padding:0">`
-    + `<a href="${S.link}" style="display:block;text-decoration:none"><img src="${S.url}" width="560" alt="Kaart met jouw straten voor de kalenderronde" style="display:block;width:100%;max-width:560px;height:auto;border:1px solid #E4E1DA;border-radius:10px"></a>`
+    + `<img src="${S.url}" width="560" alt="Kaart met jouw straten voor de kalenderronde" style="display:block;width:100%;max-width:560px;height:auto;border:1px solid #E4E1DA;border-radius:10px">`
     + `<p style="margin:10px 0 0;font-size:15px;line-height:1.55;color:#18191C">${zin}</p>`
-    + `<p style="margin:4px 0 0;font-size:12px;color:#8A8C91">Klik op de kaart om in te zoomen.</p></td></tr></table>`;
+    + `</td></tr></table>`;
 }
 const BEELD = new Map();
 async function kaartBeeld(req, res) {
