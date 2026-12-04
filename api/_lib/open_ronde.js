@@ -81,16 +81,18 @@ async function tellerVan(sb, jaar, pd) {
   // nakijken (die tellen meteen mee). Na controle gaan de dozen in de verdeling en valt de voorlopige bijdrage weg: nooit dubbel.
   if (pd === undefined) { const { data } = await sb.from("jaren").select("data").eq("id", String(jaar)).maybeSingle(); pd = data; }
   const per = Number(pd?.data?.perDoos) || 100, stock = Number(pd?.data?.kalenderStock) || 0;
-  let ui = 0;
+  let ui = 0, omloop = 0; // omloop: dozen die leden nog in handen hebben
   for (let from = 0; ; from += 1000) { const { data: J, error: e2 } = await sb.from("jaarleden").select("data").eq("data->>jaar", String(jaar)).range(from, from + 999); if (e2) throw e2;
-    for (const r of J) ui += (Number(r.data?.kalUitgevoerd) || 0) - (Number(r.data?.kalTerugRest) || 0); if (J.length < 1000) break; }
+    for (const r of J) { ui += (Number(r.data?.kalUitgevoerd) || 0) - (Number(r.data?.kalTerugRest) || 0); omloop += Math.max(0, Number(r.data?.kalOpgehaald) || 0); } if (J.length < 1000) break; }
   const { data: t, error } = await sb.rpc("ronde_teller", { p_jaar: Number(jaar) }); if (error) throw error;
   const voorl = Number(t?.voorlopig) || 0;
   if (!(stock > 0)) return null;
   // op de openbare kaart kan het totaal begrensd worden (config kaart.openbaarMax, bv. 20.000 terwijl er in de stock een overschot zit)
   let max = 0; try { const { data: kc } = await sb.from("config").select("data").eq("id", "kaart").maybeSingle(); max = Number(kc?.data?.openbaarMax) || 0; } catch (e) { }
   let totaal = Math.round(stock * per), bedeeld = Math.round((ui + voorl) * per);
-  if (max > 0 && max < totaal) { totaal = max; bedeeld = Math.min(bedeeld, max); }
+  if (max > 0 && max < totaal) totaal = max;
+  // dozen die nog in omloop zijn (bij leden in handen) zijn nog niet bedeeld: hoogstens het totaal min die dozen
+  bedeeld = Math.max(0, Math.min(bedeeld, totaal - Math.round(omloop * per)));
   return { bedeeld, totaal, teControleren: Number(t?.teControleren) || 0 };
 }
 const naamVan = s => { const [id, n] = String(s).split("~"); const [st, dg] = id.split("--"); const t = st.replace(/-/g, " ").replace(/^./, c => c.toUpperCase()); return (dg ? `${t} (${dg.replace(/-/g, " ").replace(/^./, c => c.toUpperCase())})` : t) + (n != null ? ` (stuk ${Number(n) + 1})` : ""); };

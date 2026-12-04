@@ -52,12 +52,12 @@ async function ledenVan(sb, ids) {
   return L;
 }
 
-async function mailVoor(sb, A, lidId, lid, rs, dagen) {
+async function mailVoor(sb, A, lidId, lid, rs, dagen, kaartVan = lidId) {
   const ADR = await (await import("./adressen.js")).krTelling(sb), NM = (await import("./kr_namen.js")).default;
   const per = new Map(); for (const r of rs) { const id = String(r.data.straat || ""), sid = id.split("~")[0], k = NM[sid] || sid; per.set(k, { deel: (per.get(k)?.deel) || id.includes("~"), a: (per.get(k)?.a || 0) + (Number(ADR[id]) || 0) }); }
   const S = [...per].map(([naam, x]) => ({ naam: naam + (x.deel ? " (deel)" : ""), a: x.a })).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
   const link = lidId ? site() + `/kaart?k=${encodeURIComponent(lidId)}&j=${A.jaar}&t=${tekenRonde(lidId, A.jaar)}` : site() + "/kaart";
-  const ST = lidId ? await rondeStandLid(sb, A.jaar, lidId).catch(() => null) : null;
+  const ST = kaartVan ? await rondeStandLid(sb, A.jaar, kaartVan).catch(() => null) : null;
   const m = await sysMail(sb, "ronde-reservatie-herinnering", { voornaam: esc(lid.voornaam || "lid"), een: S.length === 1, aantal_straten: S.length, dagen: dagen + " dagen", kaart: kaartBlok(ST),
     straten: S.map(x => p(`<b>${esc(x.naam)}</b>${x.a ? ` · ${x.a} ${x.a === 1 ? "adres" : "adressen"}` : ""}`, "margin:0 0 6px")).join(""), link_kaart: esc(link), knop_kaart: knop("Open mijn kaart", link) });
   return { onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging || "Vriendenkring Brandweer Hoofdpost Aalst") };
@@ -102,8 +102,8 @@ export async function resHerinneringApi(req, res) {
     if (!smtpConfigured()) throw httpErr(501, "Versturen is niet ingesteld.");
     const naar = String((user && user.email) || "").trim(); if (!geldig(naar)) throw httpErr(400, "Geen e-mailadres gevonden voor jouw account.");
     // voorbeeld: straten van een bestaande reservatie, maar zonder de persoonlijke link van dat lid
-    const G = await teLang(sb, A.jaar, 0), rs = ([...G.values()][0] || [{ data: { straat: "slotstraat" } }]).slice(0, 3);
-    const m = await mailVoor(sb, A, null, { voornaam: "Jan" }, rs, dagen);
+    const G = await teLang(sb, A.jaar, 0), [vbId, vbRs] = [...G][0] || [null, [{ data: { straat: "slotstraat" } }]], rs = vbRs.slice(0, 3);
+    const m = await mailVoor(sb, A, null, { voornaam: "Jan" }, rs, dagen, vbId); // kaartje van dat lid, zonder zijn persoonlijke link
     const { error } = await sb.from("mail_wachtrij").insert({ batch: "ronde-herinnering-voorbeeld", data: { aan: naar, aanNaam: "Voorbeeld", onderwerp: "[Voorbeeld] " + m.onderwerp, html: m.html } }); if (error) throw error;
     return res.status(200).json({ ok: true, naar });
   } catch (e) { sendError(res, e); }
