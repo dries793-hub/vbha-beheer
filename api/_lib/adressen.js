@@ -22,6 +22,12 @@ export function dec(s) { const pts = []; let i = 0, la = 0, lo = 0; while (i < s
 const RINGEN = KR.grens.flatMap(g => g.ringen.map(dec));
 const inRing = (p, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const yi = r[i][0], xi = r[i][1], yj = r[j][0], xj = r[j][1]; if (((yi > p[0]) !== (yj > p[0])) && (p[1] < (xj - xi) * (p[0] - yi) / (yj - yi) + xi)) c = !c } return c };
 export const binnenGebied = (lat, lng) => RINGEN.some(r => inRing([lat, lng], r));
+/* afstand (m) tot de dichtste grens van het verdeelgebied; ligging = binnen | buiten | grens (< 1 m van de grens) | onbeslist (geen coördinaten).
+   Beslissing reproduceerbaar: punt-in-veelhoek (even-oneven) op de grenzen van de kaart in WGS84; een grenspunt wordt geteld volgens die test
+   (binnen of buiten) maar krijgt ligging "grens" en een afwijking om na te kijken. */
+export function grensAfstand(lat, lng) { let best = Infinity; for (const r of RINGEN) for (let i = 1; i < r.length; i++) { const d = afstand([lat, lng], r[i - 1], r[i]); if (d < best) best = d } return best }
+export function ligging(lat, lng) { if (lat == null || lng == null || !Number.isFinite(lat) || !Number.isFinite(lng)) return { binnen: false, ligging: "onbeslist" };
+  const b = binnenGebied(lat, lng); return { binnen: b, ligging: grensAfstand(lat, lng) < 1 ? "grens" : b ? "binnen" : "buiten" } }
 export const STRATEN = new Map(KR.straten.map(s => [s.id, s]));
 const SEGS = new Map(); // kaartstraat -> [{id, lijnen}]
 for (const s of KR.segs) { if (!SEGS.has(s.sid)) SEGS.set(s.sid, []); SEGS.get(s.sid).push({ id: s.id, sid: s.sid, l: s.g.map(dec) }) }
@@ -69,9 +75,9 @@ export async function wfsPagina(start, aantal = PAGINA) {
 
 /* ---------- één adres plaatsen: binnen/buiten en stuk van de eigen straat ---------- */
 export function plaats(a, krIds) {
-  const binnen = a.lat != null && binnenGebied(a.lat, a.lng);
+  const L = ligging(a.lat, a.lng), binnen = L.binnen;
   const d = a.lat != null && krIds && krIds.length ? dichtsteStuk(a.lat, a.lng, krIds) : null;
-  return { binnen, kr_straat: d ? d.sid : null, segment: d && binnen ? d.seg : null, afstand: d ? Math.round(d.d * 10) / 10 : null };
+  return { binnen, ligging: L.ligging, kr_straat: d ? d.sid : null, segment: d && binnen ? d.seg : null, afstand: d ? Math.round(d.d * 10) / 10 : null };
 }
 
 /* ======================= opslag en synchronisatie (server) ======================= */
@@ -117,22 +123,44 @@ export async function koppel(sb, straatnaamId, krStraten) {
   let n = 0;
   for (let van = 0; ; van += 1000) { const { data, error: e } = await sb.from("adressen").select("adres_id,lat,lng").eq("straatnaam_id", id).order("adres_id").range(van, van + 999); if (e) throw e;
     const uit = (data || []).map(a => ({ adres_id: a.adres_id, ...plaats(a, kr) }));
-    for (const u of uit) { const { error: e2 } = await sb.from("adressen").update({ binnen: u.binnen, kr_straat: u.kr_straat, segment: u.segment, afstand: u.afstand }).eq("adres_id", u.adres_id); if (e2) throw e2 }
+    for (const u of uit) { const { error: e2 } = await sb.from("adressen").update({ binnen: u.binnen, ligging: u.ligging, kr_straat: u.kr_straat, segment: u.segment, afstand: u.afstand }).eq("adres_id", u.adres_id); if (e2) throw e2 }
     n += uit.length; if (!data || data.length < 1000) break }
-  return { koppeling: { straatnaam_id: id, kr_straten: kr }, adressen: n, telling: await tellingBerekenen(sb) };
+  return { koppeling: { straatnaam_id: id, kr_straten: kr }, adressen: n, telling: await tellingBerekenen(sb, true) };
 }
 
-/* afronden: wat niet meer in het register stond als verdwenen markeren (niet wissen), telling opnieuw berekenen */
-export async function syncAfronden(sb) {
-  const S = (await cfgLees(sb, "adressync")) || {}; const R = S.run; if (!R) throw new Error("Geen synchronisatie bezig.");
-  if (R.volgende != null) throw new Error("De synchronisatie is nog niet volledig.");
-  const { count: verdwenen, error } = await sb.from("adressen").update({ verdwenen_op: new Date().toISOString() }, { count: "exact" }).lt("laatst_gezien", R.op).is("verdwenen_op", null); if (error) throw error;
-  const T = await tellingBerekenen(sb);
-  const L = { op: R.op, klaar: new Date().toISOString(), opgehaald: R.opgehaald, actief: T.inGebruik, binnen: T.binnen, nieuw: R.nieuw, gewijzigd: R.gewijzigd, terug: R.terug, verdwenen: verdwenen || 0 };
-  S.laatste = L; S.geschiedenis = [L, ...(S.geschiedenis || [])].slice(0, 24); S.run = null; await cfgZet(sb, "adressync", S); return L;
+/* wat niet meer in het register stond als verdwenen markeren (niet wissen) */
+async function verdwenenMarkeren(sb, R) {
+  const { count, error } = await sb.from("adressen").update({ verdwenen_op: new Date().toISOString() }, { count: "exact" }).lt("laatst_gezien", R.op).is("verdwenen_op", null); if (error) throw error;
+  return count || 0 }
+
+/* ---------- jaarlijkse update in stappen (zie adreskwaliteit.js): één stap per oproep, veilig te herhalen na een fout ----------
+   fasen: adressen -> eenheden -> gebouwen -> koppelingen -> osm -> analyse (nieuwe dataset "staging"). */
+const FASEN = ["adressen", "eenheden", "gebouwen", "koppelingen", "osm", "analyse"];
+export async function stap(sb, t0, gebruiker) {
+  let S = (await cfgLees(sb, "adressync")) || {}; let R = S.run; if (!R) throw new Error("Geen synchronisatie bezig.");
+  const K = await import("./adreskwaliteit.js"); R.fase = R.fase || "adressen";
+  try {
+    if (R.fase === "adressen") { const r = await syncPagina(sb); S = (await cfgLees(sb, "adressync")) || {}; R = S.run;
+      if (r.klaar) { R.verdwenen = await verdwenenMarkeren(sb, R); R.fase = "eenheden"; R.volgende = 0 } }
+    else if (R.fase === "eenheden") { if (await K.stapEenheden(sb, R)) { R.fase = "gebouwen"; R.volgende = 0 } }
+    else if (R.fase === "gebouwen") { if (await K.stapGebouwen(sb, R)) { R.fase = "koppelingen" } }
+    else if (R.fase === "koppelingen") { if (await K.stapKoppelingen(sb, R, t0)) { R.fase = "osm"; R.tegel = 0 } }
+    else if (R.fase === "osm") { if (await K.stapOsm(sb, R, t0)) R.fase = "analyse" }
+    else if (R.fase === "analyse") { const a = await K.stapAnalyse(sb, R, S, gebruiker); TEL = null;
+      const L = { op: R.op, klaar: new Date().toISOString(), opgehaald: R.opgehaald, actief: a.telling.inGebruik, binnen: a.telling.binnen, nieuw: R.nieuw, gewijzigd: R.gewijzigd, terug: R.terug,
+        verdwenen: R.verdwenen || 0, dataset: a.dataset, punten: a.telling.puntenTotaal };
+      S.laatste = L; S.geschiedenis = [L, ...(S.geschiedenis || [])].slice(0, 24); S.run = null; S.fout = null; await cfgZet(sb, "adressync", S); return { klaar: true, laatste: L } }
+    R.fout = null;
+  } catch (e) { R.fout = String(e.message || e).slice(0, 300); R.fouten = (R.fouten || 0) + 1; R.bij = new Date().toISOString(); S.run = R; await cfgZet(sb, "adressync", S); throw e }
+  R.bij = new Date().toISOString(); R.stap = FASEN.indexOf(R.fase) + 1; S.run = R; await cfgZet(sb, "adressync", S); return { klaar: false, run: R };
 }
-export async function tellingBerekenen(sb) { const { data, error } = await sb.rpc("adres_telling"); if (error) throw error;
-  const T = { ...data, op: new Date().toISOString() }; await cfgZet(sb, "adrestelling", T); TEL = null; return T }
+
+export async function tellingBerekenen(sb, volledig) {
+  // met datasets: de actieve dataset herberekenen (koppeling of correctie gewijzigd); zonder datasets (eerste keer): rechtstreeks
+  const { count } = await sb.from("adres_datasets").select("id", { count: "exact", head: true }).eq("status", "actief");
+  if (count) { const K = await import("./adreskwaliteit.js"); await K.puntenHerberekenen(sb, volledig); TEL = null; return await cfgLees(sb, "adrestelling") }
+  const { data, error } = await sb.rpc("adres_telling"); if (error) throw error;
+  const T = { ...data, seg: data.punten || data.seg, segOfficieel: data.seg, op: new Date().toISOString() }; await cfgZet(sb, "adrestelling", T); TEL = null; return T }
 
 /* ---------- officiële telling voor de server (reserveren, melden, mails): zelfde vorm als kr_adressen.js ---------- */
 let TEL = null, TEL_T = 0;
@@ -163,21 +191,43 @@ export async function adressenApi(req, res) {
   if (req.method === "POST" && await isDbCron(req)) { const sb = admin(), t0 = Date.now();
     let S = (await cfgLees(sb, "adressync")) || {};
     if (!S.run) { const vorig = S.laatste && Date.parse(S.laatste.op); if (vorig && Date.now() - vorig < 300 * 864e5) return res.status(200).json({ wacht: true, laatste: S.laatste }); await syncStart(sb) }
-    // één pagina per oproep: het register antwoordt traag (±40 s per 5000 adressen), zo blijft elke oproep binnen de tijdslimiet
-    const r = await syncPagina(sb);
-    if (r.klaar) return res.status(200).json({ klaar: true, laatste: await syncAfronden(sb) });
-    return res.status(200).json({ bezig: true, run: r.run }) }
+    // één stap per oproep (het register antwoordt traag: ±40 s per 5000 adressen), zo blijft elke oproep binnen de tijdslimiet
+    return res.status(200).json(await stap(sb, t0, "geplande taak")) }
   let b = req.body || {}; if (typeof b === "string") { try { b = JSON.parse(b) } catch { b = {} } }
-  if (req.method === "POST") { const { sb } = await requireUser(req, { write: true });
+  if (req.method === "POST") { // synchroniseren/activeren: beheerder; correcties en beoordelingen: ook wie Kalenders mag bewerken
+    const { sb, user } = await requireUser(req, ["correctie", "beoordeel"].includes(b.actie) ? { write: true, functie: "kalenders" } : { write: true }), wie = (user && user.email) || null, K = await import("./adreskwaliteit.js");
     if (b.actie === "start") return res.status(200).json({ run: await syncStart(sb) });
-    if (b.actie === "pagina") return res.status(200).json(await syncPagina(sb));
-    if (b.actie === "afronden") return res.status(200).json({ laatste: await syncAfronden(sb) });
+    if (b.actie === "stap" || b.actie === "pagina") return res.status(200).json(await stap(sb, Date.now(), wie));
+    if (b.actie === "activeer") { const r = await K.activeer(sb, b.id, wie); TEL = null; return res.status(200).json(r) }
+    if (b.actie === "correctie") { const r = await K.correctieBewaar(sb, b, wie); TEL = null; return res.status(200).json(r) }
+    if (b.actie === "beoordeel") return res.status(200).json(await K.afwijkingBeoordeel(sb, b.sleutel, b.beoordeling ?? null, b.opmerking, wie));
     if (b.actie === "koppel") return res.status(200).json(await koppel(sb, b.straatnaamId, b.krStraten));
     if (b.actie === "telling") return res.status(200).json({ telling: await tellingBerekenen(sb) });
     throw httpErr(400, "Onbekende actie") }
   const { sb } = await requireUser(req, { functie: "kalenders" }), q = req.query || {};
-  if (q.sync) return res.status(200).json({ sync: (await cfgLees(sb, "adressync")) || {}, telling: await (async () => { const T = await cfgLees(sb, "adrestelling"); return T ? { op: T.op, inGebruik: T.inGebruik, binnen: T.binnen, binnenOpStuk: T.binnenOpStuk, alle: T.alle, verdwenen: T.verdwenen, nietGekoppeld: (T.nietGekoppeld || []).slice(0, 50) } : null })() });
-  let qq = sb.from("adressen").select(VELDEN);
+  if (q.sync) { const { data: D } = await sb.from("adres_datasets").select("id,kalenderjaar,status,peildatum,import_op,bronnen,aangemaakt_door,geactiveerd_door,geactiveerd_op,rapport").order("import_op", { ascending: false }).limit(12);
+    const T = await cfgLees(sb, "adrestelling");
+    const { data: AF } = await sb.from("adres_afwijkingen").select("prioriteit,soort,beoordeling").is("opgelost_op", null).limit(20000);
+    const af = {}; for (const a of AF || []) { const k = a.beoordeling ? "beoordeeld" : a.prioriteit; af[k] = (af[k] || 0) + 1 }
+    return res.status(200).json({ sync: (await cfgLees(sb, "adressync")) || {}, afwijkingen: af,
+      datasets: (D || []).map(d => ({ ...d, rapport: d.rapport ? { ...d.rapport, straatImpact: (d.rapport.straatImpact || []).slice(0, 25) } : null })),
+      telling: T ? { op: T.op, dataset: T.dataset || null, kalenderjaar: T.kalenderjaar || null, inGebruik: T.inGebruik, binnen: T.binnen, binnenOpStuk: T.binnenOpStuk, binnenZonderStuk: T.binnenZonderStuk,
+        punten: T.puntenTotaal, alle: T.alle, verdwenen: T.verdwenen, nietGekoppeld: (T.nietGekoppeld || []).slice(0, 50) } : null }) }
+  if (q.afwijkingen) { const pr = ["noodzakelijk", "aanbevolen", "info"].includes(q.prioriteit) ? q.prioriteit : null;
+    let qq = sb.from("adres_afwijkingen").select("sleutel,soort,prioriteit,adres_id,osm_id,gebouw_id,kr_straat,lat,lng,detail,eerst_gezien,beoordeling,opmerking").is("opgelost_op", null).order("prioriteit").order("soort").limit(400);
+    if (pr) qq = qq.eq("prioriteit", pr); if (q.open) qq = qq.is("beoordeling", null); if (q.straat) qq = qq.eq("kr_straat", String(q.straat).slice(0, 120));
+    const { data, error } = await qq; if (error) throw error; return res.status(200).json({ afwijkingen: data || [] }) }
+  if (q.adres) { const id = Number(q.adres); if (!Number.isFinite(id)) throw httpErr(400, "Ongeldig adres.");
+    const [a, l, o, c, f] = await Promise.all([
+      sb.from("adressen").select("*").eq("adres_id", id).maybeSingle(),
+      sb.from("adres_gebouweenheid").select("gebouweenheid_id,status,laatst_gezien").eq("adres_id", id),
+      sb.from("osm_adressen").select("osm_id,straat,huisnummer,bus,klasse,lat,lng,laatst_gezien").eq("adres_id", id).limit(5),
+      sb.from("adres_correcties").select("*").eq("adres_id", id).order("datum", { ascending: false }),
+      sb.from("adres_afwijkingen").select("sleutel,soort,prioriteit,detail,beoordeling,opmerking,beoordeeld_op").eq("adres_id", id).is("opgelost_op", null)]);
+    const ge = (l.data || []).map(x => x.gebouweenheid_id); const { data: G } = ge.length ? await sb.from("gebouweenheden").select("gebouweenheid_id,gebouw_id,status,functie").in("gebouweenheid_id", ge) : { data: [] };
+    return res.status(200).json({ adres: a.data, gebouweenheden: (l.data || []).map(x => ({ ...x, ...((G || []).find(g => g.gebouweenheid_id === x.gebouweenheid_id) || {}) })), osm: o.data || [], correcties: c.data || [], afwijkingen: f.data || [] }) }
+  if (q.dataset) { const { data, error } = await sb.from("adres_datasets").select("id,kalenderjaar,status,peildatum,import_op,bronnen,rapport,aangemaakt_door,geactiveerd_door,geactiveerd_op").eq("id", Number(q.dataset)).maybeSingle(); if (error) throw error; return res.status(200).json({ dataset: data }) }
+  let qq = sb.from("adressen").select(VELDEN + ",ligging,osm_klasse");
   if (q.straat) { const id = String(q.straat).slice(0, 120);
     const { data: K } = await sb.from("adres_koppeling").select("straatnaam_id").contains("kr_straten", [id]);
     const ids = (K || []).map(k => k.straatnaam_id); qq = ids.length ? qq.or("kr_straat.eq." + id + ",straatnaam_id.in.(" + ids.join(",") + ")").limit(4000) : qq.eq("kr_straat", id).limit(4000) }
@@ -185,5 +235,22 @@ export async function adressenApi(req, res) {
     qq = qq.gte("lat", s).lte("lat", n).gte("lng", w).lte("lng", e).limit(4000) }
   else throw httpErr(400, "Geef een straat of een gebied.");
   const { data, error } = await qq; if (error) throw error;
-  return res.status(200).json({ adressen: (data || []).filter(a => !a.verdwenen_op) });
+  const A = (data || []).filter(a => !a.verdwenen_op), ids = A.map(a => a.adres_id);
+  // per adres: zwaarste open afwijking en of er een bevestigde/afgewezen beoordeling of correctie is (kleur in de laag Adrescontrole)
+  const af = new Map(), cr = new Map();
+  for (let i = 0; i < ids.length; i += 300) { const part = ids.slice(i, i + 300);
+    const [f, c] = await Promise.all([sb.from("adres_afwijkingen").select("adres_id,prioriteit,beoordeling").in("adres_id", part).is("opgelost_op", null),
+      sb.from("adres_correcties").select("adres_id,status,soort").in("adres_id", part)]);
+    for (const x of f.data || []) { const o = af.get(x.adres_id) || { p: null, b: false }; const rang = { info: 1, aanbevolen: 2, noodzakelijk: 3 };
+      if (x.beoordeling) o.b = true; else if (!o.p || rang[x.prioriteit] > rang[o.p]) o.p = x.prioriteit; af.set(x.adres_id, o) }
+    for (const x of c.data || []) { const o = cr.get(x.adres_id) || []; o.push(x.status); cr.set(x.adres_id, o) } }
+  const uit = A.map(a => ({ ...a, afwijking: (af.get(a.adres_id) || {}).p || null, beoordeeld: !!(af.get(a.adres_id) || {}).b, correcties: cr.get(a.adres_id) || [] }));
+  // extra punten: adressen enkel in OSM en vermoedelijk ontbrekende adressen (VBHA-correctie) in hetzelfde gebied
+  let extra = [];
+  if (q.bbox) { const [s, w, n, e] = String(q.bbox).split(",").map(Number);
+    const [o, c] = await Promise.all([sb.from("osm_adressen").select("osm_id,straat,huisnummer,bus,lat,lng,klasse").eq("klasse", "C").eq("binnen", true).gte("lat", s).lte("lat", n).gte("lng", w).lte("lng", e).limit(1000),
+      sb.from("adres_correcties").select("id,soort,status,lat,lng,reden,segment,punten").is("adres_id", null).gte("lat", s).lte("lat", n).gte("lng", w).lte("lng", e).limit(500)]);
+    const { data: fo } = (o.data || []).length ? await sb.from("adres_afwijkingen").select("osm_id,sleutel,beoordeling").in("osm_id", (o.data || []).map(x => x.osm_id)) : { data: [] };
+    extra = [...(o.data || []).map(x => { const f = (fo || []).find(y => y.osm_id === x.osm_id); return { soort: "osm", ...x, sleutel: f && f.sleutel, beoordeling: f && f.beoordeling } }), ...(c.data || []).map(x => ({ ...x, soort2: x.soort, soort: "correctie" }))] }
+  return res.status(200).json({ adressen: uit, extra });
 }

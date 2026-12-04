@@ -3172,7 +3172,7 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
   /* persoonlijke link en alle gekozen straten zijn door jou gereserveerd: in plaats van Reserveren kan je de reservatie annuleren */
   window.krMijnRes=()=>!!(KR_MIJN&&krPL()&&window.KR_IK&&KR.ss.size)&&[...KR.ss].every(id=>KR_STAND[id]==="r"&&!krDemp(id));
   document.addEventListener("click",e=>{const b=e.target.closest('[data-krsoort="r"]');if(!b||!krMijnRes())return;e.preventDefault();e.stopImmediatePropagation();
-    const ids=[...KR.ss],I=$("#krInl");if(!I)return;window.KR_AAN=null;b.classList.add("on");
+    const ids=[...KR.ss],I=$("#krInl");if(!I)return;window.KR_AAN=null;document.querySelectorAll("#krMeld [data-krsoort]").forEach(x=>x.classList.toggle("on",x===b));document.body.classList.remove("km-bed");
     I.innerHTML=`<div class="km-bg km-inl"><div class="km vb-ui" role="dialog" aria-label="Reservatie annuleren"><p class="km-vr">${ids.length===1?"Deze straat":"Deze "+ids.length+" straten"} terug vrijgeven?</p><p class="km-e" id="kmAnE"></p><div class="km-a"><button type="button" class="vb-btn2" data-kman="0">Nee</button><button type="button" class="vb-cta prim" data-kman="1">Reservatie annuleren</button></div></div></div>`;
     I.querySelector('[data-kman="0"]').onclick=()=>{I.innerHTML="";b.classList.remove("on")};
     I.querySelector('[data-kman="1"]').onclick=async ev=>{const k=ev.currentTarget,er=I.querySelector("#kmAnE"),Q=new URLSearchParams(location.search);k.disabled=true;k.textContent="Bezig…";
