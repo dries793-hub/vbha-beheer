@@ -151,7 +151,7 @@ registreer({ key: "herinnering-lidgeld", naam: "Herinnering lidgeld", wanneer: "
     + p("Een tijdje geleden vroegen we je om je lidmaatschap van de <b>{vereniging}</b> voor {jaar} te verlengen. Na controle van onze rekeningen stellen we vast dat we je lidgeld nog niet mochten ontvangen.")
     + p("Mogen we je vriendelijk vragen om het lidgeld zo snel mogelijk over te maken? Betaal eenvoudig online met Bancontact via de knop hieronder. Op de betaalpagina kan je ook een QR-code scannen met je bankapp.")
     + "<p>{knop_betalen}</p>" + kaderBlok("Liever zelf overschrijven?", "{overschrijving}")
-    + KLEIN("Is dit ondertussen al geregeld, of wil je je lidmaatschap stopzetten? Laat het ons dan weten door gewoon op deze mail te antwoorden.")
+    + KLEIN("Is dit ondertussen al geregeld? Laat het ons dan weten door gewoon op deze mail te antwoorden.")
     + p("Alvast bedankt om dit in orde te brengen."),
   velden: [["voornaam", "Voornaam"], ["naam", "Naam"], ["vereniging", "Naam vereniging"], ["jaar", "Jaar"], ["bedrag", "Bedrag"], ["mededeling", "Mededeling"], ["link_betalen", "Link online betalen"], ["knop_betalen", "Knop online betalen"], ["overschrijving", "Tabel overschrijving"]],
   voorbeeld: { voornaam: "Jan", naam: "Peeters Jan", vereniging: "Vriendenkring Brandweer Hoofdpost Aalst", jaar: "2026", bedrag: "€30,00", mededeling: "Peeters Jan Lidgeld 2026", link_betalen: "https://vbha.be/lidgeld" } });
