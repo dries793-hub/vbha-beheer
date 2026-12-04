@@ -3170,7 +3170,7 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
     w.innerHTML=`<label for="krWieN" class="kr-wie-l">Naam</label><div class="km-w"><input type="text" id="krWieN" autocomplete="off"><div class="km-l" id="krWieL" hidden></div></div>`;
     const inp=w.querySelector("#krWieN"),box=w.querySelector("#krWieL");let L=[],T=null;
     inp.addEventListener("input",()=>{clearTimeout(T);const q=inp.value.trim();if(q.replace(/\s/g,"").length<3){box.hidden=true;return}
-      T=setTimeout(async()=>{try{const r=await fetch("/api/leden?q="+encodeURIComponent(q));L=r.ok?await r.json():[]}catch(e){L=[]}
+      T=setTimeout(async()=>{try{const r=await fetch("/api/leden?kaart=1&q="+encodeURIComponent(q));L=r.ok?await r.json():[]}catch(e){L=[]}
         box.innerHTML=L.length?L.map((l,i)=>`<button type="button" data-i="${i}">${e2(l.toon||l.naam)}</button>`).join(""):'<p class="km-di">Niet gevonden.</p>';box.hidden=false},250)});
     box.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;const l=L[+b.dataset.i];window.KR_KIES={id:l.id,toon:l.toon||l.naam,naam:l.naam};if(!krPL()){window.KR_MIJN_ZOOM=1;setTimeout(krLive,0)}
       try{localStorage.setItem("vbha.kaart.lid",JSON.stringify(window.KR_KIES))}catch(x){}krSoortSync()})}
@@ -3268,13 +3268,13 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
         const tk=()=>{if(!SL.length){sl.hidden=true;return}sl.innerHTML=SL.map((l,i)=>`<button type="button" data-si="${i}" class="${i===ss?"on":""}">${e2(l.toon||l.naam)}</button>`).join("");sl.hidden=false};
         const kz=l=>{SAM=l;n.value=l.toon||l.naam;n.classList.add("ok");sl.hidden=true;err.textContent=""};
         n.addEventListener("input",()=>{SAM=null;n.classList.remove("ok");clearTimeout(ST);const q=n.value.trim();if(q.replace(/\s/g,"").length<3){SL=[];tk();return}
-          ST=setTimeout(async()=>{try{const r=await fetch("/api/leden?q="+encodeURIComponent(q));SL=r.ok?await r.json():[]}catch(e){SL=[]}if(lid)SL=SL.filter(l=>l.id!==lid.id);ss=-1;tk()},250)});
+          ST=setTimeout(async()=>{try{const r=await fetch("/api/leden?kaart=1&q="+encodeURIComponent(q));SL=r.ok?await r.json():[]}catch(e){SL=[]}if(lid)SL=SL.filter(l=>l.id!==lid.id);ss=-1;tk()},250)});
         n.addEventListener("keydown",e=>{if(sl.hidden)return;if(e.key==="ArrowDown"){ss=Math.min(SL.length-1,ss+1);tk();e.preventDefault()}else if(e.key==="ArrowUp"){ss=Math.max(0,ss-1);tk();e.preventDefault()}else if(e.key==="Enter"&&ss>=0){kz(SL[ss]);e.preventDefault()}});
         sl.addEventListener("click",e=>{const o=e.target.closest("[data-si]");if(o){e.stopPropagation();kz(SL[+o.dataset.si])}})}}const dicht=()=>{bg.remove();document.body.classList.remove("km-bed")};
     const teken=()=>{if(!L.length){box.hidden=true;return}box.innerHTML=L.map((l,i)=>`<button type="button" data-i="${i}" class="${i===sel?"on":""}">${e2(l.toon||l.naam)}</button>`).join("");box.hidden=false};
     const kies=l=>{lid=l;inp.value=l.toon||l.naam;inp.classList.add("ok");box.hidden=true;err.textContent="";dzLaad()};
     inp.addEventListener("input",()=>{if(lid){lid=null;tekenDz()}lid=null;inp.classList.remove("ok");clearTimeout(T);const q=inp.value.trim();if(q.replace(/\s/g,"").length<3){L=[];teken();return}
-      T=setTimeout(async()=>{try{const r=await fetch("/api/leden?q="+encodeURIComponent(q));L=r.ok?await r.json():[]}catch(e){L=[]}sel=-1;teken()},250)});
+      T=setTimeout(async()=>{try{const r=await fetch("/api/leden?kaart=1&q="+encodeURIComponent(q));L=r.ok?await r.json():[]}catch(e){L=[]}sel=-1;teken()},250)});
     inp.addEventListener("keydown",e=>{if(box.hidden)return;if(e.key==="ArrowDown"){sel=Math.min(L.length-1,sel+1);teken();e.preventDefault()}else if(e.key==="ArrowUp"){sel=Math.max(0,sel-1);teken();e.preventDefault()}else if(e.key==="Enter"&&sel>=0){kies(L[sel]);e.preventDefault()}});
     bg.addEventListener("click",async e=>{if(e.target===bg)return dicht();const k=e.target.closest("[data-ks]");if(k)return zet(k.dataset.ks);const o=e.target.closest(".km-l [data-i]");if(o)return kies(L[+o.dataset.i]);
       const a=e.target.closest("[data-km]");if(!a)return;if(a.dataset.km==="x")return dicht();

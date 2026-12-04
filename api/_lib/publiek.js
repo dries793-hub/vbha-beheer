@@ -75,7 +75,7 @@ export async function actieveLeden(sb, jaar) {
     else if (j.lidgeld === "NOK") ok = false;
     else { const n1 = nm(l.naam), n2 = nm(l.voornaam), kp = x => String(x || "").replace(/[^a-z0-9]/g, ""), k1 = kp(n1), k2 = kp(n2); ok = lidBoek.some(b => b.lidId === r.id || (n1 && n2 && b.m.includes("lidgeld") && ((b.m.includes(n1) && b.m.includes(n2)) || (k1 && k2 && kp(b.m).includes(k1) && kp(b.m).includes(k2))))); }
     if (!ok) continue;
-    L.push({ id: r.id, naam: `${l.naam} ${l.voornaam || ""}`.replace(/\s+/g, " ").trim(), voornaam: String(l.voornaam || "").trim(), an: String(l.naam || "").trim(), em: String(l.email || "").trim().toLowerCase() });
+    L.push({ id: r.id, ...(l.categorie === "Erewacht" ? { ere: 1 } : {}), naam: `${l.naam} ${l.voornaam || ""}`.replace(/\s+/g, " ").trim(), voornaam: String(l.voornaam || "").trim(), an: String(l.naam || "").trim(), em: String(l.email || "").trim().toLowerCase() });
   }
   L.sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
   LEDEN_CACHE = { jaar, t: Date.now(), L };
