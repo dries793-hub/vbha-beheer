@@ -27,7 +27,7 @@ export async function maakBackup(sb) {
   const doc = { _meta: { gemaakt: new Date().toISOString(), app: "VBHA Beheer", tabellen: {} } };
   for (const t of TABELLEN) {
     const R = await alles(sb, t); if (!R) continue;
-    const idData = R.length && Object.keys(R[0]).every(k => ["id", "data", "user_id", "bijgewerkt", "gewijzigd", "op"].includes(k)) && "data" in R[0];
+    const idData = R.length && "id" in R[0] && Object.keys(R[0]).every(k => ["id", "data", "user_id", "bijgewerkt", "gewijzigd", "op"].includes(k)) && "data" in R[0];
     doc[t] = idData ? R.map(r => ({ ...(r.data || {}), id: r.id })) : R;
     doc._meta.tabellen[t] = R.length;
   }
@@ -65,6 +65,7 @@ export async function herstelProef(sb, door = "geplande taak") {
     const T = sb.schema("test");
     for (const [t, verwacht] of Object.entries(doc._meta.tabellen)) {
       if (PROEF_NIET.has(t) || !Array.isArray(doc[t])) continue;
+      try {
       const behoud = PROEF_BEHOUD[t] || [];
       // tabellen (id, data) staan in de back-up als {...data, id}: terug omzetten
       const rijen = doc[t].filter(r => !behoud.includes(String(r.id)));
@@ -79,6 +80,7 @@ export async function herstelProef(sb, door = "geplande taak") {
       }
       uit.tabellen++; uit.rijen += n;
       if (n !== rijen.length) uit.fouten.push(`${t}: ${n} van ${rijen.length} rijen teruggezet`);
+      } catch (e) { uit.fouten.push(String(e.message || e).slice(0, 200)); }
       if (Date.now() - t0 > 50000) { uit.fouten.push("Niet volledig: tijd op (de rest van de tabellen niet getest)"); break; }
     }
   } catch (e) { uit.fouten.push(String(e.message || e).slice(0, 300)); }
