@@ -9681,11 +9681,16 @@ function vul(e, t, n) {
 `));
   }
   return (
-    n && (a = a.replace(/<p>\s*\{agenda\}\s*<\/p>/g, "{agenda}").replace(/\{agenda\}/g, () => mlAgendaHtml())),
+    n &&
+      (a = a.replace(/<p>\s*\{agenda\}\s*<\/p>/g, "{agenda}").replace(/\{agenda\}/g, () =>
+        mlAgendaHtml() + (a.includes("{link_agenda}") || !mlAgendaItems().length ? "" : ML_AGENDA_LINK),
+      )),
     (a = a.replace(/\{(\w+)\}/g, (s, l) => (l in i ? (n ? esc(i[l]) : i[l]) : s))),
     a.replace(/Dag\s+!/g, "Hallo!")
   );
 }
+/* onder de activiteiten in elke mail: link naar de gsm-agenda (tenzij het sjabloon die zelf al bevat) */
+const ML_AGENDA_LINK = '<p><a href="{link_agenda}">Zet al onze activiteiten in de agenda van je gsm</a>: nieuwe of gewijzigde activiteiten komen er dan vanzelf bij.</p>';
 function mlAgendaItems() {
   const e = todayISO();
   return agItems().filter((t) => t.datum >= e && t.inMail);
