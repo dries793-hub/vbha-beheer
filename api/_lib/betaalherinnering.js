@@ -120,7 +120,7 @@ export async function banketMail(sb, x, A) {
 }
 
 /* ---------- lidgeld ---------- */
-async function lidgeldLijst(sb, cfg) {
+export async function lidgeldLijst(sb, cfg) {
   const J = Number(cfg.lidgeld.jaar), verval = cfg.lidgeld.vervaldatum;
   const [leden, jl, boek, jaren] = await Promise.all([alle(sb, "leden"), alle(sb, "jaarleden", J), lidgeldBoekingen(sb, J), sb.from("jaren").select("data").eq("id", String(J)).maybeSingle()]);
   const jc = (jaren.data && jaren.data.data) || {}, LG = { gewoon: 30, erewacht: 20, ...(jc.lidgeld || {}) };

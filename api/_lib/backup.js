@@ -48,14 +48,60 @@ async function lijst(sb) {
   return (data || []).filter(f => f.name.endsWith(".json.gz")).map(f => ({ naam: f.name, op: f.created_at, grootte: f.metadata && f.metadata.size }));
 }
 
+/* ---------- hersteltest: de laatste back-up terugzetten in de testomgeving (schema "test") ----------
+   Elk kwartaal (pg_cron "backup-proef") en op vraag (Instellingen › Gegevens). Bewijst dat de back-up leesbaar is en volledig
+   terug te zetten: per tabel worden de rijen uit de back-up in de testomgeving gezet en geteld. Resultaat in config "backupproef".
+   De testomgeving krijgt zo de gegevens van de back-up (zoals bij "Testomgeving vernieuwen"); productie blijft onaangeroerd. */
+const PROEF_NIET = new Set(["bank_koppelingen", "push_abonnementen", "handtekeningen"]); // eigen gegevens van de testomgeving
+const PROEF_BEHOUD = { config: ["adressync", "adrestelling"] };
+export async function herstelProef(sb, door = "geplande taak") {
+  const t0 = Date.now(), L = await lijst(sb); if (!L.length) throw new Error("Geen back-up gevonden");
+  const naam = L[0].naam, uit = { op: new Date().toISOString(), backup: naam, door, tabellen: 0, rijen: 0, fouten: [] };
+  try {
+    const { data: blob, error } = await sb.storage.from(BUCKET).download(naam); if (error) throw new Error("Downloaden mislukt: " + error.message);
+    const doc = JSON.parse(zlib.gunzipSync(Buffer.from(await blob.arrayBuffer())).toString("utf8"));
+    if (!doc || !doc._meta || !doc._meta.tabellen) throw new Error("Back-up onleesbaar (geen _meta)");
+    uit.gemaakt = doc._meta.gemaakt;
+    const T = sb.schema("test");
+    for (const [t, verwacht] of Object.entries(doc._meta.tabellen)) {
+      if (PROEF_NIET.has(t) || !Array.isArray(doc[t])) continue;
+      const behoud = PROEF_BEHOUD[t] || [];
+      // tabellen (id, data) staan in de back-up als {...data, id}: terug omzetten
+      const rijen = doc[t].filter(r => !behoud.includes(String(r.id)));
+      const r0 = rijen[0], plat = !(r0 && r0.data && typeof r0.data === "object" && !Array.isArray(r0.data)), idData = plat && await isIdData(T, t);
+      const R = idData ? rijen.map(r => { const { id, ...data } = r; return { id, data }; }) : rijen;
+      let n = 0, eerst = true;
+      for (let i = 0; i < R.length || eerst; ) {
+        let j = i, gr = 0; while (j < R.length && (j === i || gr < 900000) && j - i < 1000) { gr += JSON.stringify(R[j]).length; j++; }
+        const { data, error: e } = await T.rpc("herstel_tabel", { p_t: t, p_rijen: R.slice(i, j), p_eerst: eerst, p_behoud: behoud });
+        if (e) throw new Error(t + ": " + e.message);
+        n += Number(data) || 0; eerst = false; i = j; if (i >= R.length) break;
+      }
+      uit.tabellen++; uit.rijen += n;
+      if (n !== rijen.length) uit.fouten.push(`${t}: ${n} van ${rijen.length} rijen teruggezet`);
+      if (Date.now() - t0 > 50000) { uit.fouten.push("Niet volledig: tijd op (de rest van de tabellen niet getest)"); break; }
+    }
+  } catch (e) { uit.fouten.push(String(e.message || e).slice(0, 300)); }
+  uit.ok = !uit.fouten.length; uit.duur = Math.round((Date.now() - t0) / 1000);
+  await sb.from("config").upsert({ id: "backupproef", data: uit });
+  if (!uit.ok) { try { const { meldPush } = await import("./push.js"); await meldPush(sb, "beheerder", { titel: "Hersteltest back-up mislukt", tekst: uit.fouten[0], url: "/#gegevens", tag: "backup-proef" }); } catch (e) { console.error("proef push", e); } }
+  return uit;
+}
+const ID_DATA = new Map();
+async function isIdData(T, t) { // heeft de tabel in de testomgeving (enkel) de kolommen id en data als inhoud?
+  if (ID_DATA.has(t)) return ID_DATA.get(t);
+  const { error } = await T.from(t).select("id,data").limit(1); const ja = !error; ID_DATA.set(t, ja); return ja;
+}
+
 export async function backupApi(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Gebruik POST" });
   let b = req.body || {}; if (typeof b === "string") { try { b = JSON.parse(b); } catch { b = {}; } }
-  if (await isDbCron(req)) return res.status(200).json(await maakBackup(admin()));
+  if (await isDbCron(req)) return res.status(200).json(b.actie === "proef" ? await herstelProef(admin()) : await maakBackup(admin()));
   await requireUser(req, { write: true }); // enkel administrators
   const sb = admin();
   if (b.actie === "lijst") return res.status(200).json({ backups: await lijst(sb) });
   if (b.actie === "maak") return res.status(200).json(await maakBackup(sb));
+  if (b.actie === "proef") { const { IS_TEST } = await import("./sb.js"); if (IS_TEST) throw httpErr(400, "De hersteltest draait vanuit productie."); return res.status(200).json(await herstelProef(sb, "manueel")); }
   if (b.actie === "link") {
     const naam = String(b.naam || ""); if (!/^vbha-[\d-]+\.json\.gz$/.test(naam)) throw httpErr(400, "Ongeldige naam");
     const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(naam, 120, { download: naam });

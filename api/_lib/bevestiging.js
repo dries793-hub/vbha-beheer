@@ -367,6 +367,8 @@ export async function bevestigingenCron(req, res) {
   try { kalHerinnering = await (await import("./kalherinnering.js")).kalHerinneringCron(sb); } catch (e) { console.error("kalherinnering", e); kalHerinnering = { fout: e.message }; }
   let resHerinnering = null;
   try { resHerinnering = await (await import("./resherinnering.js")).resHerinneringCron(sb); } catch (e) { console.error("resherinnering", e); resHerinnering = { fout: e.message }; }
+  let lidgeldUitnodiging = null;
+  try { lidgeldUitnodiging = await (await import("./lidgelduitnodiging.js")).lidgeldUitnodigingCron(sb); } catch (e) { console.error("lidgelduitnodiging", e); lidgeldUitnodiging = { fout: e.message }; }
   let huur = null;
   try { huur = await (await import("./huur.js")).huurCron(sb); } catch (e) { console.error("huur", e); huur = { fout: e.message }; }
   let kfBon = null;
@@ -376,7 +378,7 @@ export async function bevestigingenCron(req, res) {
   try { kfBon = await (await import("./kfcadeau.js")).kfBonCron(sb); } catch (e) { console.error("kfbon", e); kfBon = { fout: e.message }; }
   let betaalWacht = null;
   try { betaalWacht = await (await import("./betaalwacht.js")).betaalWachtCron(sb); } catch (e) { console.error("betaalwacht", e); betaalWacht = { fout: e.message }; }
-  res.status(200).json({ verstuurd: uit, herinneringenFacturen: facturen, inkomend, betaalherinnering, fuif, kassa, shop, goud, nagestuurd, puntenMail, betaalWacht, kalHerinnering, resHerinnering, huur, kfBon, kfHerinnering, sumup });
+  res.status(200).json({ verstuurd: uit, herinneringenFacturen: facturen, inkomend, betaalherinnering, fuif, kassa, shop, goud, nagestuurd, puntenMail, betaalWacht, kalHerinnering, resHerinnering, lidgeldUitnodiging, huur, kfBon, kfHerinnering, sumup });
 }
 // gedeeld met de facturatie (api/_lib/factuur.js)
 export { huisstijl, modern, kaderBlok, knop, tabel, rij, p, esc, eur, kort, lang, vandaag, plusDagen, site, betaalBlok, DEF_IBAN };

@@ -81,6 +81,7 @@ export default async function handler(req, res) {
     if (req.query && req.query.f === "pontoise") { const { pontoiseApp } = await import("./_lib/open_pontoise.js"); return await pontoiseApp(req, res); } // Pontoise: leden uitnodigen
     if (req.query && req.query.f === "visite") { const { visiteApp } = await import("./_lib/open_visite.js"); return await visiteApp(req, res); } // Pontoise naar Aalst: uitnodiging (Frans)
     if (req.query && req.query.f === "albummail") { const { albumMailApi } = await import("./_lib/albummail.js"); return await albumMailApi(req, res); } // fotoalbums: mail "nieuw album" naar de leden
+    if (req.query && req.query.f === "lidgelduitnodiging") { const { lidgeldUitnodigingApi } = await import("./_lib/lidgelduitnodiging.js"); return await lidgeldUitnodigingApi(req, res); } // uitnodiging lidgeld: elk jaar automatisch
     if (req.query && req.query.f === "resherinnering") { const { resHerinneringApi } = await import("./_lib/resherinnering.js"); return await resHerinneringApi(req, res); } // kalenderronde: herinnering voor lang gereserveerde straten
     if (req.query && req.query.f === "kalherinnering") { const { kalHerinneringApi } = await import("./_lib/kalherinnering.js"); return await kalHerinneringApi(req, res); } // kalenders: herinnering dozen in handen
     if (req.query && req.query.f === "uitnodiging") { const { uitnodigingApi } = await import("./_lib/uitnodiging.js"); return await uitnodigingApi(req, res); } // activiteit: leden uitnodigen
