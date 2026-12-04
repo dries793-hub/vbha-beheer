@@ -111,9 +111,17 @@ export function aggregeer(T) {
   return { straatOff: str, straatPunten: strP, deelgemeente: dg, deelgemeentePunten: dgP, totaalOpStuk: tot,
     controle: { stukkenGelijkAanBinnenOpStuk: tot === Number(T.binnenOpStuk), binnenGelijkAanStukPlusZonder: Number(T.binnen) === Number(T.binnenOpStuk) + Number(T.binnenZonderStuk) } };
 }
-export async function stapAnalyse(sb, R, S, gebruiker) {
-  const { data: osm, error: e1 } = await sb.rpc("adres_osm_match", { p_op: R.op }); if (e1) throw e1;
-  const { data: afw, error: e2 } = await sb.rpc("adres_afwijkingen_bijwerken", { p_op: R.op }); if (e2) throw e2;
+/* de zware vergelijking (OSM + afwijkingen, ±25 s) loopt als achtergrondtaak in de databank (adres_analyse_plan -> pg_cron);
+   deze stap plant ze één keer en wacht daarna tot ze klaar is. Geeft null zolang ze bezig is. */
+export async function analyseKlaar(sb, R) {
+  if (R.analyse !== "gepland") { const { error } = await sb.rpc("adres_analyse_plan", { p_op: R.op }); if (error) throw error; R.analyse = "gepland"; return null }
+  const A = await cfgLees(sb, "adresanalyse");
+  if (A && A.status === "fout" && Date.parse(A.op) === Date.parse(R.op)) { R.analyse = null; throw new Error("Analyse mislukt: " + A.fout) }
+  if (A && A.status === "klaar" && Date.parse(A.op) === Date.parse(R.op)) return A;
+  await new Promise(z => setTimeout(z, 5000)); return null;
+}
+export async function stapAnalyse(sb, R, S, gebruiker, pre) {
+  const osm = pre.osm, afw = pre.afwijkingen;
   const { data: T0, error: e3 } = await sb.rpc("adres_telling"); if (e3) throw e3;
   // kwaliteitscijfers per kaartstraat (voor het straatdetail in Adrescontrole)
   const kw = {}; for (let van = 0; ; van += 1000) { const { data, error } = await sb.from("adres_afwijkingen").select("kr_straat,soort,prioriteit,beoordeling").is("opgelost_op", null).not("kr_straat", "is", null).range(van, van + 999); if (error) throw error;

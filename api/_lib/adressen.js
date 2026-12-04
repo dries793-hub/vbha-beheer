@@ -146,7 +146,8 @@ export async function stap(sb, t0, gebruiker) {
     else if (R.fase === "gebouwen") { if (await K.stapGebouwen(sb, R)) { R.fase = "koppelingen" } }
     else if (R.fase === "koppelingen") { if (await K.stapKoppelingen(sb, R, t0)) { R.fase = "osm"; R.tegel = 0 } }
     else if (R.fase === "osm") { if (await K.stapOsm(sb, R, t0)) R.fase = "analyse" }
-    else if (R.fase === "analyse") { const a = await K.stapAnalyse(sb, R, S, gebruiker); TEL = null;
+    else if (R.fase === "analyse" && !(R.pre = await K.analyseKlaar(sb, R))) { delete R.pre }
+    else if (R.fase === "analyse") { const a = await K.stapAnalyse(sb, R, S, gebruiker, R.pre); delete R.pre; TEL = null;
       const L = { op: R.op, klaar: new Date().toISOString(), opgehaald: R.opgehaald, actief: a.telling.inGebruik, binnen: a.telling.binnen, nieuw: R.nieuw, gewijzigd: R.gewijzigd, terug: R.terug,
         verdwenen: R.verdwenen || 0, dataset: a.dataset, punten: a.telling.puntenTotaal };
       S.laatste = L; S.geschiedenis = [L, ...(S.geschiedenis || [])].slice(0, 24); S.run = null; S.fout = null; await cfgZet(sb, "adressync", S); return { klaar: true, laatste: L } }
