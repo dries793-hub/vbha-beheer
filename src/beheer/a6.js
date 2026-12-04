@@ -1,0 +1,208 @@
+/* ============ Foto's in de mails ============
+   - Bij een activiteit (en banket / kinderfeest) kan je een foto kiezen uit een fotoalbum of opladen: die komt bovenaan de tegel
+     van die activiteit in de activiteitenmail ({agenda}).
+   - Per mailsjabloon (huisstijl) kan je een foto bovenaan zetten (config "mailfotos": {tpl: {<sjabloon-id>: {k, v}}}).
+   Zonder foto blijft alles zoals het was.
+   De gekozen foto wordt bijgesneden (1200 px breed) en als kopie bewaard in de opslag (Mailfotos/<k>.jpg); de server toont
+   enkel die map openbaar: /api/openbaar?f=mailfoto&k=<k>&v=<v> (lang in de cache, nieuwe foto = nieuwe v). */
+const MF_ACT = 3, MF_BOVEN = 2.2; // verhouding breedte/hoogte: tegel en foto bovenaan
+const mfO = () => (/^test\./.test(location.hostname) ? location.origin : "https://vbha.be");
+function mfUrl(f) {
+  return f && f.k ? `${mfO()}/api/openbaar?f=mailfoto&k=${encodeURIComponent(f.k)}&v=${encodeURIComponent(f.v || "1")}` : "";
+}
+const mfCfg = () => ({ tpl: {}, ...(S.config.get("mailfotos") || {}) });
+function mfBoven(M) {
+  const f = M && M.tplId && (mfCfg().tpl || {})[M.tplId];
+  if (!f || !f.k) return "";
+  return `<table role="presentation" width="100%" border="0" cellspacing="0" cellpadding="0" style="margin:0 0 22px"><tr><td style="padding:0;line-height:0;font-size:0"><img src="${esc(mfUrl(f))}" width="560" alt="" style="display:block;width:100%;max-width:560px;height:auto;border:0;border-radius:12px"></td></tr></table>`;
+}
+
+/* bijsnijden (midden) en verkleinen tot 1200 px breed, als JPEG */
+async function mfSnij(blob, ratio) {
+  const bm = await createImageBitmap(blob),
+    W = 1200,
+    H = Math.round(W / ratio);
+  let sw = bm.width,
+    sh = Math.round(bm.width / ratio);
+  if (sh > bm.height) ((sh = bm.height), (sw = Math.round(bm.height * ratio)));
+  const sx = Math.round((bm.width - sw) / 2),
+    sy = Math.round((bm.height - sh) / 2.6), // iets boven het midden: hoofden blijven in beeld
+    c = document.createElement("canvas");
+  ((c.width = W), (c.height = H));
+  const x = c.getContext("2d");
+  ((x.imageSmoothingQuality = "high"), x.drawImage(bm, sx, sy, sw, sh, 0, 0, W, H));
+  return await new Promise((ok) => c.toBlob(ok, "image/jpeg", 0.84));
+}
+async function mfBewaar(blob, ratio) {
+  const b = await mfSnij(blob, ratio),
+    k = "m" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    { error } = await SB.storage.from(DOC_BUCKET).upload("Mailfotos/" + k + ".jpg", b, { contentType: "image/jpeg", upsert: !0 });
+  if (error) throw new Error("Opladen mislukt: " + error.message);
+  return { k, v: Date.now().toString(36) };
+}
+
+/* kiezen: uit een fotoalbum of van het toestel; geeft {k, v} of null (geannuleerd). Opent een eigen venster en zet het vorige terug. */
+function mfKies(ratio) {
+  return new Promise((klaar) => {
+    const albums = [...S.fotoalbums.values()]
+      .filter((a) => a && (a.fotos || []).length)
+      .sort((a, b) => String(b.datum || "").localeCompare(String(a.datum || "")));
+    const ov = document.createElement("div");
+    ov.className = "mf-ov";
+    ov.innerHTML = `<div class="mf-d" role="dialog" aria-modal="true" aria-label="Foto kiezen"><div class="mf-h"><b>Foto kiezen</b><button type="button" class="btn sm" data-mf="x">Sluiten</button></div>
+      <div class="mf-b"><label class="btn sm mf-up">${ic("upload")}Foto van je toestel<input type="file" accept="image/*" hidden></label>
+      <div class="mf-a">${albums.map((a) => `<button type="button" class="mf-al" data-mfa="${esc(a.id)}"><b>${esc(a.titel || "Fotoalbum")}</b><span>${(a.fotos || []).length} foto's</span></button>`).join("") || '<p class="muted">Nog geen fotoalbums.</p>'}</div>
+      <div class="mf-g" hidden></div><div class="mf-st muted small" role="status"></div></div></div>`;
+    document.body.appendChild(ov);
+    const st = ov.querySelector(".mf-st"),
+      g = ov.querySelector(".mf-g"),
+      dicht = (r) => {
+        ov.remove();
+        klaar(r);
+      };
+    const neem = async (blobF) => {
+      st.textContent = "Foto klaarmaken…";
+      ov.querySelectorAll("button,input").forEach((x) => (x.disabled = !0));
+      try {
+        dicht(await mfBewaar(await blobF(), ratio));
+      } catch (e) {
+        (st.textContent = e.message || "Niet gelukt."), ov.querySelectorAll("button,input").forEach((x) => (x.disabled = !1));
+      }
+    };
+    ov.addEventListener("click", async (e) => {
+      if (e.target === ov || e.target.closest('[data-mf="x"]')) return dicht(null);
+      const al = e.target.closest("[data-mfa]");
+      if (al) {
+        const a = S.fotoalbums.get(al.dataset.mfa);
+        if (!a) return;
+        ov.querySelector(".mf-a").hidden = !0;
+        g.hidden = !1;
+        g.innerHTML = `<button type="button" class="btn sm mf-terug" data-mf="terug">← Albums</button><div class="mf-r">${a.fotos.map((f) => `<button type="button" class="mf-f" data-mff="${esc(f.id)}"><img alt="" loading="lazy" data-mfi="${esc(faPad(a.id, "mini", f.id))}"></button>`).join("")}</div>`;
+        g.dataset.album = a.id;
+        const P = [...g.querySelectorAll("[data-mfi]")].map((i) => i.dataset.mfi),
+          U = await faUrls(P);
+        g.querySelectorAll("[data-mfi]").forEach((i, n) => U[n] && (i.src = U[n]));
+        return;
+      }
+      if (e.target.closest('[data-mf="terug"]')) {
+        ((g.hidden = !0), (ov.querySelector(".mf-a").hidden = !1));
+        return;
+      }
+      const f = e.target.closest("[data-mff]");
+      if (f) {
+        const aid = g.dataset.album,
+          pad = faPad(aid, "bron", f.dataset.mff);
+        neem(async () => {
+          const [u] = await faUrls([pad]);
+          return await faBlob(pad, u);
+        });
+      }
+    });
+    ov.querySelector('input[type="file"]').addEventListener("change", (e) => {
+      const f = e.target.files && e.target.files[0];
+      f && neem(async () => f);
+    });
+  });
+}
+
+/* veld "Foto in de mail" in een formulier; geeft een functie die de gekozen foto teruggeeft (undefined = niet gewijzigd, null = weg) */
+function mfVeld(na, huidig, ratio) {
+  if (!na || !canWrite) return () => void 0;
+  let F = huidig || null,
+    gewijzigd = !1;
+  const d = document.createElement("div");
+  d.className = "fld full mf-veld";
+  const teken = () => {
+    d.innerHTML = `<span class="lbl">Foto in de mail <span class="muted">(niet verplicht)</span></span><div class="mf-v">${F ? `<img src="${esc(mfUrl(F))}" alt="">` : '<span class="mf-leeg">Geen foto</span>'}<span class="mf-k"><button type="button" class="btn sm" data-mfk="kies">${F ? "Andere foto" : "Foto kiezen"}</button>${F ? '<button type="button" class="btn sm" data-mfk="weg">Weghalen</button>' : ""}</span></div>`;
+  };
+  (teken(), na.after(d));
+  d.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-mfk]");
+    if (!b) return;
+    if (b.dataset.mfk === "weg") ((F = null), (gewijzigd = !0), teken());
+    else {
+      const r = await mfKies(ratio);
+      r && ((F = r), (gewijzigd = !0), teken());
+    }
+  });
+  return () => (gewijzigd ? F : void 0);
+}
+/* bij het bewaren van het formulier de foto mee schrijven (de bestaande bewaarcode blijft ongewijzigd) */
+function mfMetFoto(knop, col, f) {
+  if (!knop || !knop.onclick) return;
+  const o = knop.onclick;
+  knop.onclick = async function (ev) {
+    const F = f();
+    if (F === void 0) return o.call(this, ev);
+    const w = write;
+    write = (c, id, d, opt) => (c === col && d && !(opt && opt.del) ? w(c, id, F ? { ...d, foto: F } : (({ foto, ...r }) => r)(d), opt) : w(c, id, d, opt));
+    try {
+      return await o.call(this, ev);
+    } finally {
+      write = w;
+    }
+  };
+}
+{
+  const _f = agForm;
+  agForm = function (e, t) {
+    const r = _f.apply(this, arguments),
+      i = $("#agI");
+    mfMetFoto($("#agOk"), "activiteiten", mfVeld(i && i.closest(".fld"), (e || {}).foto, MF_ACT));
+    return r;
+  };
+}
+{
+  const _f = agAutoForm;
+  agAutoForm = function (e) {
+    const r = _f.apply(this, arguments),
+      i = $("#aaI"),
+      c = e === "bk" ? bkCfg() : kfCfg();
+    mfMetFoto($("#aaOk"), "config", mfVeld(i && i.closest(".fld"), c.foto, MF_ACT));
+    return r;
+  };
+}
+/* mailsjabloon: "Foto bovenaan" onder de titel (enkel huisstijl, niet bij automatische mails) */
+new MutationObserver(() => {
+  const t = document.getElementById("mTit");
+  if (!t || document.getElementById("mfBov") || typeof MAIL === "undefined" || !MAIL || MAIL.opmaak !== "huisstijl" || !MAIL.tplId || !canWrite) return;
+  const fld = t.closest(".fld");
+  if (!fld) return;
+  const d = document.createElement("div");
+  ((d.id = "mfBov"), (d.className = "fld full mf-veld"));
+  const teken = () => {
+    const F = (mfCfg().tpl || {})[MAIL.tplId];
+    d.innerHTML = `<span class="lbl">Foto bovenaan <span class="muted">(niet verplicht)</span></span><div class="mf-v">${F ? `<img src="${esc(mfUrl(F))}" alt="">` : '<span class="mf-leeg">Geen foto</span>'}<span class="mf-k"><button type="button" class="btn sm" data-mfb="kies">${F ? "Andere foto" : "Foto kiezen"}</button>${F ? '<button type="button" class="btn sm" data-mfb="weg">Weghalen</button>' : ""}</span></div>`;
+  };
+  (teken(), fld.after(d));
+  d.addEventListener("click", async (e) => {
+    const b = e.target.closest("[data-mfb]");
+    if (!b) return;
+    const id = MAIL.tplId,
+      F = b.dataset.mfb === "weg" ? null : await mfKies(MF_BOVEN);
+    if (b.dataset.mfb === "kies" && !F) return;
+    const c = mfCfg(),
+      tpl = { ...(c.tpl || {}) };
+    F ? (tpl[id] = F) : delete tpl[id];
+    try {
+      await write("config", "mailfotos", { ...stripId(c), tpl });
+      S.config.set("mailfotos", { ...c, tpl, id: "mailfotos" });
+      teken();
+      typeof mailPreview == "function" && mailPreview();
+    } catch (x) {
+      toast(x.message || "Niet gelukt.", !0);
+    }
+  });
+}).observe(document.body, { childList: !0, subtree: !0 });
+{
+  const st = document.createElement("style");
+  st.textContent = `.mf-v{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.mf-v img{width:180px;height:60px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}.mf-leeg{color:var(--muted);font-size:14px}.mf-k{display:flex;gap:8px}
+.mf-ov{position:fixed;inset:0;z-index:5000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.mf-d{background:var(--bg-surface,#fff);border-radius:14px;width:min(720px,100%);max-height:86vh;display:flex;flex-direction:column;box-shadow:0 18px 50px rgba(0,0,0,.3)}
+.mf-h{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid var(--line)}.mf-b{padding:14px 16px;overflow:auto}
+.mf-up{margin-bottom:12px}.mf-a{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}
+.mf-al{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;cursor:pointer;text-align:left;font:inherit}.mf-al:hover{border-color:var(--border-strong)}.mf-al span{font-size:12.5px;color:var(--muted)}
+.mf-r{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:10px}.mf-f{padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--bg-subtle);aspect-ratio:4/3}.mf-f:hover{border-color:var(--accent,#c0161f)}.mf-f img{width:100%;height:100%;object-fit:cover;display:block}
+.mf-st{margin-top:10px}`;
+  document.head.appendChild(st);
+}

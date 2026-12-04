@@ -22,11 +22,12 @@ import vergadering from "./_lib/open_vergadering.js";
 import terug from "./_lib/terugbetaling.js";
 import mijn from "./_lib/open_mijn.js";
 import agenda from "./_lib/open_agenda.js";
+import mailfoto from "./_lib/open_mailfoto.js";
 import { telApi as tel } from "./_lib/stats.js";
 
 // Eén serverfunctie voor de openbare pagina's (Vercel Hobby laat maximaal 12 functies toe).
 // vercel.json stuurt /api/banket, /api/kinderfeest en /api/ronde hierheen met ?f=...
-const H = { banket, kinderfeest, ronde, leden, sponsor, status, reglement: status, deel, adres, kalender, fuif, kassa, shop, site, sitefoto: site, sponsorlogo: site, album, albums, familiedag, pontoise, huur, visite, vergadering, terug, tel, mijn, agenda };
+const H = { banket, kinderfeest, ronde, leden, sponsor, status, reglement: status, deel, adres, kalender, fuif, kassa, shop, site, sitefoto: site, sponsorlogo: site, album, albums, familiedag, pontoise, huur, visite, vergadering, terug, tel, mijn, agenda, mailfoto };
 
 export const config = { maxDuration: 60 }; // o.a. productgegevens ophalen via de tussendienst (kinderfeest-cadeaus)
 export default async function handler(req, res) {
