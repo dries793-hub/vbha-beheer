@@ -82,6 +82,10 @@ export default async function handler(req, res) {
     if (req.query && req.query.f === "visite") { const { visiteApp } = await import("./_lib/open_visite.js"); return await visiteApp(req, res); } // Pontoise naar Aalst: uitnodiging (Frans)
     if (req.query && req.query.f === "albummail") { const { albumMailApi } = await import("./_lib/albummail.js"); return await albumMailApi(req, res); } // fotoalbums: mail "nieuw album" naar de leden
     if (req.query && req.query.f === "lidgelduitnodiging") { const { lidgeldUitnodigingApi } = await import("./_lib/lidgelduitnodiging.js"); return await lidgeldUitnodigingApi(req, res); } // uitnodiging lidgeld: elk jaar automatisch
+    if (req.query && req.query.f === "agendalink") { // bestuur: persoonlijke agendalink (activiteiten + vergaderingen)
+      const { user } = await requireUser(req); const { agendaTekenBestuur } = await import("./_lib/open_agenda.js"); const { IS_TEST } = await import("./_lib/sb.js"); const { site } = await import("./_lib/bevestiging.js");
+      const basis = IS_TEST && req.headers.host ? `https://${req.headers.host}` : site();
+      return res.status(200).json({ link: `${basis}/agenda?b=${encodeURIComponent(user.id)}&t=${encodeURIComponent(agendaTekenBestuur(user.id))}` }); }
     if (req.query && req.query.f === "resherinnering") { const { resHerinneringApi } = await import("./_lib/resherinnering.js"); return await resHerinneringApi(req, res); } // kalenderronde: herinnering voor lang gereserveerde straten
     if (req.query && req.query.f === "kalherinnering") { const { kalHerinneringApi } = await import("./_lib/kalherinnering.js"); return await kalHerinneringApi(req, res); } // kalenders: herinnering dozen in handen
     if (req.query && req.query.f === "uitnodiging") { const { uitnodigingApi } = await import("./_lib/uitnodiging.js"); return await uitnodigingApi(req, res); } // activiteit: leden uitnodigen

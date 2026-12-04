@@ -142,6 +142,10 @@
       "destination": "/api/openbaar?f=leden"
     },
     {
+      "source": "/api/agenda",
+      "destination": "/api/openbaar?f=agenda"
+    },
+    {
       "source": "/api/gebruikers",
       "destination": "/api/config?f=gebruikers"
     },

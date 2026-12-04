@@ -38,5 +38,6 @@ export function ondertekenLinks(html) {
     .replace(/\/(?:status|reglement)\?l=([^&"'\s<>]+)&(amp;)?j=(\d{4})&(amp;)?t=@@SIG@@/g, (m, l, a1, j) => m.replace("@@SIG@@", tekenStatus(decodeURIComponent(l), j)))
     .replace(/\/kaart\?k=([^&"'\s<>]+)&(amp;)?j=(\d{4})&(amp;)?t=@@SIG@@/g, (m, l, a1, j) => m.replace("@@SIG@@", tekenRonde(decodeURIComponent(l), j)))
     .replace(/\/kaart\?l=([^&"'\s<>]+)&(amp;)?j=(\d{4})&(amp;)?t=@@SIG@@/g, (m, l, a1, j) => m.replace("@@SIG@@", tekenRonde(decodeURIComponent(l), j)))
+    .replace(/\/agenda\?l=([^&"'\s<>]+)&(amp;)?t=@@SIG@@/g, (m, l) => m.replace("@@SIG@@", encodeURIComponent(tekenVul("ag", decodeURIComponent(l), 0))))
     .replace(/\/(banket|kinderfeest|familiedag|pontoise)\?v=([^&"'\s<>]+)&(amp;)?j=(\d{4})&(amp;)?t=@@SIG@@/g, (m, p, l, a1, j) => m.replace("@@SIG@@", tekenVul(p === "banket" ? "bk" : p === "familiedag" ? "fd" : p === "pontoise" ? "pt" : "kf", decodeURIComponent(l), j)));
 }

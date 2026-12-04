@@ -3634,4 +3634,6 @@ document.addEventListener("pointerdown",e=>{const l=document.querySelector(".kr-
       const n=(KR.byId.get(id)||{}).n||"Deze straat";krMelding(`Van ${n} zijn ${bezet.length} ${bezet.length===1?"stuk":"stukken"} al bedeeld of gereserveerd: enkel de ${vrij.length} vrije ${vrij.length===1?"stuk is":"stukken zijn"} aangeduid.`);return}
     if(bezet.length&&!vrij.length){krMelding(((KR.byId.get(id)||{}).n||"Deze straat")+" is al volledig bedeeld of gereserveerd.");return}}
   return _t.apply(this,arguments)}}</script>
+<script>/* de kaart ook zonder bereik kunnen openen (sw.js bewaart de kaart en de laatste stand) */
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}));</script>
 </body></html>
