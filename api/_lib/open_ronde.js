@@ -213,11 +213,11 @@ async function meld(req, res, b) {
     if (aantal > vrij + 1e-9) dozen.boven = true;
     const o = b.dozen && typeof b.dozen === "object" ? b.dozen : {};
     if (o.nodig === true) { dozen.nodig = true; const n = Math.round(Number(o.nodigN) || 0); if (n > 0 && n <= 50) dozen.nodigN = n; } else if (o.nodig === false) dozen.nodig = false;
-    // per straat (waar) en de dag van de bedeling (wanneer); de som per straat moet het totaal zijn
+    // per straat (waar) en de dag van de bedeling (= de dag van het doorgeven); de som per straat moet het totaal zijn
     if (o.perStraat && typeof o.perStraat === "object") { const basis = new Set(straten.map(x => String(x).split("~")[0])), per = {}; let som = 0;
       for (const [k, v] of Object.entries(o.perStraat).slice(0, 300)) { const n = Math.round(Number(v) * 4) / 4; if (basis.has(k) && n >= 0 && n <= 200) { per[k] = n; som += n; } }
       if (Object.keys(per).length && Math.abs(som - aantal) < 1e-6) { dozen.perStraat = per; if (Object.keys(per).length > 1) dozen.verdeling = o.verdeling === "lid" ? "lid" : "auto"; } }
-    if (/^\d{4}-\d{2}-\d{2}$/.test(String(o.datum || ""))) { const t = Date.parse(o.datum + "T12:00:00Z"); if (t <= Date.now() + 864e5 && t >= Date.now() - 200 * 864e5) dozen.datum = String(o.datum); }
+    dozen.datum = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }); // bedeeld op de dag van het doorgeven
   } else {
     if (!(opBij > 0)) throw httpErr(400, "Volgens onze lijst heb je geen dozen meer in handen. Neem contact op met het bestuur.");
     dozen = schoonDozen(b.dozen);
