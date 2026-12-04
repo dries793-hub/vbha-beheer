@@ -3084,6 +3084,10 @@ async function krLive(){try{const r=await fetch("/api/ronde"+krPL(),{cache:"no-s
   window.KR_RES_STOP=j.reserveerStop===true;if(!KR_VERB_OK){KR_VERB_OK=true;try{krVerbergToepassen(j.verborgen)}catch(e){console.warn(e)}}
   const st={},dr={},op={};for(const x of j.straten||[]){st[x.s]=x.st;const d=x.at?krDag(x.at):"";if(d)op[x.s]=d}
   KR_MIJN=j.persoonlijk?new Set([...(j.straten||[]),...(j.open||[])].filter(x=>x.ik).map(x=>x.s)):null;
+  /* persoonlijke link: bij het openen één keer inzoomen op jouw straten (niets gereserveerd of bedeeld: de volledige kaart blijft) */
+  if(KR_MIJN&&KR_MIJN.size&&!window.KR_MIJN_ZOOM){window.KR_MIJN_ZOOM=1;let n=0;const z=()=>{if(!KR.map||!KR.lines||!KR.lines.size){if(++n<40)setTimeout(z,250);return}try{const B=L.latLngBounds([]);
+    for(const id of KR_MIJN){const l=KR.lines.get(id);if(l){B.extend(l.getBounds());continue}const d=KR_DEEL.get(id);if(d)B.extend(L.polyline(krDeelLijn(d)).getBounds())}
+    if(B.isValid())setTimeout(()=>KR.map.fitBounds(B,{maxZoom:17,paddingTopLeft:[30,90],paddingBottomRight:[70,matchMedia("(max-width:640px)").matches?280:60]}),400)}catch(e){}};z()}
   KR_STAND=st;KR_DOOR=dr;KR_OP=op;KR_PEND={};for(const x of j.open||[])if(st[x.s]!=="d")KR_PEND[x.s]=x.st;PER_DOOS=Number(j.perDoos)||100;
   if(j.jaar){document.title="Kalenders "+j.jaar+" VBHA";document.querySelectorAll("[data-krjaar]").forEach(e=>e.textContent="Kalenders "+j.jaar);document.querySelectorAll("[data-krj]").forEach(e=>e.textContent=j.jaar)}
   const n=new Date(j.nu||Date.now());KR_STAND_OP=krDag(n)+" "+n.toLocaleTimeString("nl-BE",{timeZone:"Europe/Brussels",hour:"2-digit",minute:"2-digit"});
