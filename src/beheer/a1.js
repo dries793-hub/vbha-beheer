@@ -9690,7 +9690,7 @@ function vul(e, t, n) {
   );
 }
 /* onder de activiteiten in elke mail: link naar de gsm-agenda (tenzij het sjabloon die zelf al bevat) */
-const ML_AGENDA_LINK = '<p><a href="{link_agenda}">Zet al onze activiteiten in de agenda van je gsm</a>: nieuwe of gewijzigde activiteiten komen er dan vanzelf bij.</p>';
+const ML_AGENDA_LINK = '<p><a href="{link_agenda}">Zet al onze activiteiten in je agenda</a>: nieuwe of gewijzigde activiteiten komen er dan vanzelf bij.</p>';
 function mlAgendaItems() {
   const e = todayISO();
   return agItems().filter((t) => t.datum >= e && t.inMail);
