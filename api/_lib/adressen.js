@@ -161,7 +161,8 @@ export async function adressenApi(req, res) {
   if (req.method === "POST" && await isDbCron(req)) { const sb = admin(), t0 = Date.now();
     let S = (await cfgLees(sb, "adressync")) || {};
     if (!S.run) { const vorig = S.laatste && Date.parse(S.laatste.op); if (vorig && Date.now() - vorig < 300 * 864e5) return res.status(200).json({ wacht: true, laatste: S.laatste }); await syncStart(sb) }
-    let r; do { r = await syncPagina(sb) } while (!r.klaar && Date.now() - t0 < 40000);
+    // één pagina per oproep: het register antwoordt traag (±40 s per 5000 adressen), zo blijft elke oproep binnen de tijdslimiet
+    const r = await syncPagina(sb);
     if (r.klaar) return res.status(200).json({ klaar: true, laatste: await syncAfronden(sb) });
     return res.status(200).json({ bezig: true, run: r.run }) }
   let b = req.body || {}; if (typeof b === "string") { try { b = JSON.parse(b) } catch { b = {} } }
