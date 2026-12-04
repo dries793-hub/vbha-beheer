@@ -19,7 +19,8 @@ import { binnenGebied, dec } from "./adressen.js";
 
 const WFS_GB = "https://geo.api.vlaanderen.be/Gebouwenregister/wfs";
 const API_GE = "https://api.basisregisters.vlaanderen.be/v2/gebouweenheden";
-const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter"];
+// eerst de hoofdserver (actueelste gegevens); spiegels pas na 3 mislukte pogingen (die lopen soms maanden achter: peildatum staat in het rapport)
+const OVERPASS = ["https://overpass-api.de/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter", "https://overpass.private.coffee/api/interpreter", "https://overpass-api.de/api/interpreter"];
 const PAG = 5000;
 
 // kader van het verdeelgebied (uit de grenzen van de kaart), met een kleine marge
@@ -88,7 +89,7 @@ export async function stapOsm(sb, R, t0) {
     try { const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "VBHA-kalenderverdeling/1.0 (jaarlijkse adrescontrole)" }, body: "data=" + encodeURIComponent(q), signal: AbortSignal.timeout(Math.max(5000, 42000 - (Date.now() - t0))) });
       if (!r.ok) { laatste = url + " " + r.status; await new Promise(z => setTimeout(z, 1500 * (p + 1))); continue } j = await r.json() } catch (x) { laatste = url + " " + (x.message || x) } }
   if (!j) { R.osmPogingen = (R.osmPogingen || 0) + 1; if (R.osmPogingen > 8) throw new Error("OpenStreetMap (Overpass) is niet bereikbaar: " + laatste); return false }
-  R.osmPogingen = 0; if (j.osm3s && j.osm3s.timestamp_osm_base) R.osmPeildatum = j.osm3s.timestamp_osm_base;
+  R.osmPogingen = 0; if (j.osm3s && j.osm3s.timestamp_osm_base) { const t = j.osm3s.timestamp_osm_base; if (!R.osmPeildatum || t < R.osmPeildatum) R.osmPeildatum = t } // oudste peildatum van de 4 tegels
   const rij = [];
   for (const el of j.elements || []) { const t = el.tags || {}, c = el.type === "node" ? [el.lat, el.lon] : el.center ? [el.center.lat, el.center.lon] : null; if (!c) continue;
     // "12;14" of "12,14" = meerdere adressen op één object; bereiken ("12-16") laten we als één (onvoldoende info om op te splitsen)
