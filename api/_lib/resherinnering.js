@@ -13,7 +13,15 @@ import { rondeStandLid, kaartBlok } from "./open_ronde.js";
    Nooit vanuit de testomgeving (geen SMTP).
    Config "resherinnering": {aan, dagen, laatst:"YYYY-MM-DD"}
    POST /api/mail?f=resherinnering {actie:"stand"|"test"} */
-export const RH_DEF = { aan: true, dagen: 14 };
+export const RH_DEF = { aan: true, dagen: 14, tussen: 7 };
+const tussenVan = c => Math.max(0, Math.min(60, Number(c.tussen ?? RH_DEF.tussen) || 0));
+/* wie kreeg de laatste <dagen> dagen al een herinnering over de kalenders (dozen in handen of een vorige reservatieherinnering)? */
+async function recentGemaild(sb, dagen) {
+  const S = new Set(); if (!dagen) return S;
+  const { data } = await sb.from("mail_wachtrij").select("data").or("batch.like.kalender-herinnering-2*,batch.like.ronde-herinnering-2*").in("status", ["ok", "wacht", "bezig"]).gte("gemaakt", new Date(Date.now() - dagen * 864e5).toISOString()).limit(2000);
+  for (const r of data || []) { const a = String((r.data && r.data.aan) || "").trim().toLowerCase(); if (a) S.add(a); }
+  return S;
+}
 const geldig = a => /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]{2,}$/.test(String(a || ""));
 const vandaagBxl = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Brussels" }).format(new Date());
 const uurBxl = () => Number(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Brussels", hour: "2-digit", hour12: false }).format(new Date()));
@@ -70,21 +78,27 @@ export async function resHerinneringCron(sb) {
   if (uurBxl() < 10 || uurBxl() > 20) return { wacht: true };
   if (!smtpConfigured()) return { geenSmtp: true }; // testomgeving: nooit mails
   const k = await configDoc(sb, "kaart"); if (k && k.aan === false) return { kaartUit: true };
-  const A = await algemeen(sb), dagen = dagenVan(c), G = await teLang(sb, A.jaar, dagen);
+  const A = await algemeen(sb), dagen = dagenVan(c);
+  // de herinnering "dozen in handen" komt binnenkort (vóór de deadline): dan nu geen aparte reservatieherinnering
+  { const kh = { aan: true, dagen: 7, ...(await configDoc(sb, "kalherinnering")) }, { data: J } = await sb.from("jaren").select("data").eq("id", String(A.jaar)).maybeSingle(), t = String(J?.data?.kalTegen || "");
+    if (kh.aan !== false && !(kh.verstuurd || {})[A.jaar] && /^\d{4}-\d{2}-\d{2}$/.test(t)) { const op = new Date(t + "T12:00:00Z"); op.setUTCDate(op.getUTCDate() - (Math.max(1, Math.min(60, Number(kh.dagen) || 7))));
+      const opIso = op.toISOString().slice(0, 10), grens = new Date(Date.now() + tussenVan(c) * 864e5).toISOString().slice(0, 10); if (opIso >= vandaag && opIso <= grens) return { wachtOpDozenHerinnering: opIso }; } }
+  const G = await teLang(sb, A.jaar, dagen);
   // eerst de dag noteren: nooit twee rondes op dezelfde dag
   const c2 = await configDoc(sb, "resherinnering"); await sb.from("config").upsert({ id: "resherinnering", data: { ...c2, laatst: vandaag } });
   if (!G.size) return { verstuurd: 0 };
-  const L = await ledenVan(sb, [...G.keys()]), nu = new Date().toISOString(), berichten = [];
-  let zonder = 0;
+  const L = await ledenVan(sb, [...G.keys()]), nu = new Date().toISOString(), berichten = [], recent = await recentGemaild(sb, tussenVan(c));
+  let zonder = 0, later = 0;
   for (const [lidId, rs] of G) {
     const lid = L.get(lidId) || {}, aan = String(lid.email || "").trim();
+    if (geldig(aan) && recent.has(aan.toLowerCase())) { later++; continue; } // kort geleden al een herinnering: later (niet als verstuurd noteren)
     for (const r of rs) await sb.from("ronde").update({ data: { ...r.data, herOp: nu, ...(geldig(aan) ? {} : { herNiet: "geen e-mailadres" }) } }).eq("id", r.id).is("data->herOp", null);
     if (!geldig(aan)) { zonder++; continue; }
     const m = await mailVoor(sb, A, lidId, lid, rs, dagen);
     berichten.push({ batch: "ronde-herinnering-" + vandaag, data: { aan, aanNaam: `${lid.voornaam || ""} ${lid.naam || ""}`.trim(), onderwerp: m.onderwerp, html: m.html, label: "Herinnering reservatie kalenderronde" } });
   }
   for (let i = 0; i < berichten.length; i += 200) { const { error } = await sb.from("mail_wachtrij").insert(berichten.slice(i, i + 200)); if (error) throw error; }
-  return { verstuurd: berichten.length, zonder };
+  return { verstuurd: berichten.length, zonder, later };
 }
 
 export async function resHerinneringApi(req, res) {
@@ -96,7 +110,8 @@ export async function resHerinneringApi(req, res) {
     if (b.actie === "stand") {
       const G = await teLang(sb, A.jaar, dagen), L = await ledenVan(sb, [...G.keys()]);
       const zonder = [...G.keys()].filter(id => !geldig((L.get(id) || {}).email)).map(id => { const l = L.get(id) || {}; return `${l.voornaam || ""} ${l.naam || ""}`.trim() || id; });
-      return res.status(200).json({ aan: c.aan !== false, dagen, leden: G.size, straten: [...G.values()].reduce((t, x) => t + x.length, 0), zonder, laatst: c.laatst || null, smtp: smtpConfigured() });
+      const recent = await recentGemaild(sb, tussenVan({ tussen: b.tussen ?? c.tussen })), wacht = [...G.keys()].filter(id => recent.has(String((L.get(id) || {}).email || "").trim().toLowerCase())).length;
+      return res.status(200).json({ aan: c.aan !== false, dagen, leden: G.size, wacht, straten: [...G.values()].reduce((t, x) => t + x.length, 0), zonder, laatst: c.laatst || null, smtp: smtpConfigured() });
     }
     if (b.actie !== "test") throw httpErr(400, "Onbekende actie.");
     if (!smtpConfigured()) throw httpErr(501, "Versturen is niet ingesteld.");
