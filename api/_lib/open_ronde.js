@@ -221,7 +221,9 @@ async function meld(req, res, b) {
     if (o.perStraat && typeof o.perStraat === "object") { const basis = new Set(straten.map(x => String(x).split("~")[0])), per = {}; let som = 0;
       for (const [k, v] of Object.entries(o.perStraat).slice(0, 300)) { const n = Math.round(Number(v) * 4) / 4; if (basis.has(k) && n >= 0 && n <= 200) { per[k] = n; som += n; } }
       if (Object.keys(per).length && Math.abs(som - aantal) < 1e-6) { dozen.perStraat = per; if (Object.keys(per).length > 1) dozen.verdeling = o.verdeling === "lid" ? "lid" : "auto"; } }
-    dozen.datum = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }); // bedeeld op de dag van het doorgeven
+    // bedeeld op de dag van het doorgeven; zonder bereik bewaard en later verstuurd (offline): de dag van het bewaren, hoogstens 7 dagen terug
+    { const vandaag = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" }), min = new Date(Date.now() - 7 * 864e5).toLocaleDateString("sv-SE", { timeZone: "Europe/Brussels" });
+      dozen.datum = b.offline && /^\d{4}-\d{2}-\d{2}$/.test(String(o.datum || "")) && o.datum <= vandaag && o.datum >= min ? o.datum : vandaag; if (dozen.datum !== vandaag) dozen.offline = true; }
   } else {
     if (!(opBij > 0)) throw httpErr(400, "Volgens onze lijst heb je geen dozen meer in handen. Neem contact op met het bestuur.");
     dozen = schoonDozen(b.dozen);

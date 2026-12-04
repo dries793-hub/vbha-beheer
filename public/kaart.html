@@ -3081,7 +3081,28 @@ function krDk(c){const C=krDk.c||(krDk.c={});const k=c+"|"+document.documentElem
 function krDemp(id){return !!KR_MIJN&&!KR_MIJN.has(id)&&!KR_MIJN.has(String(id).split("~")[0])}
 /* naam gekozen op de openbare kaart: ook dan de eigen straten markeren en de rest dempen */
 function krKiesQ(){const k=window.KR_KIES;return k&&k.id&&!window.KR_IK?"?kies="+encodeURIComponent(k.id):""}
-async function krLive(){try{const r=await fetch("/api/ronde"+(krPL()||krKiesQ()),{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
+/* ---- zonder bereik: een bedeling wordt in deze browser bewaard en verstuurd zodra er weer verbinding is ---- */
+var KR_WK="vbha.kaart.wacht";
+function krWacht(){try{const L=JSON.parse(localStorage.getItem(KR_WK)||"[]");return Array.isArray(L)?L:[]}catch(e){return[]}}
+function krWachtZet(L){try{L.length?localStorage.setItem(KR_WK,JSON.stringify(L)):localStorage.removeItem(KR_WK)}catch(e){}krWachtBalk()}
+function krWachtBalk(){const L=krWacht();let b=document.getElementById("krWachtB");
+  if(!L.length){if(b)b.remove();return}
+  if(!b){b=document.createElement("div");b.id="krWachtB";b.setAttribute("role","status");document.body.appendChild(b)}
+  b.innerHTML=`<span class="kr-wb-i" aria-hidden="true"></span><span>${L.length===1?"1 bedeling wacht":L.length+" bedelingen wachten"} op verbinding</span><button type="button" data-krwacht="1">Nu versturen</button>`}
+var KR_WACHT_BEZIG=false;
+async function krWachtStuur(){if(KR_WACHT_BEZIG)return;const L=krWacht();if(!L.length)return;KR_WACHT_BEZIG=true;let ok=0;
+  try{for(const x of L){let r,j;try{r=await fetch("/api/ronde",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(x.body)});j=await r.json().catch(()=>({}))}catch(e){break}
+      const R=krWacht().filter(y=>y.body.key!==x.body.key);
+      if(r.ok){ok++;krWachtZet(R)}else if(r.status>=400&&r.status<500&&r.status!==408&&r.status!==429){krWachtZet(R);krMelding("Je bewaarde bedeling ("+x.wat+") kon niet doorgegeven worden: "+(j.error||"fout")+".")}else break}}
+  finally{KR_WACHT_BEZIG=false}
+  if(ok){krMelding(ok===1?"Je bewaarde bedeling is doorgegeven. Bedankt!":ok+" bewaarde bedelingen zijn doorgegeven. Bedankt!");krLive()}}
+addEventListener("online",()=>krWachtStuur());
+document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-krwacht]"))krWachtStuur()});
+{const st=document.createElement("style");st.textContent="#krWachtB{position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:3500;display:flex;align-items:center;gap:10px;background:#fff7e6;color:#5c3b00;border:1px solid #f0c36d;border-radius:999px;padding:6px 8px 6px 14px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.12);max-width:calc(100vw - 32px)}#krWachtB button{border:0;background:#5c3b00;color:#fff;border-radius:999px;padding:5px 12px;font:inherit;font-weight:600;cursor:pointer}.kr-wb-i{width:8px;height:8px;border-radius:50%;background:#e08a00;flex:none;animation:krWb 1.4s ease-in-out infinite}@keyframes krWb{50%{opacity:.3}}@media (prefers-reduced-motion:reduce){.kr-wb-i{animation:none}}";document.head.appendChild(st)}
+setTimeout(()=>{krWachtBalk();krWachtStuur()},1500);
+async function krLive(){try{krWachtStuur();let j;try{const r=await fetch("/api/ronde"+(krPL()||krKiesQ()),{cache:"no-store"});if(!r.ok)throw 0;j=await r.json();window.KR_LAATST=j}catch(e){if(!window.KR_LAATST||!krWacht().length)throw e;j=window.KR_LAATST}
+  /* bewaarde bedelingen (nog niet verstuurd) tonen zoals een melding die nog nagekeken wordt */
+  {const W=krWacht();if(W.length){const o=[...(j.open||[])];for(const x of W)for(const s of x.body.straten||[])o.push({s,st:"d",...(j.persoonlijk?{ik:1}:{})});j={...j,open:o}}}
   {let o=document.getElementById("krDicht");if(j.gesloten){if(!o){o=document.createElement("div");o.id="krDicht";o.innerHTML='<div><b>De kalenderkaart is momenteel niet actief.</b><span>Vragen? Neem contact op met het bestuur.</span></div>';document.body.appendChild(o)}return}else if(o)o.remove()}
   window.KR_RES_STOP=j.reserveerStop===true;if(!KR_VERB_OK){KR_VERB_OK=true;try{krVerbergToepassen(j.verborgen)}catch(e){console.warn(e)}}
   const st={},dr={},op={};for(const x of j.straten||[]){st[x.s]=x.st;const d=x.at?krDag(x.at):"";if(d)op[x.s]=d}
@@ -3286,7 +3307,13 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
         bg.querySelector(".km").innerHTML=soort==="d"?`<p class="km-okt" role="status"><i aria-hidden="true">✓</i>Bedeling doorgegeven</p><p>Bedankt, ${vn}! ${j.gemeld>0?`Je <b>${fd(j.gemeld)}</b> ${j.gemeld>1?"tellen":"telt"} meteen mee in de teller en de`:"De"} straten staan in het groen. Het bestuur kijkt je melding nog na.</p>${dz&&dz.nodig?`<p>Het bestuur weet dat je nog ${dz.nodigN?fd(dz.nodigN):"dozen"} nodig hebt.</p>`:""}<div class="km-a"><button type="button" class="vb-btn2" data-km="x">Sluiten</button></div>`
           :`<p class="km-okt" role="status"><i aria-hidden="true">✓</i>Gereserveerd</p><p>Bedankt, ${vn}! ${ids.length===1?"De straat staat":"De straten staan"} nu op jouw naam (blauw op de kaart).</p><div class="km-a"><button type="button" class="vb-btn2" data-km="x">Sluiten</button></div>`;
         krSelect(null);try{krLive()}catch(e){}}
-      catch(x){err.textContent=/andere naam|andere collega|al als bedeeld|niet meer beschikbaar|stock aan kalenders/.test(x.message)?x.message:x.message+" Je selectie en keuzes blijven bewaard: probeer opnieuw.";a.disabled=false;a.textContent="Bevestigen"}});
+      catch(x){
+        /* geen verbinding: een bedeling bewaren in deze browser en later vanzelf versturen (zelfde sleutel: nooit dubbel) */
+        if(soort==="d"&&(x instanceof TypeError||navigator.onLine===false)){const body={actie:"meld",key:KEY,straten:ids,lidId:lid.id,...LINK,dozen:dz,samenId:SAM&&bg.querySelector("#kmSamC")&&bg.querySelector("#kmSamC").checked?SAM.id:undefined,offline:true,website:""};
+          krWachtZet([...krWacht().filter(y=>y.body.key!==KEY),{body,wat:ids.length===1?krNaamId(ids[0]):ids.length+" straten",op:Date.now()}]);
+          krMelding("Geen bereik: je bedeling is bewaard en wordt vanzelf doorgegeven zodra je weer verbinding hebt.");dicht();krSelect(null);try{krLive()}catch(e){}return}
+        if(x instanceof TypeError||navigator.onLine===false){err.textContent="Geen verbinding. Reserveren kan enkel met bereik: probeer zo meteen opnieuw.";a.disabled=false;a.textContent="Bevestigen";return}
+        err.textContent=/andere naam|andere collega|al als bedeeld|niet meer beschikbaar|stock aan kalenders/.test(x.message)?x.message:x.message+" Je selectie en keuzes blijven bewaard: probeer opnieuw.";a.disabled=false;a.textContent="Bevestigen"}});
     document.addEventListener("keydown",function k(e){if(e.key==="Escape"){dicht();document.removeEventListener("keydown",k)}});
     /* reserveren: altijd eerst bevestigen met de rode knop (Annuleren ernaast) */
     if(!(IKX&&IKX.id))setTimeout(()=>inp.focus(),50)}
