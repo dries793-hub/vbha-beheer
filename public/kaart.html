@@ -224,13 +224,23 @@ html.kr-vol-aan,html.kr-vol-aan body{overflow:hidden}
 .km-a button{border-radius:12px!important;min-height:48px;border-color:var(--line,#ddd)!important;font-size:15px}
 .km-a .prim{border-color:var(--accent)!important}
 .km-dz{border-top-color:var(--line,#eee)!important}
-.km-dt{margin:12px 0 2px;font-weight:600;font-size:14px}
-.km-dq.km-vol{flex-direction:column!important;align-items:stretch!important;gap:6px!important}.km-dq.km-vol>.km-dc{width:100%!important}
-.km-dq>.km-dc>.km-st2>b{white-space:nowrap}
-.km-dq>.km-dc>.km-st2{grid-template-columns:38px 1fr 38px!important}.km-dz .km-dq:not(.km-vol)>.km-dc{width:190px}
-.km-dl small{display:block;font-weight:400;color:var(--muted);font-size:12px;margin-top:1px}
-.km-som{display:flex;justify-content:space-between;align-items:center;margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--line,#e5e5e5);font-size:14px}
-.km-dat{width:176px;box-sizing:border-box;min-height:40px;border:1px solid var(--line,#ddd);border-radius:10px;padding:6px 10px;font:inherit;background:var(--surface,#fff);color:inherit}
+.km-dz{display:flex;flex-direction:column;gap:10px}
+.km-r{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.km-rl{font-weight:600;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.km-tel{display:grid;grid-template-columns:44px 56px 44px;align-items:center;background:var(--km-soft);border-radius:12px;padding:2px;flex:none}
+.km-tel button{height:40px;border:0;background:transparent;border-radius:10px;font-size:22px;line-height:1;color:var(--ink,#111);cursor:pointer}
+.km-tel button:disabled{opacity:.3;cursor:default}.km-tel button:not(:disabled):active{background:var(--surface,#fff)}
+.km-tel b{text-align:center;font-size:18px;font-variant-numeric:tabular-nums}
+.km-tot{font-size:18px;padding-right:56px}
+.km-per{display:flex;flex-direction:column;gap:6px;padding:6px 0 6px 12px;border-left:3px solid var(--km-soft)}
+.km-pr .km-rl{font-weight:500;font-size:14px}.km-pr .km-tel{grid-template-columns:40px 48px 40px}.km-pr .km-tel button{height:36px}.km-pr .km-tel b{font-size:16px}
+body.km-bed #krCardM small,body.km-bed .kr-card.rij:not(.open) #krCardM small{display:none!important}
+.km-sub{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:-4px;font-size:13px}
+.km-lk{border:0;background:none;padding:6px 0;color:var(--muted);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.km-hd{color:var(--muted);text-align:right}.km-hd.km-bov{color:#b45309;font-weight:600}
+.km-sg{display:grid;grid-template-columns:72px 72px;background:var(--km-soft);border-radius:12px;padding:2px;gap:2px}
+.km-sg button{height:40px;border:0;background:transparent;border-radius:10px;font:inherit;font-weight:600;color:var(--muted);cursor:pointer}.km-sg button.on{background:var(--km-sel);color:var(--km-selt)}
+.km-sel{width:144px;height:44px;box-sizing:border-box;border:1px solid var(--line,#ddd);border-radius:12px;padding:0 10px;font:inherit;font-size:15px;background:var(--surface,#fff);color:inherit}
 .km-dq>.km-dc,.km-dc{background:var(--km-soft);border-radius:10px;padding:3px;gap:3px!important}
 .km-dq>.km-dc>button,.km-dc button{border:0!important;border-radius:8px!important;margin:0!important;background:transparent!important;color:var(--muted)!important;font-weight:600;min-height:34px}
 .km-dq>.km-dc>button:not(:disabled):not(.on):hover,.km-dc button:not(:disabled):not(.on):hover{color:var(--ink)!important}
@@ -3176,7 +3186,7 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
         return `<p class="km-m"><b>${G.size} ${G.size===1?"straat":"straten"} · ${krNum(tot)} adressen</b></p><ul class="km-rows">${[...G].map(([n,a])=>`<li><span>${e2(n)}</span><b>${krNum(a)}</b></li>`).join("")}</ul>`})()}
       <p class="km-q" id="kmQ" hidden>Wat wil je melden?</p>
       <div class="vb-seg km-seg" role="radiogroup" aria-labelledby="kmQ" hidden><button type="button" role="radio" data-ks="r">Reserveren</button><button type="button" role="radio" data-ks="d">Bedeeld</button></div>
-      <label for="kmN">Naam</label><div class="km-w"><input type="text" id="kmN" autocomplete="off"><div class="km-l" id="kmL" hidden></div></div><div class="km-dz" id="kmDz" hidden></div><div class="km-sam" id="kmSam" hidden><label class="km-samc"><input type="checkbox" id="kmSamC"><span>Ik deed de bedeling samen met een collega</span></label><div class="km-w km-samw" id="kmSamW" hidden><input type="text" id="kmSamN" maxlength="80" autocomplete="off" aria-label="Met wie deed je de bedeling?"><div class="km-l" id="kmSamL" hidden></div></div></div>
+      <label for="kmN">Naam</label><div class="km-w"><input type="text" id="kmN" autocomplete="off"><div class="km-l" id="kmL" hidden></div></div><div class="km-dz" id="kmDz" hidden></div><div class="km-sam" id="kmSam" hidden><label class="km-samc"><input type="checkbox" id="kmSamC"><span>Samen met een collega</span></label><div class="km-w km-samw" id="kmSamW" hidden><input type="text" id="kmSamN" maxlength="80" autocomplete="off" aria-label="Met wie deed je de bedeling?"><div class="km-l" id="kmSamL" hidden></div></div></div>
       <div class="km-hp" aria-hidden="true"><input type="text" id="kmW" tabindex="-1" autocomplete="off"></div><p class="km-e" id="kmE"></p>
       <div class="km-a"><button type="button" class="vb-btn2" data-km="x">Annuleren</button><button type="button" class="vb-cta prim" data-km="ok">${"Bevestigen"}</button></div></div>`;
     (INL||document.body).appendChild(bg);const inp=bg.querySelector("#kmN"),box=bg.querySelector("#kmL"),err=bg.querySelector("#kmE");
@@ -3185,42 +3195,51 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
       /* persoonlijke link: geen naamveld, de straten komen meteen op jouw naam */
       const lb=bg.querySelector('label[for="kmN"]'),kw=bg.querySelector(".km-w");if(lb)lb.hidden=true;if(kw){kw.hidden=true;kw.insertAdjacentHTML("afterend",`<p class="km-ik"><span>Op naam van</span><b>${e2(IKX.toon||IKX.naam||"")}</b></p>`)}}
     if(alRes&&!(IKX&&IKX.id))fetch("/api/ronde?wie="+encodeURIComponent(ids.join(",")),{cache:"no-store"}).then(r=>r.ok?r.json():[]).then(W=>{if(W&&W[0]&&!lid&&!inp.value.trim())kies(W[0])}).catch(()=>{});
-    /* bij "bedeeld": vragen over de dozen (hoeveel heb je nog, of hoeveel zijn er bedeeld, en heb je er nog nodig) */
-    const DZ={op:null,vrij:null,voor:null,gebr:null,nodig:null,nodigN:null,per:[],dag:"v",datum:""},dzBox=bg.querySelector("#kmDz");
-    const KW=["","¼","½","¾"],fd=n=>{const w=Math.floor(n+1e-9),q=Math.round((n-w)*4);return ((w?w:"")+(q?(w?" ":"")+KW[q]:"")||"0")+" "+(n>1||n===0?"dozen":"doos")};
-    /* voorstel: adressen van de gekozen straten ÷ kalenders per doos, naar boven afgerond op een kwart doos */
+    /* bij "bedeeld": zo eenvoudig mogelijk op een gsm.
+       - Dozen gebruikt: één teller (per kwart doos), vooraf ingevuld met een voorstel (adressen ÷ kalenders per doos).
+         De verdeling per straat gebeurt automatisch volgens de adressen; wie wil, past ze aan via "Per straat".
+       - Wanneer: standaard vandaag; via de keuzelijst gisteren, eergisteren of een andere datum.
+       - Onder de teller: wat je volgens de lijst nog in handen hebt; is dat op, dan de vraag of je nog dozen nodig hebt. */
+    const DZ={op:null,vrij:null,voor:null,gebr:null,nodig:null,nodigN:null,per:[],perOpen:false,dag:"0",datum:""},dzBox=bg.querySelector("#kmDz");
+    const KW=["","¼","½","¾"],fg=n=>{const w=Math.floor(n+1e-9),q=Math.round((n-w)*4);return (w?w:"")+(q?KW[q]:"")||"0"},fd=n=>fg(n)+" "+(n>1||n===0?"dozen":"doos");
     const ADR=ids.reduce((t,id)=>t+(Number((KR.byId.get(id)||KR_DEEL.get(id)||{}).a)||0),0),SCHAT=Math.max(.25,Math.ceil(ADR/(PER_DOOS||100)*4-1e-9)/4);
-    /* per straat (stukken van dezelfde straat samen): adressen en een voorstel per straat, zodat we weten waar hoeveel dozen gebust zijn */
-    const STR=(()=>{const M=new Map();for(const id of ids){const sid=String(id).split("~")[0],a=Number((KR.byId.get(id)||KR_DEEL.get(id)||{}).a)||0,x=M.get(sid)||{sid,n:(KR.byId.get(sid)||{}).n||krNaamId(id),a:0};x.a+=a;M.set(sid,x)}
-      return [...M.values()].map(x=>({...x,v:M.size===1?SCHAT:Math.ceil(x.a/(PER_DOOS||100)*4-1e-9)/4}))})();
+    const STR=(()=>{const M=new Map();for(const id of ids){const sid=String(id).split("~")[0],a=Number((KR.byId.get(id)||KR_DEEL.get(id)||{}).a)||0,x=M.get(sid)||{sid,n:(KR.byId.get(sid)||{}).n||krNaamId(id),a:0};x.a+=a;M.set(sid,x)}return [...M.values()]})();
+    /* totaal over de straten verdelen volgens de adressen, in kwarten (grootste rest) */
+    const verdeel=tot=>{const q=Math.round(tot*4),A=STR.reduce((t,x)=>t+x.a,0)||STR.length,r=STR.map((x,i)=>{const e=q*(A===STR.length&&!STR.some(y=>y.a)?1:x.a)/A;return{i,b:Math.floor(e),f:e-Math.floor(e)}});
+      let rest=q-r.reduce((t,x)=>t+x.b,0);r.slice().sort((a,b)=>b.f-a.f).forEach(x=>{if(rest>0){x.b++;rest--}});return r.map(x=>x.b/4)};
     const dzSom=()=>Math.round(DZ.per.reduce((t,n)=>t+(n||0),0)*4)/4;
-    const vandaag=()=>new Date().toLocaleDateString("sv-SE",{timeZone:"Europe/Brussels"}),gisteren=()=>new Date(Date.now()-864e5).toLocaleDateString("sv-SE",{timeZone:"Europe/Brussels"});
-    const dzDatum=()=>DZ.dag==="v"?vandaag():DZ.dag==="g"?gisteren():DZ.datum;
+    const dagStr=d=>new Date(Date.now()-d*864e5).toLocaleDateString("sv-SE",{timeZone:"Europe/Brussels"});
+    const dzDatum=()=>DZ.dag==="x"?DZ.datum:dagStr(+DZ.dag);
     const knop=(k,v,t,on,uit)=>`<button type="button" data-dz="${k}" data-v="${v}" class="${on?"on":""}"${uit?" disabled":""}>${t}</button>`;
-    const vraag=(t,inh,kl)=>`<div class="km-dq${kl?" "+kl:""}" data-reveal><span class="km-dl">${t}</span><div class="km-dc vb-seg">${inh}</div></div>`;
-    const NODIG_AAN=true; // vraag "Heb je nog dozen nodig?" (als je volgens de lijst geen dozen meer hebt): na goedkeuring "nog mee te geven" in de verdeling
-    const nodigV=()=>!NODIG_AAN?"":vraag("Nog dozen nodig?",knop("nodig","1","Ja",DZ.nodig===true)+knop("nodig","0","Nee",DZ.nodig===false))+(DZ.nodig?vraag("Hoeveel dozen?",`<div class="km-st2 vb-qty"><button type="button" data-dz="nmin" aria-label="Minder"${(DZ.nodigN||1)<=1?" disabled":""}>−</button><b>${DZ.nodigN||1}</b><button type="button" data-dz="nplus" aria-label="Meer">+</button></div>`):"");
+    const teller=(k,n,min,lab)=>`<div class="km-tel" role="group" aria-label="${e2(lab)}"><button type="button" data-dz="${k}-" aria-label="Kwart doos minder"${n<=min?" disabled":""}>−</button><b aria-live="polite">${fg(n)}</b><button type="button" data-dz="${k}+" aria-label="Kwart doos meer"${n>=50?" disabled":""}>+</button></div>`;
+    const NODIG_AAN=true;
     const dzNa=()=>Math.round(((DZ.vrij||0)-(DZ.gebr||0))*4)/4;
-    function tekenDz(){{const sm=bg.querySelector("#kmSam");if(sm)sm.hidden=!(soort==="d"&&lid);const rw=bg.querySelector(".km-rows");if(rw)rw.hidden=soort==="d"&&!!lid}if(soort!=="d"||!lid){dzBox.hidden=true;return}dzBox.hidden=false;
-      if(DZ.op==null||DZ.voor!==lid.id){dzBox.innerHTML='<p class="km-di">Dozen opzoeken…</p>';return}
-      const na=dzNa(),een=STR.length===1,stap=(i,n,naam)=>`<div class="km-st2 vb-qty"><button type="button" data-dz="pmin" data-v="${i}" aria-label="Een kwart doos minder voor ${e2(naam)}"${n<=(een?.25:0)?" disabled":""}>−</button><b>${fd(n)}</b><button type="button" data-dz="pplus" data-v="${i}" aria-label="Een kwart doos meer voor ${e2(naam)}"${n>=50?" disabled":""}>+</button></div>`;
-      let h=vraag("Wanneer bedeeld?",knop("dag","v","Vandaag",DZ.dag==="v")+knop("dag","g","Gisteren",DZ.dag==="g")+knop("dag","a","Andere dag",DZ.dag==="a"),"km-vol");
-      if(DZ.dag==="a")h+=`<div class="km-dq" data-reveal><label class="km-dl" for="kmDat">Datum</label><input type="date" id="kmDat" class="km-dat" value="${e2(DZ.datum)}" max="${vandaag()}" min="${new Date(Date.now()-150*864e5).toLocaleDateString("sv-SE",{timeZone:"Europe/Brussels"})}"></div>`;
-      h+=`<p class="km-dt" data-reveal>Hoeveel dozen gebruikt?</p>`;
-      h+=STR.map((x,i)=>vraag(`${e2(x.n)}<small>${krNum(x.a)} adressen · voorstel ${fd(x.v)}</small>`,stap(i,DZ.per[i]||0,x.n))).join("");
-      if(!een)h+=`<p class="km-som" data-reveal><span>Samen</span><b>${fd(dzSom())}</b></p>`;
-      h+=na>=0?`<p class="km-rest" data-reveal>Volgens de lijst heb je hierna nog ${fd(na)}.</p>`:`<p class="km-rest km-bov" data-reveal>Meer dan volgens de lijst (${fd(DZ.vrij||0)}). Het bestuur kijkt het na.</p>`;
-      if(na<=0)h+=nodigV();
+    function tekenDz(){{const sm=bg.querySelector("#kmSam");if(sm)sm.hidden=!(soort==="d"&&lid);document.body.classList.toggle("km-bed",soort==="d"&&!!lid)}if(soort!=="d"||!lid){dzBox.hidden=true;return}dzBox.hidden=false;
+      if(DZ.op==null||DZ.voor!==lid.id){dzBox.innerHTML='<p class="km-di">Even laden…</p>';return}
+      const na=dzNa(),meer=STR.length>1;
+      let h=`<div class="km-r"><span class="km-rl">Dozen gebruikt</span>${DZ.perOpen?`<b class="km-tot">${fg(DZ.gebr||0)}</b>`:teller("t",DZ.gebr||0,.25,"Dozen gebruikt")}</div>`;
+      if(meer&&DZ.perOpen)h+=`<div class="km-per">${STR.map((x,i)=>`<div class="km-r km-pr"><span class="km-rl">${e2(x.n)}</span>${teller("p"+i,DZ.per[i]||0,0,x.n)}</div>`).join("")}</div>`;
+      h+=`<div class="km-sub">${meer&&!DZ.perOpen?`<button type="button" class="km-lk" data-dz="per">Per straat</button>`:"<span></span>"}<span class="km-hd${na<0?" km-bov":""}">${na>=0?`Nog ${fd(na)} in handen`:"Meer dan volgens de lijst"}</span></div>`;
+      if(NODIG_AAN&&na<=0){h+=`<div class="km-r"><span class="km-rl">Nog dozen nodig?</span><div class="km-sg">${knop("nodig","1","Ja",DZ.nodig===true)+knop("nodig","0","Nee",DZ.nodig===false)}</div></div>`;
+        if(DZ.nodig)h+=`<div class="km-r"><span class="km-rl">Hoeveel?</span><div class="km-tel"><button type="button" data-dz="n-" aria-label="Minder"${(DZ.nodigN||1)<=1?" disabled":""}>−</button><b>${DZ.nodigN||1}</b><button type="button" data-dz="n+" aria-label="Meer">+</button></div></div>`}
+      const opt=[["0","Vandaag"],["1","Gisteren"],["2","Eergisteren"],["x","Andere datum"]];
+      h+=`<div class="km-r"><label class="km-rl" for="kmDag">Wanneer</label><select id="kmDag" class="km-sel">${opt.map(([v,t])=>`<option value="${v}"${DZ.dag===v?" selected":""}>${t}</option>`).join("")}</select></div>`;
+      if(DZ.dag==="x")h+=`<div class="km-r"><label class="km-rl" for="kmDat">Datum</label><input type="date" id="kmDat" class="km-sel" value="${e2(DZ.datum)}" max="${dagStr(0)}" min="${dagStr(150)}"></div>`;
       dzBox.innerHTML=h}
-    function dzKlaar(){if(dzBox.hidden)return true;if(DZ.op==null)return false;if(!(DZ.gebr>0))return false;if(DZ.dag==="a"&&!/^\d{4}-\d{2}-\d{2}$/.test(DZ.datum||""))return false;return dzNa()>0||!NODIG_AAN||DZ.nodig!=null}
-    function dzData(){if(dzBox.hidden||DZ.op==null)return undefined;const o={gebruikt:DZ.gebr,datum:dzDatum(),perStraat:Object.fromEntries(STR.map((x,i)=>[x.sid,DZ.per[i]||0]))};if(NODIG_AAN&&dzNa()<=0){o.nodig=DZ.nodig;if(DZ.nodig)o.nodigN=DZ.nodigN||1}return o}
-    async function dzLaad(){if(!lid)return;const id=lid.id;DZ.op=null;DZ.voor=null;Object.assign(DZ,{vrij:null,per:STR.map(x=>x.v),nodig:null,nodigN:null});DZ.gebr=dzSom();tekenDz();
+    function dzKlaar(){if(dzBox.hidden)return true;if(DZ.op==null)return false;if(!(DZ.gebr>0))return false;if(DZ.dag==="x"&&!/^\d{4}-\d{2}-\d{2}$/.test(DZ.datum||""))return false;return dzNa()>0||!NODIG_AAN||DZ.nodig!=null}
+    function dzData(){if(dzBox.hidden||DZ.op==null)return undefined;const per=DZ.perOpen?DZ.per:verdeel(DZ.gebr);
+      const o={gebruikt:DZ.gebr,datum:dzDatum(),perStraat:Object.fromEntries(STR.map((x,i)=>[x.sid,per[i]||0])),...(STR.length>1?{verdeling:DZ.perOpen?"lid":"auto"}:{})};
+      if(NODIG_AAN&&dzNa()<=0){o.nodig=DZ.nodig;if(DZ.nodig)o.nodigN=DZ.nodigN||1}return o}
+    async function dzLaad(){if(!lid)return;const id=lid.id;DZ.op=null;DZ.voor=null;Object.assign(DZ,{vrij:null,gebr:SCHAT,nodig:null,nodigN:null,perOpen:false,per:[]});tekenDz();
       try{const r=await fetch("/api/ronde?dozen="+encodeURIComponent(id),{cache:"no-store"});const j=r.ok?await r.json():{op:0};if(!lid||lid.id!==id)return;DZ.op=Number(j.op)||0;DZ.vrij=j.vrij!=null?Number(j.vrij)||0:DZ.op}catch(e){DZ.op=0;DZ.vrij=0}DZ.voor=id;tekenDz()}
+    const kw=(n,d,min)=>Math.max(min,Math.min(50,Math.round((n+d)*4)/4));
     dzBox.addEventListener("click",e=>{const b=e.target.closest("[data-dz]");if(!b)return;const k=b.dataset.dz,v=b.dataset.v;err.textContent="";
-      if(k==="pplus"||k==="pmin"){const i=+v,n=DZ.per[i]||0;DZ.per[i]=k==="pplus"?Math.min(50,Math.round((n+.25)*4)/4):Math.max(STR.length===1?.25:0,Math.round((n-.25)*4)/4);DZ.gebr=dzSom()}
-      else if(k==="dag"){DZ.dag=v;if(v==="a"){tekenDz();const d=bg.querySelector("#kmDat");if(d)d.focus();return}}
-      else if(k==="nodig"){DZ.nodig=v==="1";DZ.nodigN=DZ.nodig?(DZ.nodigN||1):null}else if(k==="nplus")DZ.nodigN=Math.min(50,(DZ.nodigN||1)+1);else if(k==="nmin")DZ.nodigN=Math.max(1,(DZ.nodigN||1)-1);
+      if(k==="t+"||k==="t-")DZ.gebr=kw(DZ.gebr||0,k==="t+"?.25:-.25,.25);
+      else if(k==="per"){DZ.per=verdeel(DZ.gebr||SCHAT);DZ.perOpen=true}
+      else if(/^p\d+[+-]$/.test(k)){const i=parseInt(k.slice(1));DZ.per[i]=kw(DZ.per[i]||0,k.endsWith("+")?.25:-.25,0);DZ.gebr=dzSom()}
+      else if(k==="nodig"){DZ.nodig=v==="1";DZ.nodigN=DZ.nodig?(DZ.nodigN||1):null}else if(k==="n+")DZ.nodigN=Math.min(50,(DZ.nodigN||1)+1);else if(k==="n-")DZ.nodigN=Math.max(1,(DZ.nodigN||1)-1);
       if(dzNa()>0){DZ.nodig=null;DZ.nodigN=null}tekenDz()});
+    dzBox.addEventListener("change",e=>{if(e.target.id==="kmDag"){DZ.dag=e.target.value;tekenDz();if(DZ.dag==="x"){const d=bg.querySelector("#kmDat");if(d)try{d.showPicker()}catch(x){d.focus()}}}});
     dzBox.addEventListener("input",e=>{if(e.target.id==="kmDat"){DZ.datum=e.target.value;err.textContent="";const A=bg.querySelector(".km-a");if(A&&A.hidden&&lid&&dzKlaar())A.hidden=false}});
     const zet=s=>{if(alRes&&s==="r")return;soort=s;window.KR_SOORT=s;if(err)err.textContent=s!=="d"&&window.KR_RES_STOP?KR_STOP_TEKST:"";bg.querySelectorAll("[data-ks]").forEach(b=>{b.classList.toggle("on",b.dataset.ks===s);b.setAttribute("aria-checked",b.dataset.ks===s?"true":"false")});tekenDz()};zet(soort);
     /* in het paneel: de knoppen pas tonen als alles aangeduid is */
@@ -3232,7 +3251,7 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
         n.addEventListener("input",()=>{SAM=null;n.classList.remove("ok");clearTimeout(ST);const q=n.value.trim();if(q.replace(/\s/g,"").length<3){SL=[];tk();return}
           ST=setTimeout(async()=>{try{const r=await fetch("/api/leden?q="+encodeURIComponent(q));SL=r.ok?await r.json():[]}catch(e){SL=[]}if(lid)SL=SL.filter(l=>l.id!==lid.id);ss=-1;tk()},250)});
         n.addEventListener("keydown",e=>{if(sl.hidden)return;if(e.key==="ArrowDown"){ss=Math.min(SL.length-1,ss+1);tk();e.preventDefault()}else if(e.key==="ArrowUp"){ss=Math.max(0,ss-1);tk();e.preventDefault()}else if(e.key==="Enter"&&ss>=0){kz(SL[ss]);e.preventDefault()}});
-        sl.addEventListener("click",e=>{const o=e.target.closest("[data-si]");if(o){e.stopPropagation();kz(SL[+o.dataset.si])}})}}const dicht=()=>bg.remove();
+        sl.addEventListener("click",e=>{const o=e.target.closest("[data-si]");if(o){e.stopPropagation();kz(SL[+o.dataset.si])}})}}const dicht=()=>{bg.remove();document.body.classList.remove("km-bed")};
     const teken=()=>{if(!L.length){box.hidden=true;return}box.innerHTML=L.map((l,i)=>`<button type="button" data-i="${i}" class="${i===sel?"on":""}">${e2(l.toon||l.naam)}</button>`).join("");box.hidden=false};
     const kies=l=>{lid=l;inp.value=l.toon||l.naam;inp.classList.add("ok");box.hidden=true;err.textContent="";dzLaad()};
     inp.addEventListener("input",()=>{if(lid){lid=null;tekenDz()}lid=null;inp.classList.remove("ok");clearTimeout(T);const q=inp.value.trim();if(q.replace(/\s/g,"").length<3){L=[];teken();return}
@@ -3240,11 +3259,11 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
     inp.addEventListener("keydown",e=>{if(box.hidden)return;if(e.key==="ArrowDown"){sel=Math.min(L.length-1,sel+1);teken();e.preventDefault()}else if(e.key==="ArrowUp"){sel=Math.max(0,sel-1);teken();e.preventDefault()}else if(e.key==="Enter"&&sel>=0){kies(L[sel]);e.preventDefault()}});
     bg.addEventListener("click",async e=>{if(e.target===bg)return dicht();const k=e.target.closest("[data-ks]");if(k)return zet(k.dataset.ks);const o=e.target.closest(".km-l [data-i]");if(o)return kies(L[+o.dataset.i]);
       const a=e.target.closest("[data-km]");if(!a)return;if(a.dataset.km==="x")return dicht();
-      if(!lid){err.textContent="Kies je naam uit de lijst.";inp.focus();return}if(soort==="d"&&bg.querySelector("#kmSamC")&&bg.querySelector("#kmSamC").checked&&!SAM){err.textContent="Kies met wie je de bedeling deed uit de lijst (of vink het vakje uit).";bg.querySelector("#kmSamN").focus();return}if(soort==="d"&&!dzKlaar()){err.textContent=DZ.op==null?"Even geduld, we zoeken je dozen op.":!(DZ.gebr>0)?"Geef bij minstens één straat het aantal dozen.":DZ.dag==="a"&&!DZ.datum?"Kies de datum van de bedeling.":"Beantwoord nog de vragen over je dozen.";return}const dz=soort==="d"?dzData():undefined;a.disabled=true;a.textContent="Versturen…";
+      if(!lid){err.textContent="Kies je naam uit de lijst.";inp.focus();return}if(soort==="d"&&bg.querySelector("#kmSamC")&&bg.querySelector("#kmSamC").checked&&!SAM){err.textContent="Kies met wie je de bedeling deed uit de lijst (of vink het vakje uit).";bg.querySelector("#kmSamN").focus();return}if(soort==="d"&&!dzKlaar()){err.textContent=DZ.op==null?"Even geduld, we zoeken je dozen op.":!(DZ.gebr>0)?"Geef het aantal dozen.":DZ.dag==="x"&&!DZ.datum?"Kies de datum.":"Beantwoord nog de vragen over je dozen.";return}const dz=soort==="d"?dzData():undefined;a.disabled=true;a.textContent="Versturen…";
       try{const r=await fetch("/api/ronde",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({actie:soort==="d"?"meld":"reserveer",key:KEY,straten:ids,lidId:lid.id,...LINK,dozen:dz,samenId:soort==="d"&&SAM&&bg.querySelector("#kmSamC").checked?SAM.id:undefined,website:bg.querySelector("#kmW").value})});const j=await r.json().catch(()=>({}));
         if(!r.ok)throw new Error(j.error||"Versturen lukte niet");
         const vn=e2(String(lid.toon||lid.naam).split(" ")[0]);
-        if(INL){krMelding(soort==="d"?`Bedankt, ${String(lid.toon||lid.naam).split(" ")[0]}! ${j.gemeld>0?`Je ${fd(j.gemeld)} ${j.gemeld>1?"tellen":"telt"} meteen mee.`:""} Het bestuur kijkt je melding nog na.`:`Gereserveerd: ${ids.length===1?"de straat staat":"de straten staan"} nu op jouw naam.`);dicht();krSelect(null);try{krLive()}catch(e){}return}
+        if(INL){krMelding(soort==="d"?`Bedankt, ${String(lid.toon||lid.naam).split(" ")[0]}! Bedeling doorgegeven.`:`Gereserveerd: ${ids.length===1?"de straat staat":"de straten staan"} nu op jouw naam.`);dicht();krSelect(null);try{krLive()}catch(e){}return}
         bg.querySelector(".km").innerHTML=soort==="d"?`<p class="km-okt" role="status"><i aria-hidden="true">✓</i>Bedeling doorgegeven</p><p>Bedankt, ${vn}! ${j.gemeld>0?`Je <b>${fd(j.gemeld)}</b> ${j.gemeld>1?"tellen":"telt"} meteen mee in de teller en de`:"De"} straten staan in het groen. Het bestuur kijkt je melding nog na.</p>${dz&&dz.nodig?`<p>Het bestuur weet dat je nog ${dz.nodigN?fd(dz.nodigN):"dozen"} nodig hebt.</p>`:""}<div class="km-a"><button type="button" class="vb-btn2" data-km="x">Sluiten</button></div>`
           :`<p class="km-okt" role="status"><i aria-hidden="true">✓</i>Gereserveerd</p><p>Bedankt, ${vn}! ${ids.length===1?"De straat staat":"De straten staan"} nu op jouw naam (blauw op de kaart).</p><div class="km-a"><button type="button" class="vb-btn2" data-km="x">Sluiten</button></div>`;
         krSelect(null);try{krLive()}catch(e){}}
