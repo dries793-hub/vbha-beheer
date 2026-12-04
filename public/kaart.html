@@ -3002,6 +3002,8 @@ function krToggle(id){if(!KR.ss.has(id)&&KR_STAND[id]==="d"){krMelding((KR.byId.
 function krZoomTo(id){const l=KR.lines.get(id);if(l&&KR.map)KR.map.fitBounds(l.getBounds(),{maxZoom:17,paddingTopLeft:[40,80],paddingBottomRight:[70,200]})}
 function krInit(){if(!window.L){$("#krMap").innerHTML='<div class="empty">De kaart kon niet laden. Controleer je internetverbinding en herlaad de pagina.</div>';return}
   const map=L.map($("#krMap"),{zoomControl:false,preferCanvas:true,minZoom:12,maxZoom:19});KR.map=map;
+  /* klik op een leeg stuk kaart (geen straat, stuk of punt): selectie wissen */
+  map.on("click",e=>{if(e.sourceTarget&&e.sourceTarget!==map)return;if(KR.ss&&KR.ss.size)krSelect(null)});
   const renderer=L.canvas({tolerance:10});KR.renderer=renderer;
   KR.bounds=L.latLngBounds(KR_STREETS.flatMap(s=>s.g.flat()));
   map.setMaxBounds(KR.bounds.pad(.3));/* altijd starten met de hele regio */map.fitBounds(KR.bounds,{padding:[16,16]});setTimeout(()=>{try{map.invalidateSize();map.fitBounds(KR.bounds,{padding:[16,16]})}catch(e){}},250);
