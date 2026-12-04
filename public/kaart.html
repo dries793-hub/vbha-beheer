@@ -3079,7 +3079,9 @@ function krDk(c){const C=krDk.c||(krDk.c={});const k=c+"|"+document.documentElem
   const m=document.getElementById("krMap"),bc=m?getComputedStyle(m).backgroundColor:"",bg=rgb(!bc||/rgba\(.*,\s*0\)$/.test(bc)||bc==="transparent"?(document.documentElement.dataset.theme==="dark"||(!document.documentElement.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches)?"#1d1f24":"#eef0f3"):bc),a=rgb(c),t=KR_DEMP;
   return C[k]="rgb("+a.map((v,i)=>Math.round(bg[i]+(v-bg[i])*t)).join(",")+")"}
 function krDemp(id){return !!KR_MIJN&&!KR_MIJN.has(id)&&!KR_MIJN.has(String(id).split("~")[0])}
-async function krLive(){try{const r=await fetch("/api/ronde"+krPL(),{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
+/* naam gekozen op de openbare kaart: ook dan de eigen straten markeren en de rest dempen */
+function krKiesQ(){const k=window.KR_KIES;return k&&k.id&&!window.KR_IK?"?kies="+encodeURIComponent(k.id):""}
+async function krLive(){try{const r=await fetch("/api/ronde"+(krPL()||krKiesQ()),{cache:"no-store"});if(!r.ok)throw 0;const j=await r.json();
   {let o=document.getElementById("krDicht");if(j.gesloten){if(!o){o=document.createElement("div");o.id="krDicht";o.innerHTML='<div><b>De kalenderkaart is momenteel niet actief.</b><span>Vragen? Neem contact op met het bestuur.</span></div>';document.body.appendChild(o)}return}else if(o)o.remove()}
   window.KR_RES_STOP=j.reserveerStop===true;if(!KR_VERB_OK){KR_VERB_OK=true;try{krVerbergToepassen(j.verborgen)}catch(e){console.warn(e)}}
   const st={},dr={},op={};for(const x of j.straten||[]){st[x.s]=x.st;const d=x.at?krDag(x.at):"";if(d)op[x.s]=d}
@@ -3157,7 +3159,7 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
   /* keuze Reserveren | Gedaan in de selectie; "Bedeling doorgeven" opent de bestaande melding met die keuze */
   window.KR_SOORT=window.KR_SOORT||"r";
   /* wie ben je: persoonlijke link (KR_IK) of één keer je naam kiezen (KR_KIES, bewaard in deze browser) */
-  try{const o=JSON.parse(localStorage.getItem("vbha.kaart.lid")||"null");if(o&&o.id&&!window.KR_KIES)window.KR_KIES=o}catch(e){}
+  try{const o=JSON.parse(localStorage.getItem("vbha.kaart.lid")||"null");if(o&&o.id&&!window.KR_KIES){window.KR_KIES=o;if(!krPL())setTimeout(krLive,0)}}catch(e){}
   let selKey="";
   /* "Dag Naam!" bovenaan de selectie, ook als je je naam koos; op de naam tikken = andere naam ingeven */
   window.krGroet=function(){const g=$("#krGr");if(!g)return;const ik=window.KR_IK||window.KR_KIES,n=ik?String(ik.voornaam||String(ik.toon||ik.naam||"").split(" ")[0]||"").trim():"";g.hidden=!n;
@@ -3170,9 +3172,9 @@ setInterval(()=>{if(!document.hidden)krLive()},30000);document.addEventListener(
     inp.addEventListener("input",()=>{clearTimeout(T);const q=inp.value.trim();if(q.replace(/\s/g,"").length<3){box.hidden=true;return}
       T=setTimeout(async()=>{try{const r=await fetch("/api/leden?q="+encodeURIComponent(q));L=r.ok?await r.json():[]}catch(e){L=[]}
         box.innerHTML=L.length?L.map((l,i)=>`<button type="button" data-i="${i}">${e2(l.toon||l.naam)}</button>`).join(""):'<p class="km-di">Niet gevonden.</p>';box.hidden=false},250)});
-    box.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;const l=L[+b.dataset.i];window.KR_KIES={id:l.id,toon:l.toon||l.naam,naam:l.naam};
+    box.addEventListener("click",e=>{const b=e.target.closest("[data-i]");if(!b)return;const l=L[+b.dataset.i];window.KR_KIES={id:l.id,toon:l.toon||l.naam,naam:l.naam};if(!krPL()){window.KR_MIJN_ZOOM=1;setTimeout(krLive,0)}
       try{localStorage.setItem("vbha.kaart.lid",JSON.stringify(window.KR_KIES))}catch(x){}krSoortSync()})}
-  document.addEventListener("click",e=>{if(e.target.closest("[data-krwie]")){window.KR_KIES=null;try{localStorage.removeItem("vbha.kaart.lid")}catch(x){}const I=$("#krInl");if(I)I.innerHTML="";window.KR_AAN=null;krSoortSync();setTimeout(()=>{const i=$("#krWieN");if(i)i.focus()},30)}});
+  document.addEventListener("click",e=>{if(e.target.closest("[data-krwie]")){window.KR_KIES=null;if(!krPL())setTimeout(krLive,0);try{localStorage.removeItem("vbha.kaart.lid")}catch(x){}const I=$("#krInl");if(I)I.innerHTML="";window.KR_AAN=null;krSoortSync();setTimeout(()=>{const i=$("#krWieN");if(i)i.focus()},30)}});
   /* persoonlijke link en alle gekozen straten zijn door jou gereserveerd: in plaats van Reserveren kan je de reservatie annuleren */
   window.krMijnRes=()=>!!(KR_MIJN&&krPL()&&window.KR_IK&&KR.ss.size)&&[...KR.ss].every(id=>KR_STAND[id]==="r"&&!krDemp(id));
   document.addEventListener("click",e=>{const b=e.target.closest('[data-krsoort="r"]');if(!b||!krMijnRes())return;e.preventDefault();e.stopImmediatePropagation();

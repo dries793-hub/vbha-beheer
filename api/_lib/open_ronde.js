@@ -32,12 +32,14 @@ export default async function handler(req, res) {
     const A = await algemeen(sb);
     // persoonlijke link: eigen straten markeren (ik: 1), zodat de kaart die van anderen gedempt kan tonen
     const q0 = req.query || {}, ikId = q0.l && q0.t && Number(q0.j) === Number(A.jaar) && kloptRonde(String(q0.l), Number(q0.j), String(q0.t)) ? String(q0.l) : null;
-    if (ikId) res.setHeader("Cache-Control", "private, no-store");
+    // naam gekozen op de openbare kaart (zonder persoonlijke link): ook eigen straten markeren (zelfde gegevens als ?mijn=)
+    const kiesId = !ikId && /^[\w.-]{1,80}$/.test(String(q0.kies || "")) ? String(q0.kies) : null, mijnId = ikId || kiesId;
+    if (mijnId) res.setHeader("Cache-Control", "private, no-store");
     const out = [];
     for (let from = 0; ; from += 1000) {
       const { data, error } = await sb.from("ronde").select("data").eq("data->>jaar", String(A.jaar)).range(from, from + 999);
       if (error) throw error;
-      for (const r of data) { const d = r.data || {}; if (d.straat) out.push({ s: d.straat, st: d.status === "reserved" ? "r" : "d", at: d.at || "", ...(ikId && d.lidId === ikId ? { ik: 1 } : {}) }); }
+      for (const r of data) { const d = r.data || {}; if (d.straat) out.push({ s: d.straat, st: d.status === "reserved" ? "r" : "d", at: d.at || "", ...(mijnId && d.lidId === mijnId ? { ik: 1 } : {}) }); }
       if (data.length < 1000) break;
     }
     const { data: pd } = await sb.from("jaren").select("data").eq("id", String(A.jaar)).maybeSingle();
@@ -48,9 +50,9 @@ export default async function handler(req, res) {
     const open = {}, ikOpen = new Set();
     try {
       const { data: M } = await sb.from("rondemeldingen").select("data").eq("data->>jaar", String(A.jaar)).eq("data->>stand", "open").limit(500);
-      for (const r of M || []) { const d = r.data || {}; for (const s of d.straten || []) { if (open[s] !== "d") open[s] = d.soort === "done" ? "d" : "r"; if (ikId && d.lidId === ikId) ikOpen.add(s); } }
+      for (const r of M || []) { const d = r.data || {}; for (const s of d.straten || []) { if (open[s] !== "d") open[s] = d.soort === "done" ? "d" : "r"; if (mijnId && d.lidId === mijnId) ikOpen.add(s); } }
     } catch (e) { /* tabel niet bereikbaar: geen meldingen tonen */ }
-    res.status(200).json({ jaar: A.jaar, perDoos: Number(pd?.data?.perDoos) || 100, straten: out, verborgen, reserveerStop, teller, open: Object.entries(open).map(([s, st]) => ({ s, st, ...(ikOpen.has(s) ? { ik: 1 } : {}) })), ...(ikId ? { persoonlijk: true } : {}), nu: new Date().toISOString() });
+    res.status(200).json({ jaar: A.jaar, perDoos: Number(pd?.data?.perDoos) || 100, straten: out, verborgen, reserveerStop, teller, open: Object.entries(open).map(([s, st]) => ({ s, st, ...(ikOpen.has(s) ? { ik: 1 } : {}) })), ...(mijnId ? { persoonlijk: true } : {}), nu: new Date().toISOString() });
   } catch (e) { sendError(res, e); }
 }
 
