@@ -162,3 +162,10 @@ vercel link
 vercel env pull .env.local
 vercel dev
 ```
+
+## Broncode van de beheer-app
+
+De beheer-app (`/beheer`) staat als leesbare bron in `src/beheer/`:
+`a1.js` … `a6.js` worden in die volgorde geladen (gewone scripts, gedeelde globale namen) en `l-<naam>.js` zijn
+luie onderdelen die pas laden als die pagina geopend wordt. `node tools/bouw.mjs` verkleint ze naar `public/js/`
+en zet de versienummers in `public/beheer.html`. `tools/deploy.sh "boodschap"` bouwt, test en legt vast.
