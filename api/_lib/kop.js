@@ -7,6 +7,7 @@ export const KOP = {
   "banket-inschrijven": ["Inschrijving", "Banket {jaar}"],
   "lid-bevestiging": ["Welkom", "Lidmaatschap {jaar}"],
   "herinnering-lidgeld": ["Herinnering", "Lidgeld {jaar}"],
+  "ronde-reservatie-herinnering": ["Herinnering", "Kalenderronde {jaar}"],
   "betaling-ontvangen": ["Betaling", "Betaling ontvangen"],
   "kinderfeest-bevestiging": ["Bevestiging", "Kinderfeest {jaar}"],
   "kinderfeest-cadeaukeuze": ["Kinderfeest {jaar}", "Cadeaukeuze ontvangen"],

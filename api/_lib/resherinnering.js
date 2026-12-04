@@ -35,8 +35,8 @@ registreer({ key: "ronde-reservatie-herinnering", naam: "Kalenderronde: reservat
     + p("Ben je er nog mee bezig? Dan hoef je niets te doen. Ben je al klaar, meld het dan even als <b>bedeeld</b> op je kaart.")
     + p("Lukt het niet meer? Geen probleem: geef de straat via je kaart terug vrij (<b>Reservatie annuleren</b>), dan kan iemand anders ze overnemen.")
     + "{kaart}<p>{knop_kaart}</p>" + p("Alvast bedankt voor je hulp!"),
-  velden: [["voornaam", "Voornaam"], ["straten", "Lijst met de straten"], ["aantal_straten", "Aantal straten"], ["dagen", "Aantal dagen gereserveerd (bv. 14 dagen)"], ["link_kaart", "Persoonlijke link naar de kaart"], ["knop_kaart", "Knop naar de kaart"], ["kaart", "Kaartje met al je straten + totaal"]],
-  voorbeeld: { voornaam: "Jan", aantal_straten: "2", dagen: "14 dagen", link_kaart: "https://vbha.be/kaart", een: "" } });
+  velden: [["voornaam", "Voornaam"], ["jaar", "Jaar"], ["straten", "Lijst met de straten"], ["aantal_straten", "Aantal straten"], ["dagen", "Aantal dagen gereserveerd (bv. 14 dagen)"], ["link_kaart", "Persoonlijke link naar de kaart"], ["knop_kaart", "Knop naar de kaart"], ["kaart", "Kaartje met al je straten + totaal"]],
+  voorbeeld: { voornaam: "Jan", jaar: "2026", aantal_straten: "2", dagen: "14 dagen", link_kaart: "https://vbha.be/kaart", een: "" } });
 
 /* reservaties die een herinnering nodig hebben, per lid */
 async function teLang(sb, jaar, dagen) {
@@ -66,7 +66,7 @@ async function mailVoor(sb, A, lidId, lid, rs, dagen, kaartVan = lidId) {
   const S = [...per].map(([naam, x]) => ({ naam: naam + (x.deel ? " (deel)" : ""), a: x.a })).sort((a, b) => a.naam.localeCompare(b.naam, "nl"));
   const link = lidId ? site() + `/kaart?k=${encodeURIComponent(lidId)}&j=${A.jaar}&t=${tekenRonde(lidId, A.jaar)}` : site() + "/kaart";
   const ST = kaartVan ? await rondeStandLid(sb, A.jaar, kaartVan).catch(() => null) : null;
-  const m = await sysMail(sb, "ronde-reservatie-herinnering", { voornaam: esc(lid.voornaam || "lid"), een: S.length === 1, aantal_straten: S.length, dagen: dagen + " dagen", kaart: kaartBlok(ST),
+  const m = await sysMail(sb, "ronde-reservatie-herinnering", { voornaam: esc(lid.voornaam || "lid"), jaar: String(A.jaar), een: S.length === 1, aantal_straten: S.length, dagen: dagen + " dagen", kaart: kaartBlok(ST),
     straten: S.map(x => p(`<b>${esc(x.naam)}</b>${x.a ? ` · ${x.a} ${x.a === 1 ? "adres" : "adressen"}` : ""}`, "margin:0 0 6px")).join(""), link_kaart: esc(link), knop_kaart: knop("Open mijn kaart", link) });
   return { onderwerp: m.onderwerp, html: huisstijl(m.html, A.vereniging || "Vriendenkring Brandweer Hoofdpost Aalst") };
 }
