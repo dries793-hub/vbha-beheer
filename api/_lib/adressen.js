@@ -82,6 +82,8 @@ async function koppelingLaden(sb) { const { data, error } = await sb.from("adres
 const VELDEN = "adres_id,straatnaam_id,straatnaam,postcode,huisnummer,busnummer,status,versie,lat,lng,binnen,kr_straat,segment,afstand,gewijzigd_op,verdwenen_op";
 
 export async function syncStart(sb) { const nu = new Date().toISOString(), S = (await cfgLees(sb, "adressync")) || {};
+  // al bezig (bv. de geplande taak, of een tweede klik): verdergaan waar die was i.p.v. opnieuw te beginnen
+  if (S.run && Date.now() - Date.parse(S.run.bij || S.run.op) < 30 * 60e3) return S.run;
   S.run = { op: nu, volgende: 0, opgehaald: 0, nieuw: 0, gewijzigd: 0, terug: 0, pagina: 0 }; await cfgZet(sb, "adressync", S); return S.run }
 
 /* één pagina van het register verwerken: ophalen, plaatsen, vergelijken met wat we hadden, wegschrijven */
@@ -102,7 +104,7 @@ export async function syncPagina(sb) {
     if (!o) R.nieuw++; else if (anders) R.gewijzigd++; if (o && o.verdwenen_op) R.terug++;
     uit.push({ ...a, ...p, laatst_gezien: R.op, eerst_gezien: o ? o.eerst_gezien : nu, gewijzigd_op: !o || anders ? nu : o.gewijzigd_op, verdwenen_op: null }) }
   for (let i = 0; i < uit.length; i += 1000) { const { error } = await sb.from("adressen").upsert(uit.slice(i, i + 1000), { onConflict: "adres_id" }); if (error) throw error }
-  R.opgehaald += rijen.length; R.pagina++; R.volgende = rijen.length < PAGINA ? null : R.volgende + PAGINA;
+  R.opgehaald += rijen.length; R.pagina++; R.bij = new Date().toISOString(); R.volgende = rijen.length < PAGINA ? null : R.volgende + PAGINA;
   S.run = R; await cfgZet(sb, "adressync", S); return { klaar: R.volgende == null, run: R };
 }
 
