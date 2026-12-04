@@ -166,13 +166,13 @@ function mfMetFoto(knop, col, f) {
 new MutationObserver(() => {
   const t = document.getElementById("mTit");
   if (!t || document.getElementById("mfBov") || typeof MAIL === "undefined" || !MAIL || MAIL.opmaak !== "huisstijl" || !MAIL.tplId || !canWrite) return;
-  const fld = t.closest(".fld");
+  const rij = t.closest(".mo-r"), fld = rij || t.closest(".fld");
   if (!fld) return;
   const d = document.createElement("div");
-  ((d.id = "mfBov"), (d.className = "fld full mf-veld"));
+  ((d.id = "mfBov"), (d.className = rij ? "mo-r mf-veld" : "fld full mf-veld"));
   const teken = () => {
     const F = (mfCfg().tpl || {})[MAIL.tplId];
-    d.innerHTML = `<span class="lbl">Foto bovenaan <span class="muted">(niet verplicht)</span></span><div class="mf-v">${F ? `<img src="${esc(mfUrl(F))}" alt="">` : '<span class="mf-leeg">Geen foto</span>'}<span class="mf-k"><button type="button" class="btn sm" data-mfb="kies">${F ? "Andere foto" : "Foto kiezen"}</button>${F ? '<button type="button" class="btn sm" data-mfb="weg">Weghalen</button>' : ""}</span></div>`;
+    d.innerHTML = (rij ? '<span class="mo-l">Foto</span><div class="mo-v mf-v">' : '<span class="lbl">Foto bovenaan <span class="muted">(niet verplicht)</span></span><div class="mf-v">') + `${F ? `<img src="${esc(mfUrl(F))}" alt="">` : '<span class="mf-leeg">Geen foto</span>'}<span class="mf-k"><button type="button" class="btn sm" data-mfb="kies">${F ? "Andere foto" : "Foto kiezen"}</button>${F ? '<button type="button" class="btn sm" data-mfb="weg">Weghalen</button>' : ""}</span></div>`;
   };
   (teken(), fld.after(d));
   d.addEventListener("click", async (e) => {
