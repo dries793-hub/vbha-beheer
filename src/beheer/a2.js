@@ -5801,7 +5801,7 @@ function mpVoorkeurHtml() {
      const n = (MP.srv && MP.srv.soorten) || [
          ["leden", "Nieuw lid"],
          ["banket", "Inschrijving banket"],
-         ["kinderfeest", "Inschrijving kinderfeest"],
+         ["kinderfeest", "Kinderfeest: inschrijvingen en cadeaukeuze"],
          ["fuif", "Fuif: tickets besteld of aangevraagd"],
          ["webshop", "Webshop: nieuwe bestelling"],
          ["kalender", "Kalender aan huis gevraagd"],

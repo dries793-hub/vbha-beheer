@@ -442,7 +442,12 @@ export async function kfCadeauPubliek(req, res) {
       if (nu > 0.004 && S.alleGekozen && b.bijbetalen !== true) throw httpErr(400, `Je gaat samen ${eu(nu)} boven het budget. Bevestig dat je dit bijbetaalt.`); }
     if (kinderen.every(x => budgetVan(x.geb, M, x).budget == null || x.cadeau) && !bijStand(nd, M).teBetalen && !(d.cadeau && d.cadeau.doorgegeven)) nd.cadeau = { doorgegeven: true, op: new Date().toISOString(), door: "ouder (keuzepagina)" };
     const { error } = await sb.from("kinderfeest").update({ data: nd }).eq("id", row.id); if (error) throw error;
-    { const S = bijStand(nd, M); if (S.alleGekozen && !S.teBetalen) await kfCadeauMail(sb, row.id); }
+    { const S = bijStand(nd, M), S0 = bijStand(d, M); if (S.alleGekozen && !S.teBetalen) await kfCadeauMail(sb, row.id);
+      // pushmelding naar wie het kinderfeest beheert (bewerkrechten): zodra alle cadeaus van het gezin gekozen zijn, en bij een latere wijziging
+      if (S.alleGekozen) { try { const { meldPush } = await import("./push.js"); const n = kinderen.filter(x => x.cadeau).length;
+        await meldPush(sb, "functie:kinderfeest", { titel: S0.alleGekozen ? "Cadeaukeuze kinderfeest gewijzigd" : "Cadeaus kinderfeest gekozen",
+          tekst: `${d.lid || ""} · ${n} ${n === 1 ? "kind" : "kinderen"}${S.teBetalen > 0.004 ? " · bijbetaling € " + S.teBetalen.toFixed(2).replace(".", ",") + " open" : ""}`,
+          url: "/#kinderfeest", tag: "ins-kf-cadeau-" + row.id, lidId: d.lidId }); } catch (x) { console.error("kfc push", x); } } }
     return res.status(200).json(await metTegoed(sb, { ...row, data: nd }, view({ ...row, data: nd }, M, open)));
   } catch (e) { sendError(res, e); }
 }

@@ -1,5 +1,5 @@
 import crypto from "node:crypto";
-import { admin, requireUser, httpErr } from "./sb.js";
+import { admin, requireUser, httpErr, isAdminRol } from "./sb.js";
 import { configDoc, algemeen } from "./publiek.js";
 
 /* ============ Pushmeldingen (Web Push, zonder extra pakketten) ============
@@ -124,7 +124,7 @@ export async function pushApi(req, res) {
 /* ---------- herinneringen vóór vergaderingen en activiteiten (geplande taak, elk uur) ----------
    Per toestel kiest de gebruiker het uur en hoeveel op voorhand (zelfde dag, 1, 3 en/of 5 dagen); config herinneringen.push.aan = hoofdschakelaar. */
 // soorten dashboardmeldingen (afgeleid uit de tag van het bericht); per toestel uit te vinken (voorkeur.uit)
-export const PUSH_SOORTEN = [["leden", "Nieuw lid", ["lid-"]], ["banket", "Inschrijving banket", ["ins-banket-"]], ["kinderfeest", "Inschrijving kinderfeest", ["ins-kf-"]],
+export const PUSH_SOORTEN = [["leden", "Nieuw lid", ["lid-"]], ["banket", "Inschrijving banket", ["ins-banket-"]], ["kinderfeest", "Kinderfeest: inschrijvingen en cadeaukeuze", ["ins-kf-"]],
   ["fuif", "Fuif: tickets besteld of aangevraagd", ["fuif-", "spk-", "gast-"]], ["webshop", "Webshop: nieuwe bestelling", ["shop-"]], ["huur", "Materiaalverhuur: reservaties en betalingen", ["huur-"]], ["kalender", "Kalender aan huis gevraagd", ["kal-"]],
   ["sponsors", "Nieuwe sponsor", ["sponsor-"]], ["facturen", "Facturen: betaald of inkomend", ["fc-", "inkomend"]], ["bank", "Bank: transacties te verwerken, koppeling", ["verwerken", "bank"]],
   ["herinneringen", "Betalingsherinneringen verstuurd", ["betaalherinnering"]], ["onkosten", "Onkostennota's en terugbetalingen", ["tb-"]],
@@ -175,6 +175,9 @@ export async function meldPush(sb, groep, bericht) {
     if ((((c && c.data) || {}).push || {}).aan === false) return { uit: true };
     let users = null;
     if (GROEP[groep]) { const { data: b } = await sb.from("bestuur").select("user_id").in("rol", GROEP[groep]); users = (b || []).map(x => x.user_id); if (!users.length) return { niemand: true }; }
+    // "functie:<onderdeel>": administratoren + wie voor dat onderdeel bewerkrechten heeft (bv. functie:kinderfeest)
+    else if (/^functie:\w+$/.test(groep)) { const f = groep.slice(8), { data: b } = await sb.from("bestuur").select("user_id,rol,rechten");
+      users = (b || []).filter(x => isAdminRol(x.rol) || (x.rechten && x.rechten[f] === "bewerken")).map(x => x.user_id); if (!users.length) return { niemand: true }; }
     let q = sb.from("push_abonnementen").select("id,endpoint,p256dh,auth,user_id,voorkeur");
     if (users) q = q.in("user_id", users);
     const { data: abo } = await q;
