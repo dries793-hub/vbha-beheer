@@ -5173,7 +5173,7 @@ function avKaart(e) {
     try {
       const j = AV.bg || (AV.bg = await (await fetch("kaart.json?v=0a915802ec")).json());
       if (AV.map !== n) return;
-      n.createPane("avBg").style.zIndex = 300;
+      ((n.createPane("avBg").style.zIndex = 300), (n.getPane("overlayPane").style.zIndex = 400)); // lijnen boven de achtergrond
       const lg = krBgLaag(j, "avBg"),
         k = {};
       for (const [x, v] of KR_BG_ORDER) k[x] = krVar(v);
