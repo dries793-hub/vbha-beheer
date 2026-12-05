@@ -206,3 +206,14 @@ new MutationObserver(() => {
 .mf-st{margin-top:10px}`;
   document.head.appendChild(st);
 }
+
+/* Vergrootglas in zoekvelden altijd verticaal in het midden (ook op iPhone):
+   - een <label class="search-field"> is standaard inline; Safari plaatst het pictogram dan bovenaan
+   - op gsm is het zoekveld 44px hoog: de omkadering even hoog maken als het veld */
+{
+  const st = document.createElement("style");
+  st.textContent = `.search-field,.search{display:block}
+.search-field>svg,.search>svg{top:50%!important;transform:translateY(-50%)!important;bottom:auto!important}
+@media (max-width:760px){#body .search{height:44px!important;min-height:44px!important}}`;
+  document.head.appendChild(st);
+}
