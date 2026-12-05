@@ -130,7 +130,7 @@ export const PUSH_SOORTEN = [["leden", "Nieuw lid", ["lid-"]], ["banket", "Insch
   ["herinneringen", "Betalingsherinneringen verstuurd", ["betaalherinnering"]], ["onkosten", "Onkostennota's en terugbetalingen", ["tb-"]],
   ["familiedag", "Inschrijving familiedag", ["ins-fd-"]], ["ronde", "Kalenderronde: te controleren", ["ronde-"]]];
 export const pushSoort = tag => { const t = String(tag || ""); const s = PUSH_SOORTEN.find(([, , P]) => P.some(p => t === p || t.startsWith(p))); return s ? s[0] : "overig"; };
-export const VOORKEUR_DEF = { uur: 9, dagen: [0], vergaderingen: true, activiteiten: true, meldingen: true };
+export const VOORKEUR_DEF = { uur: 10, dagen: [0], vergaderingen: true, activiteiten: true, meldingen: true };
 export const PUSH_DEF = { aan: true };
 const plusD = (iso, n) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
 const wanneer = n => n === 0 ? "Vandaag" : n === 1 ? "Morgen" : "Over " + n + " dagen";
@@ -187,12 +187,12 @@ export async function meldPush(sb, groep, bericht) {
   } catch (e) { console.error("meldPush", e); return { fout: e.message }; }
 }
 
-/* ---------- bestuursvergadering vandaag: om 9 uur een melding ----------
+/* ---------- bestuursvergadering vandaag: om 10 uur een melding ----------
    Naar elk bestuurslid met een account dat "aanwezig" aanduidde of nog niets doorgaf; wie verontschuldigd is, krijgt niets.
    Gebruiker <-> bestuurslid via e-mailadres of volledige naam. Eén keer per vergadering en dag (pushDag). */
 const normN = s => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 export async function vgPushVandaag(sb, cfg, vandaag, uurNu, linkVan) {
-  if (uurNu !== 9) return { wacht: true };
+  if (uurNu !== 10) return { wacht: true }; // zelfde uur als de herinneringsmails
   if (((cfg && cfg.push) || {}).aan === false) return { uit: true };
   const { data: verg, error } = await sb.from("vergaderingen").select("id,data").eq("data->>datum", vandaag);
   if (error) throw error;

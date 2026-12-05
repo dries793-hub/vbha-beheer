@@ -5713,7 +5713,7 @@ const MP = { srv: null, sub: null, bezig: !1 },
   mpKan = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window,
   mpIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
   mpThuis = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === !0,
-  mpCfg = () => ({ aan: !0, uur: 9, activiteiten: !0, vergaderingen: !0, ...((S.config.get("herinneringen") || {}).push || {}) }),
+  mpCfg = () => ({ aan: !0, uur: 10, activiteiten: !0, vergaderingen: !0, ...((S.config.get("herinneringen") || {}).push || {}) }),
   mpU8 = (e) => {
     const t = atob(e.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((e.length + 3) % 4));
     return Uint8Array.from(t, (n) => n.charCodeAt(0));
@@ -5785,7 +5785,7 @@ function mpToestelHtml() {
   );
 }
 function mpVoorkeurHtml() {
-  const e = { uur: 9, dagen: [0], vergaderingen: !0, activiteiten: !0, meldingen: !0, ...((MP.srv && MP.srv.voorkeur) || {}) },
+  const e = { uur: 10, dagen: [0], vergaderingen: !0, activiteiten: !0, meldingen: !0, ...((MP.srv && MP.srv.voorkeur) || {}) },
     t = [
       [0, "Zelfde dag"],
       [1, "1 dag vooraf"],
