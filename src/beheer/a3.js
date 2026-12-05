@@ -671,6 +671,14 @@ function kaNaarBrowser(e, t) {
   }
   window.open(a, "_blank", "noopener") || (location.href = a);
 }
+/* na het aanmaken van een code (wachten op de server) mag de app geen nieuw venster meer openen zonder nieuwe tik:
+   daarom een knop tonen, zodat de kassa net als op de kassapagina in de gewone browser van het toestel opent */
+function kaKlaar(e) {
+  (modal("Kassa klaar", '<p style="margin:0">De kassa staat klaar.</p>', '<button class="btn" data-act="closeModal">Sluiten</button><button class="btn primary" id="kaKlaarOk">Kassa openen</button>'),
+    ($("#kaKlaarOk").onclick = () => {
+      (closeModal(), kaNaarBrowser(e, null));
+    }));
+}
 function kaOpen(e) {
   const t = kaCfg(),
     a = kaActs()[t.actief] ? t.actief : "fuif",
@@ -681,7 +689,7 @@ function kaOpen(e) {
         let o = n;
         o || (o = await kaNieuweCode());
         const r = "/kassa?code=" + encodeURIComponent(o);
-        (kaNaarBrowser(r, i), n || toast("Nieuwe kassacode: " + o + " (1 dag geldig)"));
+        (kaKlaar(r), n || toast("Nieuwe kassacode: " + o + " (1 dag geldig)"));
       } catch (o) {
         (i && i.close(), toast(o.message, !0));
       }
@@ -704,10 +712,7 @@ function kaOpen(e) {
         .filter(Boolean)
         .join("<br><br>"),
       "Kassa openen",
-      () => {
-        const i = window.open("", "_blank");
-        s(i);
-      },
+      () => s(null),
     );
     return;
   }
@@ -6784,18 +6789,21 @@ function dashVandaag() {
     toast("Fictieve datum: de kassa wordt niet echt geopend.");
     return;
   }
-  if (typeof kaAdm == "function" && kaAdm()) {
-    kaOpen(t.dataset.dvKassa); // zelfde werking als de knop op de kassapagina
+  const k = t.dataset.dvKassa,
+    c = typeof kaCfg == "function" ? kaCfg() : {},
+    g = typeof kaGeldig == "function" ? kaGeldig() : null;
+  if (g && c.actief === k) {
+    kaNaarBrowser("/kassa?code=" + encodeURIComponent(g), null); // zoals op de kassapagina: meteen in de browser van het toestel
     return;
   }
-  const a = window.open("", "_blank");
+  t.disabled = !0;
   try {
-    const n = await api("/api/mail?f=kassa", { method: "POST", body: JSON.stringify({ actie: "vandaag", act: t.dataset.dvKassa }) }),
-      s = "/kassa?code=" + encodeURIComponent(n.code);
-    (kaNaarBrowser(s, a), n.nieuw && toast("Nieuwe kassacode: " + n.code + " (1 dag geldig)"));
+    const n = await api("/api/mail?f=kassa", { method: "POST", body: JSON.stringify({ actie: "vandaag", act: k }) });
+    (kaKlaar("/kassa?code=" + encodeURIComponent(n.code)), n.nieuw && toast("Nieuwe kassacode: " + n.code + " (1 dag geldig)"));
   } catch (n) {
-    (a && a.close(), toast(n.message || "De kassa kon niet geopend worden.", !0));
+    toast(n.message || "De kassa kon niet geopend worden.", !0);
   }
+  t.disabled = !1;
 }),
   viewHook("dashboard", { voor: () => dashVandaag() }));
 async function rmMail(e, t) {
