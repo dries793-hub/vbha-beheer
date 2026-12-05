@@ -299,4 +299,8 @@ function dlKnop(inp) {
 }
 new MutationObserver(() => {
   for (const id of ["bcExp", "kiBc"]) dlKnop(document.getElementById(id));
+  // Bancontact-export bij de instellingen van de boekingen helemaal bovenaan (boven Algemeen)
+  const bc = document.getElementById("bcExp"),
+    sec = bc && bc.closest(".pi-sec");
+  if (sec && sec.parentElement && sec.parentElement.firstElementChild !== sec && sec.parentElement.querySelector(":scope>.inst-k")) sec.parentElement.prepend(sec);
 }).observe(document.body, { childList: !0, subtree: !0 });
