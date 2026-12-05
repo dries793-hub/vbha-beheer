@@ -1716,6 +1716,14 @@ details[data-vrd]>summary{display:flex;align-items:baseline;gap:6px;flex-wrap:wr
   .kf-kid{grid-template-columns:minmax(0,1fr) 36px;grid-template-areas:"n d" "naam d" "geb d";row-gap:6px;padding-bottom:10px;border-bottom:1px solid var(--line)}
   .kf-kid .kf-n{grid-area:n}.kf-kid .kf-naam{grid-area:naam}.kf-kid .kf-geb{grid-area:geb}.kf-kid .kf-del{grid-area:d;align-self:start}
 }
+
+/* VBHA-balk meteen in zijn definitieve maat (anders verspringt hij als de app geladen is) */
+.hdr .inner{height:54px!important}
+.navbar{top:calc(env(safe-area-inset-top,0px) + 55px)!important}
+.hdr .brand{min-width:0;gap:14px}
+.hdr .brand .logo{height:30px;width:auto}
+.hdr .brand-lbl{display:block!important;min-width:0;font-size:13.5px!important;font-weight:400!important;line-height:20px;color:#A4A7AD!important;padding-left:14px;border-left:1px solid #3a3c40!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.005em}
+@media (max-width:560px){.hdr .brand .logo{height:28px}.hdr .brand-lbl{display:none!important}}
 </style>
 </head>
 <body class="anon">
