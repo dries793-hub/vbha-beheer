@@ -291,7 +291,18 @@ function dlKnop(inp) {
       (dt.items.add(f), (inp.files = dt.files), inp.dispatchEvent(new Event("change", { bubbles: !0 })));
       toast(`${f.name} (${new Date(f.lastModified).toLocaleString("nl-BE", { dateStyle: "short", timeStyle: "short" })}) wordt opgeladen.`);
     } catch (e) {
-      e && e.name === "AbortError" ? null : toast(e.message || "Het bestand kon niet gelezen worden.", !0);
+      if (e && e.name === "AbortError") {
+        // geen map gekozen (Chrome weigert bv. de map Downloads zelf): dan het bestand kiezen, met het venster meteen in Downloads
+        if ("showOpenFilePicker" in window && !(await DL.get()))
+          try {
+            const [fh] = await window.showOpenFilePicker({ startIn: "downloads", types: [{ description: "CSV", accept: { "text/csv": [".csv"] } }] });
+            const f = await fh.getFile(),
+              dt = new DataTransfer();
+            (dt.items.add(f), (inp.files = dt.files), inp.dispatchEvent(new Event("change", { bubbles: !0 })));
+          } catch {}
+        return;
+      }
+      toast(e.message || "Het bestand kon niet gelezen worden.", !0);
     }
   };
   ((b.onclick = () => doe(!1)), (k.onclick = () => doe(!0)), w.append(b, k));
