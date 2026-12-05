@@ -215,6 +215,7 @@ new MutationObserver(() => {
   st.textContent = `.search-field,.search{display:block}
 .search-field>svg,.search>svg{top:50%!important;transform:translateY(-50%)!important;bottom:auto!important}
 @media (max-width:760px){#body .search{height:44px!important;min-height:44px!important}}
+#avMap .leaflet-tooltip{white-space:nowrap;background:var(--surface,#fff);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font:500 12.5px/1.35 var(--f-body);box-shadow:0 4px 14px rgba(17,18,20,.16)}#avMap .leaflet-tooltip b{font-weight:700}#avMap .kr-zoom button{width:36px;height:36px;font-size:20px}
 .kr-seg{display:flex!important}.kr-seg button{flex:1 1 auto;white-space:nowrap;min-width:0;padding-left:8px;padding-right:8px}`;
   document.head.appendChild(st);
 }

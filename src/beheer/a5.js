@@ -5163,6 +5163,18 @@ function avKaart(e) {
   }
   const n = L.map(t, { zoomControl: !1, preferCanvas: !0, attributionControl: !1, zoomSnap: 0.1 });
   AV.map = n;
+  // lagen in de juiste volgorde: achtergrond < lijnen < bolletjes < namen bij hoveren
+  ((n.getPane("overlayPane").style.zIndex = 400), (n.getPane("markerPane").style.zIndex = 600), (n.getPane("tooltipPane").style.zIndex = 650));
+  // in- en uitzoomen
+  {
+    const z = document.createElement("div");
+    ((z.className = "kr-zoom av-zoom"),
+      (z.innerHTML = '<button type="button" aria-label="Inzoomen">+</button><button type="button" aria-label="Uitzoomen">−</button>'),
+      L.DomEvent.disableClickPropagation(z),
+      (z.children[0].onclick = () => n.zoomIn(1)),
+      (z.children[1].onclick = () => n.zoomOut(1)),
+      t.appendChild(z));
+  }
   const a = L.canvas({ tolerance: 6 }),
     r = (d) => {
       const c = KR_DEEL.get(d);
