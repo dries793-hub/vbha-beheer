@@ -6117,8 +6117,23 @@ const KR_LIJN = (() => {
   }),
   (KRE.delen = (e) => (!Array.isArray(e) || !e.length ? [] : Array.isArray(e[0][0]) ? e : [e])));
 function krEnkel(e) {
-  const t = KRE.delen(e);
+  let t = KRE.delen(e);
   if (t.length < 2) return e;
+  // een keerlus (gesloten ring, bv. op het einde van een doodlopende straat) ongemoeid laten:
+  // anders valt de ene helft weg als "dubbele rijbaan" en komt er een rechte lijn door het midden
+  const ring = (i) => {
+      if (i.length < 4) return !1;
+      const l = KRE.m(i[0]),
+        o = KRE.m(i[i.length - 1]);
+      return Math.hypot(l[0] - o[0], l[1] - o[1]) < 3;
+    },
+    R = t.filter(ring);
+  if (R.length) {
+    t = t.filter((i) => !ring(i));
+    if (!t.length) return e;
+    if (t.length < 2) return [...t, ...R];
+    return [...krEnkel(t), ...R];
+  }
   const n = t
       .map((i) => {
         const l = i.map(KRE.m);
@@ -6324,7 +6339,9 @@ function krGeo(e) {
         g = u.length;
       for (let m = 0; m < g; m++) {
         const h = u[m];
-        if (!(h.length < 2))
+        // keerlus (gesloten ring): het begin/einde is geen los uiteinde, dus niets aan vastknopen
+        const ring = h.length > 3 && Math.hypot(...[0, 1].map((R) => a(h[0])[R] - a(h[h.length - 1])[R])) < 3;
+        if (!(h.length < 2) && !ring)
           for (const [x, b] of [
             [h[0], h[1]],
             [h[h.length - 1], h[h.length - 2]],

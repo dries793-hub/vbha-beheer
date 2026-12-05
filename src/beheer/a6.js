@@ -214,6 +214,7 @@ new MutationObserver(() => {
   const st = document.createElement("style");
   st.textContent = `.search-field,.search{display:block}
 .search-field>svg,.search>svg{top:50%!important;transform:translateY(-50%)!important;bottom:auto!important}
-@media (max-width:760px){#body .search{height:44px!important;min-height:44px!important}}`;
+@media (max-width:760px){#body .search{height:44px!important;min-height:44px!important}}
+.kr-seg{display:flex!important}.kr-seg button{flex:1 1 auto;white-space:nowrap;min-width:0;padding-left:8px;padding-right:8px}`;
   document.head.appendChild(st);
 }

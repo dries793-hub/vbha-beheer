@@ -10,4 +10,5 @@ const MF_ACT=3,MF_BOVEN=2.2,mfO=()=>/^test\./.test(location.hostname)?location.o
 .mf-r{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px;margin-top:10px}.mf-f{padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;cursor:pointer;background:var(--bg-subtle);aspect-ratio:4/3}.mf-f:hover{border-color:var(--accent,#c0161f)}.mf-f img{width:100%;height:100%;object-fit:cover;display:block}
 .mf-st{margin-top:10px}`,document.head.appendChild(e)}{const e=document.createElement("style");e.textContent=`.search-field,.search{display:block}
 .search-field>svg,.search>svg{top:50%!important;transform:translateY(-50%)!important;bottom:auto!important}
-@media (max-width:760px){#body .search{height:44px!important;min-height:44px!important}}`,document.head.appendChild(e)}
+@media (max-width:760px){#body .search{height:44px!important;min-height:44px!important}}
+.kr-seg{display:flex!important}.kr-seg button{flex:1 1 auto;white-space:nowrap;min-width:0;padding-left:8px;padding-right:8px}`,document.head.appendChild(e)}
