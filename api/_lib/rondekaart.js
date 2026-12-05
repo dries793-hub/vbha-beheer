@@ -38,6 +38,15 @@ export const KLEUR = { reserved: "#2F6FE4", done: "#18794A" };
 const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 
 /* lijnen: arrays van [lng, lat]; bg: idem (alle straten); geeft een Buffer (PNG) terug */
+// bereik van de ondergrond (kaart.json): het beeld gaat daar niet buiten (anders lege stroken links/rechts)
+let GRB_BB = null;
+function grbBereik() {
+  if (GRB_BB !== null) return GRB_BB;
+  const G = grb(); if (!G) return (GRB_BB = false);
+  let a = 180, b = 90, c = -180, e = -90;
+  for (const it of G.road || []) { const q = it.b; if (q[0] < a) a = q[0]; if (q[1] < b) b = q[1]; if (q[2] > c) c = q[2]; if (q[3] > e) e = q[3]; }
+  return (GRB_BB = c > a ? [a, b, c, e] : false);
+}
 export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
   // lagen met achter: true (straten van anderen, gedempt) tellen niet mee voor het kader: het kaartje toont jouw straten
   const alle = lagen.filter(l => !l.achter).flatMap(l => l.lijnen).flat();
@@ -48,7 +57,18 @@ export function tekenKaart({ lagen, bg, grens, W = 1200, H = 800 }) {
   // bereik in meter, met marge en een minimum (zodat er altijd wat omgeving zichtbaar is)
   let w = (lo1 - lo0) * kx, h = (la1 - la0) * ky;
   w = Math.max(w * 1.24 + 120, 650); h = Math.max(h * 1.24 + 120, 650 * H / W);
-  const sc = Math.min(W / w, H / h), cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
+  const sc = Math.min(W / w, H / h);
+  let cx = (lo0 + lo1) / 2, cy = (la0 + la1) / 2;
+  const D = grbBereik();
+  if (D) {
+    // beeld binnen de ondergrond houden (maar altijd met de eigen straten erin): te breed/hoog -> smaller/lager beeld, anders verschuiven
+    const d0 = Math.min(D[0], lo0), d1 = Math.max(D[2], lo1), e0 = Math.min(D[1], la0), e1 = Math.max(D[3], la1);
+    const bw = (d1 - d0) * kx * sc, bh = (e1 - e0) * ky * sc;
+    if (bw < W) { W = Math.max(400, Math.floor(bw / 2) * 2); cx = (d0 + d1) / 2; }
+    else { const hw = W / 2 / (kx * sc); cx = Math.min(Math.max(cx, d0 + hw), d1 - hw); }
+    if (bh < H) { H = Math.max(300, Math.floor(bh / 2) * 2); cy = (e0 + e1) / 2; }
+    else { const hh = H / 2 / (ky * sc); cy = Math.min(Math.max(cy, e0 + hh), e1 - hh); }
+  }
   const P = ([lo, la]) => [W / 2 + (lo - cx) * kx * sc, H / 2 - (la - cy) * ky * sc];
   const laag = () => new Float32Array(W * H);
   function lijn(buf, pts, breed) {
