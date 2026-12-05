@@ -8405,7 +8405,8 @@ document.addEventListener("click", (t) => {
 {
   let w = 0;
   document.addEventListener("input", (t) => {
-    t.target.id === "kcQ" &&
+    t.target.dataset &&
+      t.target.dataset.kcq !== void 0 &&
       ((UI.kcQ = t.target.value),
       clearTimeout(w),
       (w = setTimeout(() => {
@@ -8413,7 +8414,7 @@ document.addEventListener("click", (t) => {
         renderBody();
         setTimeout(() => {
           // na het hertekenen (het zoekveld krijgt nog een wisknop errond)
-          const a = document.getElementById("kcQ");
+          const a = document.getElementById(t.target.id);
           if (a) {
             a.focus();
             try {
@@ -8439,7 +8440,8 @@ VIEWS.kalcontrole = () => ({
           on = so.k === k;
         return `<th class="${c}" aria-sort="${on ? (so.d > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="thsort${on ? " on" : ""}" data-act="kcSort" data-v="${k}" title="Sorteren op ${esc(l.toLowerCase())}">${l} <span>${on ? (so.d > 0 ? "▲" : "▼") : ""}</span></button></th>`;
       },
-      zoek = `<div class="kc-hq" style="margin:0 0 12px"><label class="search-field"><span class="sr-only">Zoek een persoon</span>${ic("search")}<input type="search" id="kcQ" placeholder="Zoeken" value="${esc(UI.kcQ || "")}" autocomplete="off"></label></div>`,
+      zoek = (id) =>
+        `<div class="kc-hq" style="padding:12px 16px;border-bottom:1px solid var(--border-subtle,var(--line))"><label class="search-field"><span class="sr-only">Zoek een persoon</span>${ic("search")}<input type="search" id="${id}" data-kcq placeholder="Zoeken" value="${esc(UI.kcQ || "")}" autocomplete="off"></label></div>`,
       leeg = q && !e.length ? `<div class="empty">Niets gevonden voor “${esc(UI.kcQ)}”.</div>` : "";
     return (
       kalTabs("kalcontrole") +
@@ -8447,7 +8449,7 @@ VIEWS.kalcontrole = () => ({
     <div class="tile"><span class="lbl">Bedeeld op de kaart</span><span class="val">${krNum(a("dA"))}</span></div>
     <div class="tile"><span class="lbl">Dozen in handen</span><span class="val">${a("hand")}</span></div>
     <div class="tile"><span class="lbl">Na te kijken</span><span class="val">${n}</span></div></div>
-    ${zoek}${leeg}<div class="panel kc-mob"><div class="mlist" role="list">${
+    <div class="panel kc-mob">${zoek("kcQm")}${leeg}<div class="mlist" role="list">${
       e
         .map((i, s) => {
           const [r, o] = KC_ST[i.st],
@@ -8464,7 +8466,7 @@ VIEWS.kalcontrole = () => ({
         })
         .join("") || (q ? "" : '<div class="empty">Nog geen dozen of aanduidingen dit jaar.</div>')
     }</div></div>
-    <div class="panel kc-dsk"><div class="tw"><table class="rcards kc-t kal-t"><thead><tr><th class="c" style="width:56px">#</th>${th("naam", "Persoon", "")}${th("mee", "Meegegeven")}${th("uit", "Bedeeld")}${th("hand", "In handen")}${th("dA", "Bedeeld op kaart")}${th("dz", "≈ dozen")}${th("rA", "Gereserveerd")}${th("st", "Controle", "")}<th></th></tr></thead><tbody>
+    <div class="panel kc-dsk">${zoek("kcQ")}${leeg}<div class="tw"><table class="rcards kc-t kal-t"><thead><tr><th class="c" style="width:56px">#</th>${th("naam", "Persoon", "")}${th("mee", "Meegegeven")}${th("uit", "Bedeeld")}${th("hand", "In handen")}${th("dA", "Bedeeld op kaart")}${th("dz", "≈ dozen")}${th("rA", "Gereserveerd")}${th("st", "Controle", "")}<th></th></tr></thead><tbody>
     ${
       e
         .map((i, s) => {
