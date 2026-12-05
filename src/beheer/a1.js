@@ -3262,7 +3262,7 @@ function krInit() {
       '<div class="empty">De kaart kon niet laden. Controleer je internetverbinding en herlaad de pagina.</div>';
     return;
   }
-  const t = L.map(e.querySelector("#krMap"), { zoomControl: !1, preferCanvas: !0, minZoom: 12, maxZoom: 19 });
+  const t = L.map(e.querySelector("#krMap"), { zoomControl: !1, preferCanvas: !0, minZoom: 11, maxZoom: 19, zoomSnap: 0.25 }); // zoomSnap: bij de start past het hele gebied precies in beeld
   KR.map = t;
   const n = L.canvas({ tolerance: 10 });
   ((KR.renderer = n),
