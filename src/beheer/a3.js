@@ -6784,6 +6784,10 @@ function dashVandaag() {
     toast("Fictieve datum: de kassa wordt niet echt geopend.");
     return;
   }
+  if (typeof kaAdm == "function" && kaAdm()) {
+    kaOpen(t.dataset.dvKassa); // zelfde werking als de knop op de kassapagina
+    return;
+  }
   const a = window.open("", "_blank");
   try {
     const n = await api("/api/mail?f=kassa", { method: "POST", body: JSON.stringify({ actie: "vandaag", act: t.dataset.dvKassa }) }),
