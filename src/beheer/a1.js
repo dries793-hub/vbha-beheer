@@ -1520,9 +1520,9 @@ VIEWS.dashboard = () => ({
       inschrMelding() +
       agendaSectie() +
       `<section class="dsec" aria-label="Leden">${f("leden", "Leden", "leden", "Naar ledenlijst")}
-  <div class="tiles two">
-    <a class="tile" href="#leden" data-act="toonAlleLeden"><span class="lbl">Leden in orde</span><span class="val">${n}<small style="font-size:16px;color:var(--muted)"> / ${t.length}</small></span></a>
-    <a class="tile" href="#leden" data-act="toonNietBetaald"><span class="lbl">Niet betaald</span><span class="val" style="color:${a ? "var(--bad)" : "var(--good)"}">${a}</span></a>
+  <div class="tiles${a ? " two" : ""}"${a ? "" : ' style="grid-template-columns:1fr"'}>
+    <a class="tile" href="#leden" data-act="toonAlleLeden"><span class="lbl">Leden in orde</span><span class="val">${n}</span></a>
+    ${a ? `<a class="tile" href="#leden" data-act="toonNietBetaald"><span class="lbl">Lidgeld niet betaald</span><span class="val" style="color:var(--bad)">${a}</span></a>` : ""}
   </div>
   <div class="grid g2 eq">
     <div class="stackcol">
