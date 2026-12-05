@@ -9874,7 +9874,8 @@ document.addEventListener(
     ".kr-dzskip{background:none;border:0;padding:4px 0;margin-top:6px;font:inherit;font-size:13px;color:var(--text-secondary,#6b6b70);text-decoration:underline;cursor:pointer}.kr-dzi .kr-dzskip{margin-left:6px}"),
     document.head.appendChild(e));
 }
-let KR_HQ = "";
+let KR_HQ = "",
+  KR_HALL = !1; // gsm: alle aangeduide straten tonen (anders de eerste 5)
 {
   const e = krHistory;
   krHistory = function (t) {
@@ -9889,8 +9890,17 @@ let KR_HQ = "";
         n.split(/\s+/).every((u) => c.includes(u)) && (a[i] = l);
       }
     }
-    const r = e.call(this, a),
-      s = n && !Object.keys(a).length ? `<div class="empty">Niets gevonden voor “${esc(KR_HQ)}”.</div>` : "";
+    let r = e.call(this, a);
+    const m = Object.keys(a).length;
+    // op gsm de lijst kort houden, zodat "Kalender aan huis" eronder snel in beeld komt
+    !n &&
+      !KR_HALL &&
+      m > 5 &&
+      (r = r.replace('<div class="mlist" role="list">', '<div class="mlist kr-kort" role="list">').replace(
+        /<div class="tw dsk-only"/,
+        `<div class="kr-meer"><button type="button" class="btn sm" data-act="krHalle">Toon alle ${m} straten</button></div><div class="tw dsk-only"`,
+      ));
+    const s = n && !Object.keys(a).length ? `<div class="empty">Niets gevonden voor “${esc(KR_HQ)}”.</div>` : "";
     return (
       `<div class="kr-hq"><label class="search-field"><span class="sr-only">Zoek op straat of bedeler</span>${ic("search")}<input type="search" id="krHq" placeholder="Zoek op straat of bedeler" value="${esc(KR_HQ)}" autocomplete="off"></label></div>` +
       (s || r)
@@ -9918,7 +9928,12 @@ let KR_HQ = "";
 }
 {
   const e = document.createElement("style");
-  ((e.textContent = ".kr-hq{padding:10px 16px 8px}.kr-hq .search-field{max-width:420px}"), document.head.appendChild(e));
+  ((e.textContent =
+    ".kr-hq{padding:10px 16px 8px}.kr-hq .search-field{max-width:420px}.kr-kort>.kr-mr:nth-child(n+6){display:none}.kr-meer{display:none}@media (max-width:760px){.kr-meer{display:block;padding:8px 16px 14px}.kr-meer .btn{width:100%;justify-content:center}}"),
+    document.head.appendChild(e));
+  document.addEventListener("click", (t) => {
+    t.target.closest('[data-act="krHalle"]') && ((KR_HALL = !0), renderBody());
+  });
 }
 const EW = { laag: null, toon: !0, bezig: !1, klaar: !1 },
   ewLijst = () => [...S.leden.values()].filter((e) => e.categorie === "Erewacht" && !e.lidTot);
