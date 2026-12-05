@@ -9916,13 +9916,15 @@ let KR_HQ = "",
       (e = setTimeout(() => {
         const n = t.target.selectionStart;
         renderBody();
-        const a = document.getElementById("krHq");
-        if (a) {
-          a.focus();
-          try {
-            a.setSelectionRange(n, n);
-          } catch {}
-        }
+        setTimeout(() => {
+          const a = document.getElementById("krHq");
+          if (a) {
+            a.focus();
+            try {
+              a.setSelectionRange(n, n);
+            } catch {}
+          }
+        });
       }, 180)));
   });
 }

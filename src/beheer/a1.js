@@ -7062,8 +7062,10 @@ async function runImport(e) {
           clearTimeout(input.t),
           (input.t = setTimeout(() => {
             renderBody();
-            const i = $(a);
-            i && (i.focus(), (i.selectionStart = i.selectionEnd = i.value.length));
+            setTimeout(() => {
+              const i = $(a);
+              i && (i.focus(), (i.selectionStart = i.selectionEnd = i.value.length));
+            });
           }, 250)));
       }
     }

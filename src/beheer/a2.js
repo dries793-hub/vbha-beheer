@@ -1019,13 +1019,15 @@ viewHook("kalenders", { na: () => kalHistPanel() });
       (e = setTimeout(() => {
         const n = t.target.selectionStart;
         renderBody();
-        const a = document.getElementById("kalHQ");
-        if (a) {
-          a.focus();
-          try {
-            a.setSelectionRange(n, n);
-          } catch {}
-        }
+        setTimeout(() => {
+          const a = document.getElementById("kalHQ");
+          if (a) {
+            a.focus();
+            try {
+              a.setSelectionRange(n, n);
+            } catch {}
+          }
+        });
       }, 200)));
   });
 }
@@ -8378,21 +8380,74 @@ const kcAkkoord = () => (S.config.get("kalcontrole_" + JAAR) || {}).ok || {},
     meer: ["warn", "Meer op de kaart dan meegegeven"],
   },
   kcN = (e) => (Number.isInteger(e) ? String(e) : e.toLocaleString("nl-BE", { maximumFractionDigits: 1 }));
+/* Controle: zoeken op naam en sorteren per kolom (standaard: na te kijken bovenaan) */
+function kcLijst(e) {
+  const q = norm(UI.kcQ || "").trim(),
+    so = UI.kcSort;
+  let L = q ? e.filter((i) => q.split(/\s+/).every((w) => norm(i.naam || "").includes(w))) : e.slice();
+  if (so && so.k) {
+    const v = (i) => (so.k === "naam" ? i.naam || "" : so.k === "st" ? (KC_ST[i.st][0] === "warn" ? 0 : KC_ST[i.st][0] === "info" ? 1 : 2) + KC_ST[i.st][1] : Number(i[so.k]) || 0);
+    L.sort((a, b) => {
+      const x = v(a),
+        y = v(b);
+      return (typeof x == "string" ? x.localeCompare(y, "nl") : x - y) * so.d || (a.naam || "").localeCompare(b.naam || "", "nl");
+    });
+  }
+  return L;
+}
+document.addEventListener("click", (t) => {
+  const b = t.target.closest('[data-act="kcSort"]');
+  if (!b) return;
+  const k = b.dataset.v,
+    so = UI.kcSort || {};
+  ((UI.kcSort = so.k === k ? (so.d === (k === "naam" || k === "st" ? 1 : -1) ? { k, d: -so.d } : null) : { k, d: k === "naam" || k === "st" ? 1 : -1 }), renderBody());
+});
+{
+  let w = 0;
+  document.addEventListener("input", (t) => {
+    t.target.id === "kcQ" &&
+      ((UI.kcQ = t.target.value),
+      clearTimeout(w),
+      (w = setTimeout(() => {
+        const n = t.target.selectionStart;
+        renderBody();
+        setTimeout(() => {
+          // na het hertekenen (het zoekveld krijgt nog een wisknop errond)
+          const a = document.getElementById("kcQ");
+          if (a) {
+            a.focus();
+            try {
+              a.setSelectionRange(n, n);
+            } catch {}
+          }
+        });
+      }, 180)));
+  });
+}
 VIEWS.kalcontrole = () => ({
   title: "Kalenders " + JAAR,
   sub: "Controle: dozen naast de aanduidingen op de kaart",
   actions: "",
   body() {
-    const { L: e, pd: t } = kcData(),
-      n = e.filter((i) => KC_ST[i.st][0] === "warn").length,
-      a = (i) => e.reduce((s, r) => s + r[i], 0);
+    const { L: E, pd: t } = kcData(),
+      n = E.filter((i) => KC_ST[i.st][0] === "warn").length,
+      a = (i) => E.reduce((s, r) => s + r[i], 0),
+      e = kcLijst(E),
+      q = norm(UI.kcQ || "").trim(),
+      th = (k, l, c = "num") => {
+        const so = UI.kcSort || {},
+          on = so.k === k;
+        return `<th class="${c}" aria-sort="${on ? (so.d > 0 ? "ascending" : "descending") : "none"}"><button type="button" class="thsort${on ? " on" : ""}" data-act="kcSort" data-v="${k}" title="Sorteren op ${esc(l.toLowerCase())}">${l} <span>${on ? (so.d > 0 ? "▲" : "▼") : ""}</span></button></th>`;
+      },
+      zoek = `<div class="kc-hq" style="margin:0 0 12px"><label class="search-field"><span class="sr-only">Zoek een persoon</span>${ic("search")}<input type="search" id="kcQ" placeholder="Zoeken" value="${esc(UI.kcQ || "")}" autocomplete="off"></label></div>`,
+      leeg = q && !e.length ? `<div class="empty">Niets gevonden voor “${esc(UI.kcQ)}”.</div>` : "";
     return (
       kalTabs("kalcontrole") +
       `<div class="tiles"><div class="tile"><span class="lbl">Bedeelde dozen</span><span class="val">${a("uit")}</span></div>
     <div class="tile"><span class="lbl">Bedeeld op de kaart</span><span class="val">${krNum(a("dA"))}</span></div>
     <div class="tile"><span class="lbl">Dozen in handen</span><span class="val">${a("hand")}</span></div>
     <div class="tile"><span class="lbl">Na te kijken</span><span class="val">${n}</span></div></div>
-    <div class="panel kc-mob"><div class="mlist" role="list">${
+    ${zoek}${leeg}<div class="panel kc-mob"><div class="mlist" role="list">${
       e
         .map((i, s) => {
           const [r, o] = KC_ST[i.st],
@@ -8407,9 +8462,9 @@ VIEWS.kalcontrole = () => ({
         <small>${l}</small><span class="pill ${r}">${o}${i.verschil && i.st !== "akkoord" ? " · " + kcN(i.verschil) + " d." : ""}</span></div>
         ${ROL === "admin" && r === "warn" ? `<button type="button" class="btn sm kc-ok" data-kcok="${esc(i.k)}" data-sig="${esc(i.sig)}" aria-label="Klopt">${ic("check")}</button>` : ""}</div>`;
         })
-        .join("") || '<div class="empty">Nog geen dozen of aanduidingen dit jaar.</div>'
+        .join("") || (q ? "" : '<div class="empty">Nog geen dozen of aanduidingen dit jaar.</div>')
     }</div></div>
-    <div class="panel kc-dsk"><div class="tw"><table class="rcards kc-t kal-t"><thead><tr><th class="c" style="width:56px">#</th><th>Persoon</th><th class="num">Meegegeven</th><th class="num">Bedeeld</th><th class="num">In handen</th><th class="num">Bedeeld op kaart</th><th class="num">≈ dozen</th><th class="num">Gereserveerd</th><th>Controle</th><th></th></tr></thead><tbody>
+    <div class="panel kc-dsk"><div class="tw"><table class="rcards kc-t kal-t"><thead><tr><th class="c" style="width:56px">#</th>${th("naam", "Persoon", "")}${th("mee", "Meegegeven")}${th("uit", "Bedeeld")}${th("hand", "In handen")}${th("dA", "Bedeeld op kaart")}${th("dz", "≈ dozen")}${th("rA", "Gereserveerd")}${th("st", "Controle", "")}<th></th></tr></thead><tbody>
     ${
       e
         .map((i, s) => {
@@ -8422,7 +8477,7 @@ VIEWS.kalcontrole = () => ({
       <td data-l="Controle"><span class="pill ${r}" title="${i.verschil && i.st !== "akkoord" ? esc(kcN(i.verschil) + " " + (i.verschil < 1.5 ? "doos" : "dozen") + " verschil") : ""}">${o}${i.verschil && i.st !== "akkoord" ? " · " + kcN(i.verschil) + " d." : ""}</span></td>
       <td class="kc-a">${ROL === "admin" && r === "warn" ? `<button type="button" class="btn sm kc-ok" data-kcok="${esc(i.k)}" data-sig="${esc(i.sig)}" title="Aanduiden dat dit klopt">${ic("check")}Klopt</button>` : ""}</td></tr>`;
         })
-        .join("") || '<tr><td colspan="10" class="empty">Nog geen dozen of aanduidingen dit jaar.</td></tr>'
+        .join("") || (q ? "" : '<tr><td colspan="10" class="empty">Nog geen dozen of aanduidingen dit jaar.</td></tr>')
     }
     </tbody></table></div></div>`
     );
