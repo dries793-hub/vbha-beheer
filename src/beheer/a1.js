@@ -7958,7 +7958,7 @@ function agendaSectie() {
   const e = todayISO(),
     t = agItems()
       .filter((n) => agKomt(n, e))
-      .slice(0, 3);
+      .slice(0, 4);
   return `<section class="dsec" aria-label="Activiteiten"><div class="dsec-h"><span class="dsec-ic">${ic("agenda")}</span><h2>Agenda</h2><span class="grow"></span><a class="btn sm ghost" href="#agenda">Naar agenda ›</a></div>
   <div class="panel"><div class="ag-list big">${
     t.length
