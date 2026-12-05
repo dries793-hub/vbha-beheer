@@ -300,7 +300,17 @@ function dlKnop(inp) {
 new MutationObserver(() => {
   for (const id of ["bcExp", "kiBc"]) dlKnop(document.getElementById(id));
   // Bancontact-export bij de instellingen van de boekingen helemaal bovenaan (boven Algemeen)
-  const bc = document.getElementById("bcExp"),
-    sec = bc && bc.closest(".pi-sec");
-  if (sec && sec.parentElement && sec.parentElement.firstElementChild !== sec && sec.parentElement.querySelector(":scope>.inst-k")) sec.parentElement.prepend(sec);
+  for (const id of ["bcExp", "kiBc"]) {
+    const bc = document.getElementById(id),
+      sec = bc && bc.closest(".pi-sec");
+    if (!sec) continue;
+    // bij de kalenders zit de export in een kaart met andere velden: dan krijgt ze een eigen kaart bovenaan
+    const box = sec.closest(".inst-wrap") || sec.parentElement,
+      kaart = sec.closest(".inst-k");
+    if (kaart && kaart !== sec && kaart.contains(sec)) {
+      (sec.classList.add("inst-k"), (sec.style.marginTop = ""), kaart.parentElement.prepend(sec));
+      continue;
+    }
+    box && box.firstElementChild !== sec && box.querySelector(":scope>.inst-k") && box.prepend(sec);
+  }
 }).observe(document.body, { childList: !0, subtree: !0 });
