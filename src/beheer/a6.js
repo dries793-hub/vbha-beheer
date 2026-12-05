@@ -219,3 +219,84 @@ new MutationObserver(() => {
 .kr-seg{display:flex!important}.kr-seg button{flex:1 1 auto;white-space:nowrap;min-width:0;padding-left:8px;padding-right:8px}`;
   document.head.appendChild(st);
 }
+
+/* Bancontact-export rechtstreeks uit de map Downloads (Chrome/Edge op de computer):
+   de eerste keer kies je de map Downloads één keer; daarna zoekt de knop zelf het meest recente
+   bestand "transactions.csv" (ook "transactions (1).csv", "transactions (2).csv", …) en laadt het op
+   alsof je het zelf koos. De map blijft enkel in deze browser onthouden (geen toegang vanop de server). */
+const DL = {
+  db: () =>
+    new Promise((ok, nok) => {
+      const r = indexedDB.open("vbha-downloads", 1);
+      ((r.onupgradeneeded = () => r.result.createObjectStore("h")), (r.onsuccess = () => ok(r.result)), (r.onerror = () => nok(r.error)));
+    }),
+  async get() {
+    try {
+      const d = await DL.db();
+      return await new Promise((ok) => {
+        const q = d.transaction("h").objectStore("h").get("map");
+        ((q.onsuccess = () => ok(q.result || null)), (q.onerror = () => ok(null)));
+      });
+    } catch {
+      return null;
+    }
+  },
+  async zet(h) {
+    try {
+      const d = await DL.db();
+      d.transaction("h", "readwrite").objectStore("h").put(h, "map");
+    } catch {}
+  },
+};
+async function dlTransactions(nieuweMap) {
+  let h = nieuweMap ? null : await DL.get();
+  if (h) {
+    let p = await h.queryPermission({ mode: "read" });
+    if (p !== "granted") p = await h.requestPermission({ mode: "read" });
+    if (p !== "granted") h = null;
+  }
+  if (!h) {
+    h = await window.showDirectoryPicker({ id: "vbha-downloads", startIn: "downloads", mode: "read" });
+    await DL.zet(h);
+  }
+  let best = null;
+  for await (const e of h.values()) {
+    if (e.kind !== "file" || !/^transactions(\s*\(\d+\))?\.csv$/i.test(e.name)) continue;
+    const f = await e.getFile();
+    (!best || f.lastModified > best.lastModified) && (best = f);
+  }
+  return { file: best, map: h.name };
+}
+function dlKnop(inp) {
+  if (!inp || inp.dataset.dl || !("showDirectoryPicker" in window)) return;
+  inp.dataset.dl = "1";
+  const lab = inp.closest("label");
+  if (!lab) return;
+  const w = document.createElement("div");
+  ((w.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;align-items:center"), lab.before(w), w.appendChild(lab));
+  const b = document.createElement("button");
+  ((b.type = "button"), (b.className = "btn"), (b.innerHTML = `${typeof ic == "function" ? ic("download") : ""}<span>Uit Downloads</span>`));
+  b.title = "Neemt het meest recente bestand transactions.csv uit je map Downloads";
+  const k = document.createElement("button");
+  ((k.type = "button"), (k.className = "btn ghost sm"), (k.textContent = "Andere map"), (k.hidden = !0));
+  const doe = async (nieuw) => {
+    try {
+      const { file: f, map: m } = await dlTransactions(nieuw);
+      k.hidden = !1;
+      if (!f) {
+        toast(`Geen bestand "transactions.csv" gevonden in de map ${m}.`, !0);
+        return;
+      }
+      const dt = new DataTransfer();
+      (dt.items.add(f), (inp.files = dt.files), inp.dispatchEvent(new Event("change", { bubbles: !0 })));
+      toast(`${f.name} (${new Date(f.lastModified).toLocaleString("nl-BE", { dateStyle: "short", timeStyle: "short" })}) wordt opgeladen.`);
+    } catch (e) {
+      e && e.name === "AbortError" ? null : toast(e.message || "Het bestand kon niet gelezen worden.", !0);
+    }
+  };
+  ((b.onclick = () => doe(!1)), (k.onclick = () => doe(!0)), w.append(b, k));
+  DL.get().then((h) => h && (k.hidden = !1));
+}
+new MutationObserver(() => {
+  for (const id of ["bcExp", "kiBc"]) dlKnop(document.getElementById(id));
+}).observe(document.body, { childList: !0, subtree: !0 });
