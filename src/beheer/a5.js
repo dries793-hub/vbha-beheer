@@ -7454,7 +7454,7 @@ document.addEventListener(
   (e) => {
     const t = e.target.closest('a[href="#instellingen"]');
     !t ||
-      t.closest(".tabs") ||
+      t.closest(".tabs, .ik-p") ||
       t.hasAttribute("data-vernaar") ||
       (typeof VIEWS < "u" && !VIEWS.bank) ||
       (typeof ADM == "function" && !ADM()) ||
