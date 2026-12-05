@@ -663,13 +663,31 @@ async function kaNieuweCode() {
   const a = [...t].map((n) => e[n % 32]).join("");
   return (await kaBewaar({ code: { code: a, sinds: new Date().toISOString(), door: ME_NAME || "" } }), a);
 }
+/* De kassa moet in de gewone browser van het toestel draaien (niet in de geïnstalleerde app):
+   de SumUp-app keert na een kaartbetaling terug naar de browser. Vanuit de geïnstalleerde app (beginscherm):
+   - iPhone/iPad: x-safari-https:// opent Safari zelf (iOS 17 en later)
+   - Android: een intent-link opent de standaardbrowser
+   Anders (gewone browser, computer): een nieuw tabblad. */
 function kaNaarBrowser(e, t) {
-  const a = new URL(e, location.origin).href;
-  if (t && !t.closed) {
-    t.location = a;
+  const a = new URL(e, location.origin).href,
+    app = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || navigator.standalone === !0,
+    ua = navigator.userAgent || "",
+    ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  if (t && !t.closed) t.close();
+  if (app && ios) {
+    location.href = "x-safari-" + a;
+    setTimeout(() => {
+      document.visibilityState === "visible" && toast("Open de kassa in Safari: " + a.replace(/^https?:\/\//, ""), !0);
+    }, 2500);
     return;
   }
-  window.open(a, "_blank", "noopener") || (location.href = a);
+  if (app && /Android/i.test(ua)) {
+    const u = new URL(a);
+    location.href = `intent://${u.host}${u.pathname}${u.search}#Intent;scheme=https;action=android.intent.action.VIEW;S.browser_fallback_url=${encodeURIComponent(a)};end`;
+    return;
+  }
+  const w = window.open(a, "_blank");
+  w ? (w.opener = null) : (location.href = a);
 }
 /* na het aanmaken van een code (wachten op de server) mag de app geen nieuw venster meer openen zonder nieuwe tik:
    daarom een knop tonen, zodat de kassa net als op de kassapagina in de gewone browser van het toestel opent */
