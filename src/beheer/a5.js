@@ -5168,21 +5168,33 @@ function avKaart(e) {
       const c = KR_DEEL.get(d);
       return c ? c.g : krGeo(d);
     };
-  for (const d of KR_STREETS) L.polyline(krGeo(d.id), { renderer: a, weight: 2, color: "#c9c5bd", interactive: !1 }).addTo(n);
+  // achtergrond (gebouwen, wegen, water) zoals op de gewone kaart
+  (async () => {
+    try {
+      const j = AV.bg || (AV.bg = await (await fetch("kaart.json?v=0a915802ec")).json());
+      if (AV.map !== n) return;
+      n.createPane("avBg").style.zIndex = 300;
+      const lg = krBgLaag(j, "avBg"),
+        k = {};
+      for (const [x, v] of KR_BG_ORDER) k[x] = krVar(v);
+      ((lg.kleur = k), lg.addTo(n));
+    } catch {}
+  })();
+  for (const d of KR_STREETS) L.polyline(krGeo(d.id), { renderer: a, weight: 1.5, color: "#c9c5bd", interactive: !1 }).addTo(n);
   const o = { ...krAll(), ...krDelen() };
   for (const [d, c] of Object.entries(o))
-    L.polyline(r(d), { renderer: a, weight: 3, color: c.status === "reserved" ? "#9db8f2" : "#9fcfb3", interactive: !1 }).addTo(n);
+    L.polyline(r(d), { renderer: a, weight: 2, color: c.status === "reserved" ? "#9db8f2" : "#9fcfb3", interactive: !1 }).addTo(n);
   const s = [];
   for (const d of e.per)
     for (const c of d.L) {
       const i = r(c.id);
       (s.push(...i.flat()),
-        L.polyline(i, { renderer: a, weight: 5, color: d.kl, lineCap: "round" })
+        L.polyline(i, { renderer: a, weight: 3, color: d.kl, lineCap: "round" })
           .bindTooltip(`${esc(c.n)} · ${krNum(c.a)} adressen<br><b>${esc(d.naam)}</b>`, { sticky: !0 })
           .addTo(n));
     }
   for (const d of [...e.rest, ...e.dicht])
-    L.polyline(r(d.id), { renderer: a, weight: 4, color: "#888", dashArray: "4 6" })
+    L.polyline(r(d.id), { renderer: a, weight: 2.5, color: "#888", dashArray: "4 6" })
       .bindTooltip(esc(d.n) + " · blijft open", { sticky: !0 })
       .addTo(n);
   for (const d of e.per) {
